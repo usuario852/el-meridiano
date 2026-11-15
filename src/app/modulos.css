@@ -1,0 +1,195 @@
+/* -----------------------------------------------------------------------------
+   Módulos de las columnas laterales v1.2 (prototipo-v2.html): agenda, deportes,
+   cartelera, tablas, calculadora y espejo del lector.
+   ----------------------------------------------------------------------------- */
+@layer components {
+  .agenda {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .agenda li {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .agenda li:last-child {
+    border-bottom: 0;
+  }
+  .agenda .t {
+    font-family: var(--head);
+    font-weight: 800;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .agenda li.next .t {
+    color: var(--eco);
+  }
+  .agenda .e {
+    font-size: 15px;
+    line-height: 1.3;
+    font-weight: 600;
+    overflow-wrap: break-word;
+  }
+  .agenda .e span {
+    display: block;
+    font-weight: 400;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .club {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .club h3 {
+    margin: 0;
+    font-family: var(--head);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .club p {
+    margin: 2px 0 0;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .score {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--box);
+    margin-bottom: 12px;
+    font-family: var(--head);
+  }
+  .score .tm {
+    font-weight: 700;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .score .tm:last-of-type {
+    text-align: right;
+  }
+  .score .sc {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .score small {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-family: var(--text);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .tab {
+    padding: 4px 10px;
+    font-family: var(--head);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+    border-radius: 999px;
+    border: 1px solid var(--rule-2);
+    transition: none;
+  }
+  .tab[aria-selected="true"] {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.5px;
+  }
+  .tbl td,
+  .tbl th {
+    padding: 0 4px;
+    height: 34px;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    font-weight: 400;
+  }
+  .tbl th {
+    font-family: var(--head);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    height: 28px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .tbl .r {
+    text-align: right;
+  }
+  .tbl tr.hl td {
+    font-weight: 700;
+  }
+  .tbl td.num,
+  .tbl th.num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .culture {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .culture li > a {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .culture .t {
+    font-family: var(--head);
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: break-word;
+  }
+  .culture .s {
+    font-size: 14px;
+    color: var(--ink-2);
+    margin-top: 2px;
+  }
+  .culture .b {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--cul);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .culture a:hover .t {
+      text-decoration: underline;
+      text-decoration-color: var(--cul);
+      text-underline-offset: 3px;
+    }
+  }
+  .sub-h {
+    margin: 14px 0 6px;
+    font-family: var(--head);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+}

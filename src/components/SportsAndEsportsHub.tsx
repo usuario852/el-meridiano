@@ -1,15 +1,16 @@
 'use client';
 import { useState } from 'react';
 import type { EditionMasterPayload, MatchScoreItem } from '@/types/meridiano';
+import { SectionHead } from '@/components/SectionHead';
 
 type Hub = EditionMasterPayload['sportsHub'];
 type TabKey = 'LIGA1' | 'EUROPA' | 'NBA_TENIS' | 'F1_UFC' | 'ESPORTS';
 
 const TABS: Array<{ key: TabKey; label: string; competitions: MatchScoreItem['competition'][] }> = [
-  { key: 'LIGA1', label: 'Liga 1 y Libertadores', competitions: ['LIGA_1', 'LIBERTADORES', 'ARGENTINA'] },
-  { key: 'EUROPA', label: 'Champions y Europa', competitions: ['CHAMPIONS', 'PREMIER', 'LALIGA', 'SERIE_A', 'BUNDESLIGA'] },
-  { key: 'NBA_TENIS', label: 'NBA / Tenis', competitions: ['NBA', 'TENNIS'] },
-  { key: 'F1_UFC', label: 'F1 / UFC', competitions: [] },
+  { key: 'LIGA1', label: 'Liga 1', competitions: ['LIGA_1', 'LIBERTADORES', 'ARGENTINA'] },
+  { key: 'EUROPA', label: 'Europa', competitions: ['CHAMPIONS', 'PREMIER', 'LALIGA', 'SERIE_A', 'BUNDESLIGA'] },
+  { key: 'NBA_TENIS', label: 'NBA y tenis', competitions: ['NBA', 'TENNIS'] },
+  { key: 'F1_UFC', label: 'F1 y UFC', competitions: [] },
   { key: 'ESPORTS', label: 'Esports', competitions: ['ESPORTS_LOL', 'ESPORTS_CS2'] },
 ];
 
@@ -19,162 +20,165 @@ const COMPETITION_LABEL: Record<MatchScoreItem['competition'], string> = {
   ESPORTS_LOL: 'LoL', ESPORTS_CS2: 'CS2',
 };
 
-function Crest({ src }: { src: string }) {
-  return src ? <img src={src} alt="" loading="lazy" className="h-4 w-4 shrink-0 object-contain" /> : <span className="h-4 w-4 shrink-0" />;
+function Crest({ src, size = 16 }: { src: string; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <span className="shrink-0" style={{ width: size, height: size }} aria-hidden="true" />;
+  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
 }
 
-function StatusBadge({ status }: { status: MatchScoreItem['status'] }) {
+function StatusLabel({ status, time }: { status: MatchScoreItem['status']; time: string }) {
   if (status === 'EN_VIVO')
     return (
-      <span className="type-kicker inline-flex items-center gap-1 text-[9.5px] text-crimson">
+      <span className="inline-flex items-center gap-1 font-semibold text-down">
         <span className="indicator-dot animate-pulse" aria-hidden="true" />
         En vivo
       </span>
     );
-  return <span className="type-kicker text-[9.5px] text-ink-muted">{status === 'FINALIZADO' ? 'Final' : 'Hoy'}</span>;
+  return <span>{status === 'FINALIZADO' ? 'Final' : `Hoy, ${time}`}</span>;
 }
 
 function MatchRow({ match }: { match: MatchScoreItem }) {
   const scored = match.homeScore !== undefined && match.awayScore !== undefined;
   return (
-    <li className={`py-1.5 ${match.isAlianzaLimaHighlight ? 'border-l-2 border-l-navy pl-2' : ''}`}>
-      <p className="flex items-center justify-between gap-2">
-        <span className="type-kicker text-[9.5px] text-ink-muted">{COMPETITION_LABEL[match.competition]}</span>
-        <span className="flex items-center gap-2">
-          <StatusBadge status={match.status} />
-          <time className="type-meta">{match.kickoffTimeLima}</time>
-        </span>
+    <li className={`border-b border-rule py-2 ${match.isAlianzaLimaHighlight ? 'bg-box px-2' : ''}`}>
+      <p className="m-0 flex items-baseline justify-between gap-2 text-[12.5px] text-muted">
+        <span className="font-head font-bold">{COMPETITION_LABEL[match.competition]}</span>
+        <StatusLabel status={match.status} time={match.kickoffTimeLima} />
       </p>
-      {[
-        [match.homeTeam, match.homeLogoUrl, match.homeScore],
-        [match.awayTeam, match.awayLogoUrl, match.awayScore],
-      ].map(([team, logo, score]) => (
-        <p key={String(team)} className="mt-0.5 flex items-center gap-2">
-          <Crest src={String(logo)} />
-          <span className="type-compact min-w-0 flex-1 truncate text-[14px]">{team}</span>
-          {scored ? <span className="type-data font-semibold text-ink">{score}</span> : null}
+      {(
+        [
+          [match.homeTeam, match.homeLogoUrl, match.homeScore],
+          [match.awayTeam, match.awayLogoUrl, match.awayScore],
+        ] as const
+      ).map(([team, logo, score]) => (
+        <p key={team} className="m-0 mt-1 flex items-center gap-2 text-[14.5px]">
+          <Crest src={logo} />
+          <span className="min-w-0 flex-1 truncate font-semibold">{team}</span>
+          {scored ? <span className="num font-head font-extrabold">{score}</span> : null}
         </p>
       ))}
     </li>
   );
 }
 
-/** Hub Deportivo y Esports (MD #3 §5.2): resultados directos, sin blur anti-spoiler. */
+/** Deportes (MD #3 §5.2, prototipo v1.2): Alianza Lima primero, resultados directos, sin blur anti-spoiler. */
 export function SportsAndEsportsHub({ hub }: { hub: Hub }) {
   const [tab, setTab] = useState<TabKey>('LIGA1');
   const banner = hub.alianzaLimaBanner;
   const alianzaIsHome = /alianza lima/i.test(banner.homeTeam);
   const alianzaCrest = alianzaIsHome ? banner.homeLogoUrl : banner.awayLogoUrl;
-  const alianzaPos = hub.liga1TopTable.find((r) => /alianza lima/i.test(r.team))?.pos;
+  const alianzaRow = hub.liga1TopTable.find((r) => /alianza lima/i.test(r.team));
   const active = TABS.find((t) => t.key === tab)!;
   const matches = hub.matches.filter((m) => active.competitions.includes(m.competition));
   const { f1LatestOrNext: f1, ufcLatestOrNext: ufc } = hub.f1AndUfc;
+  const scored = banner.homeScore !== undefined && banner.awayScore !== undefined;
+  const bannerNote = banner.summaryHeadlineEs.split(' · ').slice(1).join(' · ');
 
   return (
-    <section aria-label="Pulso deportivo" className="border-t-2 border-rule-heavy pt-2">
-      <h2 className="type-kicker text-ink">Pulso Deportivo</h2>
+    <section aria-label="Deportes" className="sect sec-DEPORTES">
+      <SectionHead title="Deportes" note="Resultados al día" />
 
-      {/* Radar Blanquiazul */}
-      <div className="mt-2 border border-rule bg-surface p-2.5">
-        <p className="flex items-center gap-2">
-          {alianzaCrest ? <img src={alianzaCrest} alt="" className="h-7 w-7 object-contain" /> : null}
-          <span className="type-kicker text-navy">Radar Blanquiazul</span>
-          {alianzaPos ? <span className="type-meta ml-auto">{alianzaPos}.º Liga 1</span> : null}
-        </p>
-        <p className="mt-1.5 flex items-center justify-between gap-2">
-          <span className="type-compact min-w-0 truncate text-[14px]">{banner.homeTeam}</span>
-          <span className="type-data shrink-0 text-[15px] font-bold text-ink">
-            {banner.homeScore !== undefined ? `${banner.homeScore} – ${banner.awayScore}` : banner.kickoffTimeLima}
-          </span>
-          <span className="type-compact min-w-0 truncate text-right text-[14px]">{banner.awayTeam}</span>
-        </p>
-        <p className="type-meta mt-1">{banner.summaryHeadlineEs.split(' · ').slice(1).join(' · ') || banner.kickoffTimeLima}</p>
+      {/* Alianza Lima primero */}
+      <div className="club">
+        <span className="grid h-[52px] w-[52px] place-items-center">
+          <Crest src={alianzaCrest} size={44} />
+        </span>
+        <div className="min-w-0">
+          <h3>Alianza Lima</h3>
+          <p>{alianzaRow ? `${alianzaRow.pos}.º en la Liga 1, ${alianzaRow.pts} puntos.` : 'Liga 1 · Torneo Clausura'}</p>
+        </div>
+      </div>
+      <div className="score">
+        <span className="tm">{banner.homeTeam}</span>
+        <span className="sc">{scored ? `${banner.homeScore} – ${banner.awayScore}` : banner.kickoffTimeLima}</span>
+        <span className="tm">{banner.awayTeam}</span>
+        <small>{bannerNote || (banner.status === 'FINALIZADO' ? 'Último partido' : `Hoy, ${banner.kickoffTimeLima}`)}</small>
       </div>
 
-      {/* Top 5 Liga 1 */}
+      {/* Tabla de la Liga 1 */}
       {hub.liga1TopTable.length ? (
-        <table className="type-data mt-2 w-full border-collapse">
-          <caption className="type-kicker py-1 text-left text-[10px] text-ink-muted">Liga 1 · Top 5</caption>
+        <table className="tbl mb-3 table-fixed">
+          <caption className="sub-h mt-0 text-left">Liga 1 · los cinco primeros</caption>
+          <thead>
+            <tr>
+              <th className="w-6">#</th>
+              <th>Equipo</th>
+              <th className="r w-10">Dif.</th>
+              <th className="r w-10">Pts</th>
+            </tr>
+          </thead>
           <tbody>
             {hub.liga1TopTable.map((row) => (
-              <tr key={row.team} className={`h-7 border-b border-rule ${/alianza lima/i.test(row.team) ? 'bg-surface' : ''}`}>
-                <td className="w-5 text-ink-muted">{row.pos}</td>
-                <td className="max-w-0">
-                  <span className="flex items-center gap-1.5">
+              <tr key={row.team} className={/alianza lima/i.test(row.team) ? 'hl' : undefined}>
+                <td className="num text-muted">{row.pos}</td>
+                <td>
+                  <span className="flex min-w-0 items-center gap-1.5">
                     <Crest src={row.logo} />
-                    <span className="truncate font-[family-name:var(--font-ui)] text-[12px] font-semibold text-ink">{row.team}</span>
+                    <span className="truncate">{row.team}</span>
                   </span>
                 </td>
-                <td className="w-9 text-right text-ink-muted">{row.gd}</td>
-                <td className="w-9 text-right font-semibold">{row.pts}</td>
+                <td className="num r text-muted">{row.gd}</td>
+                <td className="num r font-semibold">{row.pts}</td>
               </tr>
             ))}
           </tbody>
         </table>
       ) : null}
 
-      {/* Selector de competiciones (0ms) */}
-      <div role="tablist" className="mt-3 flex flex-wrap gap-px border-b border-rule">
+      {/* Selector de competiciones (0 ms) */}
+      <div role="tablist" aria-label="Competiciones" className="tabs">
         {TABS.map((t) => (
-          <button
-            key={t.key}
-            role="tab"
-            type="button"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`instant type-kicker px-1.5 py-1 text-[10px] ${tab === t.key ? 'bg-ink text-paper' : 'text-ink-secondary hover:bg-surface-hover'}`}
-          >
+          <button key={t.key} role="tab" type="button" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className="tab instant">
             {t.label}
           </button>
         ))}
       </div>
 
-      <div role="tabpanel" className="pt-1">
+      <div role="tabpanel">
         {tab === 'F1_UFC' ? (
-          <div className="space-y-3 pt-1">
+          <div className="space-y-4">
             <div>
-              <p className="type-kicker text-ink">F1 · {f1.grandPrixName}</p>
-              <p className="type-meta">
+              <p className="m-0 font-head text-[15px] font-bold">F1 · {f1.grandPrixName}</p>
+              <p className="m-0 text-[13.5px] text-muted">
                 {f1.circuitName} · {f1.raceTimeLima}
               </p>
-              <ol className="mt-1 divide-y divide-rule">
+              <ol className="m-0 mt-1 list-none p-0">
                 {f1.topThreeOrGrid.map((d) => (
-                  <li key={d.position} className="type-data flex h-7 items-center gap-2">
-                    <span className="w-4 text-ink-muted">{d.position}</span>
-                    <span className="min-w-0 flex-1 truncate font-[family-name:var(--font-ui)] text-[12px] font-semibold text-ink">{d.driver}</span>
-                    <span className="text-ink-muted">{d.timeOrGap}</span>
+                  <li key={d.position} className="flex h-[34px] items-center gap-2 border-b border-rule text-[14.5px]">
+                    <span className="num w-5 text-muted">{d.position}</span>
+                    <span className="min-w-0 flex-1 truncate font-semibold">{d.driver}</span>
+                    <span className="num text-muted">{d.timeOrGap}</span>
                   </li>
                 ))}
               </ol>
-              <p className="type-meta mt-1">{f1.sessionStatus}</p>
+              <p className="m-0 mt-1 text-[13px] text-muted">{f1.sessionStatus}</p>
             </div>
             <div>
-              <p className="type-kicker text-ink">{ufc.eventName}</p>
-              <p className="type-meta">{ufc.dateTimeLima}</p>
-              <ul className="mt-1 divide-y divide-rule">
+              <p className="m-0 font-head text-[15px] font-bold">{ufc.eventName}</p>
+              <p className="m-0 text-[13.5px] text-muted">{ufc.dateTimeLima}</p>
+              <ul className="m-0 mt-1 list-none p-0">
                 {ufc.mainCardBouts.map((b) => (
-                  <li key={`${b.fighterA}-${b.fighterB}`} className="py-1.5">
-                    <p className="type-compact text-[13.5px]">
-                      {b.fighterA} <span className="type-meta">({b.recordA})</span> vs. {b.fighterB} <span className="type-meta">({b.recordB})</span>
-                    </p>
-                    <p className="type-meta">
+                  <li key={`${b.fighterA}-${b.fighterB}`} className="border-b border-rule py-1.5 text-[14.5px]">
+                    <span className="font-semibold">{b.fighterA}</span> <span className="text-muted">({b.recordA})</span> vs. <span className="font-semibold">{b.fighterB}</span>{' '}
+                    <span className="text-muted">({b.recordB})</span>
+                    <span className="block text-[13px] text-muted">
                       {b.weightClass}
                       {b.resultSummary ? ` · ${b.resultSummary}` : ''}
-                    </p>
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
           </div>
         ) : matches.length ? (
-          <ul className="divide-y divide-rule">
+          <ul className="m-0 list-none p-0">
             {matches.slice(0, 8).map((m) => (
               <MatchRow key={m.id} match={m} />
             ))}
           </ul>
         ) : (
-          <p className="type-meta py-2">
-            {tab === 'ESPORTS' ? 'Sin resultados de esports (PandaScore no configurado o sin partidos tier S/A).' : 'Sin partidos en las últimas ni próximas 36 horas.'}
+          <p className="m-0 py-2 text-[14.5px] text-muted">
+            {tab === 'ESPORTS' ? 'Sin resultados de esports: PandaScore no está configurado o no hay partidos de primer nivel.' : 'Sin partidos en las últimas ni en las próximas 36 horas.'}
           </p>
         )}
       </div>

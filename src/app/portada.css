@@ -502,3 +502,23 @@
     }
   }
 }
+
+/* Quiosco: miniaturas con sombra de papel (prototipo `.cover`). */
+@layer components {
+  .kiosk-cover {
+    box-shadow: 0 1px 0 var(--rule-2), 0 3px 10px rgba(26, 25, 23, 0.08);
+    transition: transform 160ms var(--ease-out);
+  }
+  [data-ink="night"] .kiosk-cover {
+    box-shadow: none;
+    border: 1px solid var(--rule);
+  }
+  .kiosk-cover:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .kiosk-cover:hover {
+      transform: translateY(-2px) rotate(-0.4deg);
+    }
+  }
+}

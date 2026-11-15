@@ -1,27 +1,50 @@
+'use client';
+import { useEffect, useState } from 'react';
 import type { EditionMasterPayload } from '@/types/meridiano';
 import { CATEGORY_LABEL } from '@/lib/labels';
+import { SectionHead } from '@/components/SectionHead';
 
-/** Agenda del Día en hora exacta de Lima (MD #2 §4.1, columna izquierda, Módulo 2). */
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+}
+
+function limaMinutesNow(): number {
+  const parts = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return get('hour') * 60 + get('minute');
+}
+
+/** Agenda del día en hora de Lima (MD #2 §4.1, prototipo v1.2 `.agenda`); el próximo evento va en rojo. */
 export function DailyAgendaTimeline({ agenda }: { agenda: EditionMasterPayload['dailyAgendaLima'] }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(limaMinutesNow());
+    const t = setInterval(() => setNow(limaMinutesNow()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const next = now == null ? -1 : agenda.findIndex((a) => toMinutes(a.timeLima) > now);
+
   return (
-    <section aria-label="Agenda del día" className="border-t-2 border-rule-heavy pt-2">
-      <h2 className="type-kicker text-ink">Agenda del Día · Hora Lima</h2>
+    <section aria-label="Agenda del día" className="sect">
+      <SectionHead title="Agenda del día" note="Hora de Lima" />
       {agenda.length ? (
-        <ol className="mt-2 border-l border-rule-medium">
-          {agenda.map((item) => (
-            <li key={`${item.timeLima}-${item.eventTitle}`} className="relative py-1.5 pl-3">
-              <span className="indicator-dot absolute top-[0.85rem] -left-[3.5px] text-ink-muted" aria-hidden="true" />
-              <p className="flex items-baseline gap-2">
-                <time className="type-data font-semibold text-ink">{item.timeLima}</time>
-                <span className="type-kicker text-[10px] text-ink-muted">{CATEGORY_LABEL[item.category]}</span>
-              </p>
-              <p className="type-compact text-[14px]">{item.eventTitle}</p>
-              <p className="type-meta">{item.expectedImpactNote}</p>
+        <ol className="agenda">
+          {agenda.map((item, i) => (
+            <li key={`${item.timeLima}-${item.eventTitle}`} className={i === next ? 'next' : undefined}>
+              <time className="t">{item.timeLima}</time>
+              <span className="e">
+                {item.eventTitle}
+                <span>
+                  {CATEGORY_LABEL[item.category]}
+                  {item.expectedImpactNote ? ` · ${item.expectedImpactNote}` : ''}
+                </span>
+              </span>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="type-meta mt-2">Sin eventos programados en las fuentes de hoy.</p>
+        <p className="m-0 text-[15px] text-muted">Sin eventos programados en las fuentes de hoy.</p>
       )}
     </section>
   );

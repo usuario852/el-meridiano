@@ -3,6 +3,7 @@ import { Libre_Franklin, Source_Sans_3 } from 'next/font/google';
 import { EditorialInkFilter } from '@/components/EditorialInkFilter';
 import './globals.css';
 import './portada.css';
+import './modulos.css';
 
 // MD #2 v1.2 §3.1: solo dos sans de diario. Cero serif, cero mono.
 const franklin = Libre_Franklin({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--f-head', display: 'swap' });
