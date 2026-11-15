@@ -1,0 +1,39 @@
+name: "El Meridiano — Pulso Delta Intradía (Cada 2 Horas)"
+
+on:
+  schedule:
+    # 14,16,18,20,22 UTC y 00,02 UTC equivalen a 09:00, 11:00, 13:00, 15:00, 17:00, 19:00 y 21:00 en Lima
+    # [ERRATA v1.1] Minuto 3 en vez de 0 para evitar la cola de las horas en punto.
+    - cron: '3 14,16,18,20,22,0,2 * * *'
+  workflow_dispatch:
+
+jobs:
+  intraday-delta-pulse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      TZ: 'America/Lima'
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_CHEAP_MODEL: 'gpt-4.1-nano'
+      FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      PANDASCORE_API_KEY: ${{ secrets.PANDASCORE_API_KEY }}
+      REVALIDATION_SECRET: ${{ secrets.REVALIDATION_SECRET }}
+      VERCEL_PRODUCTION_URL: ${{ secrets.VERCEL_PRODUCTION_URL }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Refrescar Mercados, 4 Bancos, Marcadores Deportivos y Noticias Urgentes Nuevas
+        run: npx tsx scripts/delta-pulse.ts
+      - name: Revalidar Caché Edge en Vercel
+        if: success() && env.VERCEL_PRODUCTION_URL != ''
+        run: |
+          curl -X POST "${VERCEL_PRODUCTION_URL}/api/revalidate" \
+            -H "Content-Type: application/json" \
+            -d "{\"secret\": \"${REVALIDATION_SECRET}\"}"

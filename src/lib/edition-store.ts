@@ -1,0 +1,134 @@
+/**
+ * Persistencia de ediciones para los scripts de ingesta (Node puro, sin `server-only`).
+ * Escritura: SUPABASE_SERVICE_ROLE_KEY (ignora RLS). Lectura sin service role: clave anon + RLS,
+ * que permite leer el contenido editorial publicado (MD #1 §5, ERRATA v1.1).
+ */
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { DossierSemaform, PriceCauseEventMarker } from '@/types/meridiano';
+import { dossierToRow, rowToDossier, type DossierRow, type EditionRow } from '@/lib/edition-mapping';
+import type { HemerotecaSnippet } from '@/lib/llm-synthesizer';
+
+export interface EditionStore {
+  canWrite: boolean;
+  client: SupabaseClient | null;
+}
+
+export function openEditionStore(): EditionStore {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (url && service) return { canWrite: true, client: createClient(url, service, { auth: { persistSession: false } }) };
+  if (url && anon) return { canWrite: false, client: createClient(url, anon, { auth: { persistSession: false } }) };
+  return { canWrite: false, client: null };
+}
+
+export async function loadLatestEdition(store: EditionStore, beforeOrOn?: string): Promise<EditionRow | null> {
+  if (!store.client) return null;
+  let query = store.client.from('editions').select('*').order('edition_date', { ascending: false }).limit(1);
+  if (beforeOrOn) query = query.lte('edition_date', beforeOrOn);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw new Error(`Supabase editions: ${error.message}`);
+  return (data as EditionRow | null) ?? null;
+}
+
+export async function loadEditionDossiers(store: EditionStore, editionDate: string): Promise<DossierSemaform[]> {
+  if (!store.client) return [];
+  const { data, error } = await store.client.from('dossiers').select('*').eq('edition_date', editionDate);
+  if (error) throw new Error(`Supabase dossiers: ${error.message}`);
+  return ((data ?? []) as DossierRow[]).map(rowToDossier);
+}
+
+export async function loadRecentHashes(store: EditionStore, sinceDate: string, beforeDate: string): Promise<string[]> {
+  if (!store.client) return [];
+  const { data, error } = await store.client
+    .from('dossiers')
+    .select('semantic_hash')
+    .gte('edition_date', sinceDate)
+    .lt('edition_date', beforeDate);
+  if (error) throw new Error(`Supabase hashes: ${error.message}`);
+  return (data ?? []).map((r: { semantic_hash: string }) => r.semantic_hash);
+}
+
+export async function loadEventMarkers(store: EditionStore, sinceDate: string): Promise<PriceCauseEventMarker[]> {
+  if (!store.client) return [];
+  const { data, error } = await store.client
+    .from('market_price_events')
+    .select('id, ticker, event_date, price, change_percent, caused_by_dossier_id, headline_short')
+    .gte('event_date', sinceDate);
+  if (error) throw new Error(`Supabase market_price_events: ${error.message}`);
+  return (data ?? [])
+    .filter((r: { caused_by_dossier_id: string | null }) => r.caused_by_dossier_id)
+    .map((r: { id: string; ticker: string; event_date: string; price: number; change_percent: number; caused_by_dossier_id: string; headline_short: string }) => ({
+      id: r.id,
+      ticker: r.ticker,
+      date: r.event_date,
+      price: Number(r.price),
+      changePercent: Number(r.change_percent),
+      dossierId: r.caused_by_dossier_id,
+      headlineShort: r.headline_short,
+    }));
+}
+
+/** Hemeroteca: solo con service role (sin política de lectura pública, ERRATA v1.1). */
+export async function loadHemeroteca(store: EditionStore): Promise<HemerotecaSnippet[]> {
+  if (!store.client || !store.canWrite) return [];
+  const { data, error } = await store.client
+    .from('speaker_hemeroteca')
+    .select('speaker_name, speaker_role, quote_es, quoted_date, source_outlet, source_url')
+    .order('quoted_date', { ascending: false })
+    .limit(200);
+  if (error) throw new Error(`Supabase hemeroteca: ${error.message}`);
+  return (data ?? []).map((r) => ({
+    speakerName: r.speaker_name,
+    speakerRole: r.speaker_role,
+    quoteEs: r.quote_es,
+    quotedDate: r.quoted_date,
+    sourceOutlet: r.source_outlet,
+    sourceUrl: r.source_url,
+  }));
+}
+
+function requireWriter(store: EditionStore): SupabaseClient {
+  if (!store.client || !store.canWrite) throw new Error('Escritura en Supabase requiere SUPABASE_SERVICE_ROLE_KEY');
+  return store.client;
+}
+
+export async function upsertEdition(store: EditionStore, row: Omit<EditionRow, 'id'>): Promise<string> {
+  const { data, error } = await requireWriter(store)
+    .from('editions')
+    .upsert(row, { onConflict: 'edition_date' })
+    .select('id')
+    .single();
+  if (error) throw new Error(`Supabase upsert editions: ${error.message}`);
+  return (data as { id: string }).id;
+}
+
+export async function updateEditionFields(store: EditionStore, editionDate: string, fields: Partial<Omit<EditionRow, 'id' | 'edition_date'>>): Promise<void> {
+  const { error } = await requireWriter(store).from('editions').update(fields).eq('edition_date', editionDate);
+  if (error) throw new Error(`Supabase update editions: ${error.message}`);
+}
+
+/** Reemplaza los dossiers de la edición (corrida maestra). Inserta primero y borra después. */
+export async function replaceEditionDossiers(store: EditionStore, editionId: string, editionDate: string, dossiers: DossierSemaform[]): Promise<void> {
+  const client = requireWriter(store);
+  const { data: existing, error: readError } = await client.from('dossiers').select('id').eq('edition_date', editionDate);
+  if (readError) throw new Error(`Supabase dossiers: ${readError.message}`);
+  const { error: insertError } = await client.from('dossiers').insert(dossiers.map((d) => dossierToRow(d, editionId)));
+  if (insertError) throw new Error(`Supabase insert dossiers: ${insertError.message}`);
+  const oldIds = (existing ?? []).map((r: { id: string }) => r.id);
+  if (oldIds.length) {
+    const { error } = await client.from('dossiers').delete().in('id', oldIds);
+    if (error) throw new Error(`Supabase delete dossiers: ${error.message}`);
+  }
+}
+
+export async function insertDossier(store: EditionStore, editionId: string, dossier: DossierSemaform): Promise<void> {
+  const { error } = await requireWriter(store).from('dossiers').insert(dossierToRow(dossier, editionId));
+  if (error) throw new Error(`Supabase insert dossier: ${error.message}`);
+}
+
+export async function updateDossier(store: EditionStore, dossier: DossierSemaform, editionId: string): Promise<void> {
+  const { id, ...row } = dossierToRow(dossier, editionId);
+  const { error } = await requireWriter(store).from('dossiers').update(row).eq('id', id);
+  if (error) throw new Error(`Supabase update dossier: ${error.message}`);
+}

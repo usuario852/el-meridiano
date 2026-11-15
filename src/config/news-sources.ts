@@ -1,0 +1,70 @@
+// src/config/news-sources.ts
+export interface NewsFeedConfig {
+  outletName: string;
+  logoSlug: string;
+  rssUrl: string;
+  defaultGeo: 'PERU' | 'MUNDO' | 'AMBOS';
+  defaultCategory: 'ECONOMIA' | 'POLITICA' | 'DEPORTES' | 'CULTURA';
+  lang: 'ES' | 'EN';
+  priorityWeight: number; // 1.0 a 2.0 (Bloomberg Línea tiene 2.0)
+  isPaywall: boolean;
+}
+
+export const OFFICIAL_NEWS_FEEDS: NewsFeedConfig[] = [
+  // PRIORIDAD #1: EJE BLOOMBERG LÍNEA
+  { outletName: 'Bloomberg Línea', logoSlug: '/logos/bloomberg-linea.png', rssUrl: 'https://www.bloomberglinea.com/arc/outboundfeeds/rss/?outputType=xml', defaultGeo: 'AMBOS', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 2.0, isPaywall: false },
+  { outletName: 'Bloomberg Línea Perú', logoSlug: '/logos/bloomberg-linea.png', rssUrl: 'https://www.bloomberglinea.com/arc/outboundfeeds/rss/category/peru/?outputType=xml', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 2.0, isPaywall: false },
+
+  // PRENSA ECONÓMICA Y POLÍTICA PERUANA
+  { outletName: 'Gestión', logoSlug: '/logos/gestion.png', rssUrl: 'https://gestion.pe/arcio/rss/', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.8, isPaywall: true },
+  { outletName: 'El Comercio (Economía)', logoSlug: '/logos/el-comercio.png', rssUrl: 'https://elcomercio.pe/arcio/rss/category/economia/', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.5, isPaywall: true },
+  { outletName: 'El Comercio (Política)', logoSlug: '/logos/el-comercio.png', rssUrl: 'https://elcomercio.pe/arcio/rss/category/politica/', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.5, isPaywall: true },
+  { outletName: 'La República (Política)', logoSlug: '/logos/la-republica.png', rssUrl: 'https://larepublica.pe/rss/politica.xml', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.5, isPaywall: false },
+  { outletName: 'La República (Economía)', logoSlug: '/logos/la-republica.png', rssUrl: 'https://larepublica.pe/rss/economia.xml', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.5, isPaywall: false },
+  { outletName: 'RPP Noticias', logoSlug: '/logos/rpp.png', rssUrl: 'https://rpp.pe/feed/economia', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
+  { outletName: 'OjoPúblico', logoSlug: '/logos/ojopublico.png', rssUrl: 'https://ojo-publico.com/rss.xml', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.4, isPaywall: false },
+  { outletName: 'Rumbo Minero', logoSlug: '/logos/rumbo-minero.png', rssUrl: 'https://www.rumbominero.com/feed/', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
+
+  // PRENSA GLOBAL Y REGIONAL DE ÉLITE
+  { outletName: 'The Economist (Finance)', logoSlug: '/logos/the-economist.svg', rssUrl: 'https://www.economist.com/finance-and-economics/rss.xml', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'EN', priorityWeight: 1.9, isPaywall: true },
+  { outletName: 'The Economist (Americas)', logoSlug: '/logos/the-economist.svg', rssUrl: 'https://www.economist.com/the-americas/rss.xml', defaultGeo: 'AMBOS', defaultCategory: 'POLITICA', lang: 'EN', priorityWeight: 1.8, isPaywall: true },
+  { outletName: 'El País (Internacional)', logoSlug: '/logos/el-pais.svg', rssUrl: 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.7, isPaywall: true },
+  { outletName: 'El País (Economía)', logoSlug: '/logos/el-pais.svg', rssUrl: 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/economia/portada', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.6, isPaywall: true },
+  { outletName: 'Financial Times', logoSlug: '/logos/ft.svg', rssUrl: 'https://www.ft.com/rss/home/international', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'EN', priorityWeight: 1.8, isPaywall: true },
+  { outletName: 'CNBC Markets', logoSlug: '/logos/cnbc.svg', rssUrl: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'EN', priorityWeight: 1.5, isPaywall: false },
+  { outletName: 'Diario Financiero (Chile)', logoSlug: '/logos/df-chile.png', rssUrl: 'https://www.df.cl/noticias/site/list/port/rss.xml', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.3, isPaywall: true },
+
+  // TECNOLOGÍA INTEGRADA EN ECONOMÍA Y GEOPOLÍTICA
+  { outletName: 'TechCrunch', logoSlug: '/logos/techcrunch.svg', rssUrl: 'https://techcrunch.com/feed/', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'EN', priorityWeight: 1.4, isPaywall: false },
+  { outletName: 'Ars Technica', logoSlug: '/logos/arstechnica.svg', rssUrl: 'https://feeds.arstechnica.com/arstechnica/index', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'EN', priorityWeight: 1.3, isPaywall: false },
+  { outletName: 'Xataka', logoSlug: '/logos/xataka.png', rssUrl: 'https://www.xataka.com/feedburner.xml', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.2, isPaywall: false },
+
+  // CULTURA, CINE Y MÚSICA GLOBAL
+  { outletName: 'Variety', logoSlug: '/logos/variety.svg', rssUrl: 'https://variety.com/feed/', defaultGeo: 'MUNDO', defaultCategory: 'CULTURA', lang: 'EN', priorityWeight: 1.2, isPaywall: false },
+  { outletName: 'Rolling Stone', logoSlug: '/logos/rolling-stone.svg', rssUrl: 'https://www.rollingstone.com/music/music-news/feed/', defaultGeo: 'MUNDO', defaultCategory: 'CULTURA', lang: 'EN', priorityWeight: 1.1, isPaywall: false }
+];
+
+// ---------------------------------------------------------------------------
+// Lista Negra Estricta (MD #1 §3.2): se rechaza cualquier URL de estos dominios.
+// ---------------------------------------------------------------------------
+export const BLACKLISTED_DOMAINS = [
+  'infobae.com',
+  'trome.pe',
+  'ojo.pe',
+  'panamericana.pe',
+  'latina.pe',
+  'atv.pe',
+  'americatv.com.pe',
+  'elpopular.pe',
+  'extra.com.pe',
+] as const;
+
+export function isBlacklistedUrl(url: string): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return true; // Una URL inválida nunca entra a la edición.
+  }
+  return BLACKLISTED_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}

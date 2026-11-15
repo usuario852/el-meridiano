@@ -1,0 +1,385 @@
+/* =============================================================================
+   El Meridiano — Sistema de Diseño Editorial (MD #2)
+   Papel prensa, tinta, filetes suizos de 1px, border-radius 0px y curvas de Emil Kowalski.
+   ============================================================================= */
+@import "tailwindcss";
+
+/* -----------------------------------------------------------------------------
+   §2 Arquitectura cromática: papel prensa y tinta
+   ----------------------------------------------------------------------------- */
+:root {
+  /* Superficies de Papel Editorial */
+  --bg-paper: #F6F3EC;
+  --bg-surface: #EFECE4;
+  --bg-surface-hover: #E6E2D8;
+  --bg-elevated: #FAF8F4;
+  --bg-inverse: #111111;
+
+  /* Tintas Tipográficas */
+  --ink-primary: #111111;
+  --ink-secondary: #423F39;
+  --ink-muted: #757067;
+  --ink-on-inverse: #F6F3EC;
+
+  /* Filetes Suizos */
+  --rule-hairline: #D4CFC3;
+  --rule-medium: #A8A295;
+  --rule-heavy: #111111;
+
+  /* Acentos Editoriales */
+  --accent-crimson: #E3120B;
+  --accent-navy: #052962;
+  --accent-amber: #B45309;
+
+  /* Semántica Bursátil */
+  --market-up-ink: #096A48;
+  --market-up-bg: rgba(9, 106, 72, 0.09);
+  --market-down-ink: #C81E1E;
+  --market-down-bg: rgba(200, 30, 30, 0.09);
+
+  /* Curvas Cinéticas (Emil Kowalski) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Sombra estructural seca: SOLO Drawer y Popovers superpuestos (§1.2) */
+  --shadow-overlay: -1px 0 0 var(--rule-heavy), -16px 0 40px rgba(17, 17, 17, 0.12);
+
+  color-scheme: light;
+}
+
+/* Modo Tinta Invertida (pulsos nocturnos 19:00 y 21:00) */
+[data-theme="night"] {
+  --bg-paper: #121210;
+  --bg-surface: #1A1916;
+  --bg-surface-hover: #24221E;
+  --bg-elevated: #1E1D1A;
+  --bg-inverse: #0A0A09;
+  --ink-primary: #EDEAE2;
+  --ink-secondary: #B8B3A8;
+  --ink-muted: #7D7970;
+  --rule-hairline: #2C2A26;
+  --rule-medium: #45423B;
+  --rule-heavy: #EDEAE2;
+  --accent-crimson: #FF3B30;
+  --accent-navy: #6B9EFF;
+  --market-up-ink: #2DD4BF;
+  --market-up-bg: rgba(45, 212, 191, 0.12);
+  --market-down-ink: #F87171;
+  --market-down-bg: rgba(248, 113, 113, 0.12);
+
+  color-scheme: dark;
+}
+
+/* -----------------------------------------------------------------------------
+   Tokens de Tailwind v4. Se eliminan las escalas de radio y sombra para que
+   `rounded-*` y `shadow-*` no existan (§1.1 y §1.2).
+   ----------------------------------------------------------------------------- */
+@theme {
+  /* Las familias las define next/font en <html> como --font-display, --font-serif, --font-ui y
+     --font-mono (MD #2 §3.1). Se vacían las fuentes por defecto de Tailwind para que no las pisen;
+     la tipografía se aplica con las clases .type-* de abajo. */
+  --font-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+}
+
+@theme inline {
+  --color-paper: var(--bg-paper);
+  --color-surface: var(--bg-surface);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-elevated: var(--bg-elevated);
+  --color-inverse: var(--bg-inverse);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-on-inverse: var(--ink-on-inverse);
+  --color-rule: var(--rule-hairline);
+  --color-rule-medium: var(--rule-medium);
+  --color-rule-heavy: var(--rule-heavy);
+  --color-crimson: var(--accent-crimson);
+  --color-navy: var(--accent-navy);
+  --color-amber: var(--accent-amber);
+  --color-up: var(--market-up-ink);
+  --color-up-bg: var(--market-up-bg);
+  --color-down: var(--market-down-ink);
+  --color-down-bg: var(--market-down-bg);
+
+  --ease-editorial-out: var(--ease-out);
+  --ease-editorial-in-out: var(--ease-in-out);
+  --ease-drawer: var(--ease-drawer);
+}
+
+/* -----------------------------------------------------------------------------
+   Base
+   ----------------------------------------------------------------------------- */
+@layer base {
+  /* §1.1 Ángulos rectos de 90° y §1.2 lienzo sin sombras flotantes */
+  *,
+  *::before,
+  *::after {
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent; /* §6.5 */
+  }
+
+  html {
+    background-color: var(--bg-paper);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    font-family: var(--font-serif), serif;
+    font-size: 1rem;
+    line-height: 1.48;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: var(--accent-navy);
+    color: var(--bg-paper);
+  }
+
+  /* §6.5 Evita el auto-zoom de iOS al enfocar inputs */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-navy);
+    outline-offset: 2px;
+  }
+
+  /* §3.2 Regla inquebrantable: todo número va en Geist Mono tabular */
+  time,
+  data,
+  .tabular {
+    font-family: var(--font-mono), monospace;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   §3.2 Escala tipográfica (Opción 2: Moderna Filosa)
+   ----------------------------------------------------------------------------- */
+@layer components {
+  .type-masthead {
+    font-family: var(--font-display), serif;
+    font-variation-settings: "opsz" 144, "SOFT" 0, "WONK" 1;
+    font-size: clamp(2.4rem, 4vw, 3.8rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    word-spacing: 0.14em;
+    line-height: 0.95;
+  }
+
+  .type-hero {
+    font-family: var(--font-display), serif;
+    font-variation-settings: "opsz" 72, "SOFT" 0;
+    font-size: clamp(2.1rem, 3.1vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .type-dossier {
+    font-family: var(--font-display), serif;
+    font-variation-settings: "opsz" 48, "SOFT" 0;
+    font-size: clamp(1.25rem, 1.5vw, 1.55rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .type-compact {
+    font-family: var(--font-display), serif;
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+  }
+
+  .type-deck {
+    font-family: var(--font-serif), serif;
+    font-weight: 400;
+    font-size: 0.968rem;
+    line-height: 1.48;
+    color: var(--ink-secondary);
+    text-wrap: pretty;
+  }
+
+  .type-body {
+    font-family: var(--font-serif), serif;
+    font-weight: 400;
+    font-size: 1.09rem;
+    line-height: 1.64;
+    max-width: 62ch;
+  }
+
+  /* Capitular editorial del primer párrafo del Drawer */
+  .type-body.drop-cap::first-letter {
+    font-family: var(--font-display), serif;
+    font-size: 3.1rem;
+    float: left;
+    line-height: 0.82;
+    padding-right: 10px;
+    font-weight: 700;
+  }
+
+  .type-quote {
+    font-family: var(--font-serif), serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 18px;
+    line-height: 1.5;
+    border-left: 3px solid var(--accent-crimson);
+    padding-left: 14px;
+  }
+
+  .type-quote.is-navy {
+    border-left-color: var(--accent-navy);
+  }
+
+  .type-kicker {
+    font-family: var(--font-ui), sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.6875rem;
+    letter-spacing: 0.07em;
+    line-height: 1.3;
+  }
+
+  .type-data {
+    font-family: var(--font-mono), monospace;
+    font-variant-numeric: tabular-nums slashed-zero;
+    font-size: 12.5px;
+  }
+
+  .type-meta {
+    font-family: var(--font-mono), monospace;
+    font-variant-numeric: tabular-nums slashed-zero;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  /* §4 Contenedor principal con bordes laterales visibles */
+  .meridiano-shell {
+    max-width: 1640px;
+    margin: 0 auto;
+    padding: 0 20px;
+    border-left: 1px solid var(--rule-hairline);
+    border-right: 1px solid var(--rule-hairline);
+    min-height: 100dvh;
+  }
+
+  @media (max-width: 767px) {
+    .meridiano-shell {
+      padding: 0 12px;
+    }
+  }
+
+  /* §1.1 Única excepción al radio 0: puntos indicadores de 6px en gráficos y "En Vivo" */
+  .indicator-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: currentColor;
+    flex: none;
+  }
+
+  /* §1.2 Sombra estructural permitida solo en superposiciones */
+  .overlay-surface {
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  /* §6.2 Feedback físico de presión */
+  .pressable-editorial {
+    transition:
+      transform 140ms var(--ease-out),
+      background-color 140ms ease;
+  }
+
+  .pressable-editorial:active {
+    transform: scale(0.97);
+  }
+
+  /* §6.3 Popovers anclados */
+  .editorial-popover {
+    transform-origin: var(--transform-origin, bottom center);
+    transition:
+      opacity 150ms var(--ease-out),
+      transform 150ms var(--ease-out);
+  }
+
+  .editorial-popover[data-starting-style],
+  .editorial-popover[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+
+  .editorial-popover[data-instant] {
+    transition-duration: 0ms;
+  }
+
+  /* §6.1 Interacciones de alta frecuencia: 0ms */
+  .instant {
+    transition: none;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   §6.5 Protección táctil y accesibilidad
+   ----------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  .dossier-card:hover .dossier-headline {
+    color: var(--accent-navy);
+  }
+}
+
+/* [ERRATA v1.1] Sin forzar 120ms: eso añadía retardo a las interacciones de 0ms. Se eliminan
+   desplazamientos y escalas, y se conserva solo el fundido de opacidad. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+
+  .pressable-editorial:active {
+    transform: none;
+  }
+
+  .editorial-popover[data-starting-style],
+  .editorial-popover[data-ending-style] {
+    transform: none;
+  }
+}
+
+/* §6.4 Drawer Semaform: 380ms con --ease-drawer (vaul trae 500ms por defecto).
+   El prefijo `html` gana en especificidad a los estilos que vaul inyecta en tiempo de ejecución. */
+html [data-vaul-drawer] {
+  transition-duration: 380ms;
+  animation-duration: 380ms;
+  transition-timing-function: var(--ease-drawer);
+  animation-timing-function: var(--ease-drawer);
+}
+
+html [data-vaul-overlay] {
+  transition-duration: 380ms;
+  animation-duration: 380ms;
+}

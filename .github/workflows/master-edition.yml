@@ -1,0 +1,63 @@
+name: "El Meridiano — Gran Edición Maestra 06:45 AM Lima"
+
+on:
+  schedule:
+    # [ERRATA v1.1] El cron de GitHub Actions suele llegar 5-30 min tarde en horas de alta carga
+    # y puede saltarse ejecuciones. Se adelanta a 06:02 Lima (11:02 UTC, fuera del minuto :00)
+    # para que la edición esté lista a las 06:45 incluso con retraso.
+    - cron: '2 11 * * *'
+  workflow_dispatch:
+
+jobs:
+  master-morning-edition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: 'America/Lima'
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_CHEAP_MODEL: 'gpt-4.1-nano'
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      GUARDIAN_API_KEY: ${{ secrets.GUARDIAN_API_KEY }}
+      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      PANDASCORE_API_KEY: ${{ secrets.PANDASCORE_API_KEY }}
+      ADMIN_PERSONAL_PIN: ${{ secrets.ADMIN_PERSONAL_PIN }}
+      REVALIDATION_SECRET: ${{ secrets.REVALIDATION_SECRET }}
+      VERCEL_PRODUCTION_URL: ${{ secrets.VERCEL_PRODUCTION_URL }}
+
+    steps:
+      - name: 1. Checkout del código
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 3. Instalar dependencias y Chromium para Playwright
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: 4. Ejecutar Ingesta Profunda 06:15 AM (Prensa, BCRP, 4 Bancos, Deportes, Cultura y Síntesis IA)
+        run: npx tsx scripts/ingest-master.ts
+
+      - name: 5. Compilar y Auditar Calidad Visual con Playwright
+        run: |
+          npm run build
+          npm run start &
+          npx wait-on http://localhost:3000 -t 35000
+          npx playwright test tests/meridiano.spec.ts
+
+      - name: 6. Disparar Revalidación Instantánea en Vercel (Edición 06:45 AM Lista)
+        if: success() && env.VERCEL_PRODUCTION_URL != ''
+        run: |
+          curl -X POST "${VERCEL_PRODUCTION_URL}/api/revalidate" \
+            -H "Content-Type: application/json" \
+            -d "{\"secret\": \"${REVALIDATION_SECRET}\"}"

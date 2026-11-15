@@ -1,0 +1,890 @@
+{
+  "generatedAt": "2026-11-15T04:44:29.081Z",
+  "logos": {
+    "bcp": {
+      "name": "BCP (Banco de Crédito del Perú)",
+      "group": "BANCA_REGULADORES",
+      "files": {
+        "png": "/logos/bcp.png"
+      },
+      "primary": "/logos/bcp.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Logobcp.png"
+    },
+    "bbva": {
+      "name": "BBVA Perú",
+      "group": "BANCA_REGULADORES",
+      "files": {
+        "svg": "/logos/bbva.svg"
+      },
+      "primary": "/logos/bbva.svg",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://www.bbva.pe/content/dam/library/favicons/safari-pinned-tab.svg"
+    },
+    "credicorp": {
+      "name": "Credicorp",
+      "group": "BANCA_REGULADORES",
+      "files": {
+        "png": "/logos/credicorp.png"
+      },
+      "primary": "/logos/credicorp.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://grupocredicorp.com/wp-content/uploads/2024/09/cropped-credicorp-iso-512-180x180.png"
+    },
+    "bcrp": {
+      "name": "Banco Central de Reserva del Perú",
+      "group": "BANCA_REGULADORES",
+      "files": {
+        "gif": "/logos/bcrp.gif"
+      },
+      "primary": "/logos/bcrp.gif",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:BCRP.gif"
+    },
+    "interbank": {
+      "name": "Interbank",
+      "group": "BANCA_REGULADORES",
+      "files": {
+        "png": "/logos/interbank.png",
+        "svg": "/logos/interbank.svg"
+      },
+      "primary": "/logos/interbank.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Interbank_logo.svg"
+    },
+    "gestion": {
+      "name": "Gestión",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/gestion.png"
+      },
+      "primary": "/logos/gestion.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://cdna.gestion.pe/resources/dist/gestion/images/apple-touch-icon-180x180.png?d=1"
+    },
+    "scotiabank": {
+      "name": "Scotiabank Perú",
+      "group": "BANCA_REGULADORES",
+      "files": {
+        "png": "/logos/scotiabank.png",
+        "svg": "/logos/scotiabank.svg"
+      },
+      "primary": "/logos/scotiabank.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Scotiabank_logo.svg"
+    },
+    "bloomberg": {
+      "name": "Bloomberg",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/bloomberg.png",
+        "svg": "/logos/bloomberg.svg"
+      },
+      "primary": "/logos/bloomberg.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:New_Bloomberg_Logo.svg"
+    },
+    "bloomberg-linea": {
+      "name": "Bloomberg Línea",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/bloomberg-linea.png"
+      },
+      "primary": "/logos/bloomberg-linea.png",
+      "source": "GOOGLE_FAVICON",
+      "sourceUrl": "https://www.google.com/s2/favicons?domain=bloomberglinea.com&sz=256",
+      "lowResolution": true
+    },
+    "rpp": {
+      "name": "RPP Noticias",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/rpp.png"
+      },
+      "primary": "/logos/rpp.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://s2.rpp-noticias.io/static/dist/img/favicon/apple-touch-icon.png"
+    },
+    "caretas": {
+      "name": "Caretas",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/caretas.png"
+      },
+      "primary": "/logos/caretas.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://caretas.pe/wp-content/uploads/2024/01/cropped-caretas_logo.png"
+    },
+    "rumbo-minero": {
+      "name": "Rumbo Minero",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/rumbo-minero.png"
+      },
+      "primary": "/logos/rumbo-minero.png",
+      "source": "GOOGLE_FAVICON",
+      "sourceUrl": "https://www.google.com/s2/favicons?domain=rumbominero.com&sz=256",
+      "lowResolution": true
+    },
+    "el-comercio": {
+      "name": "El Comercio",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/el-comercio.png",
+        "svg": "/logos/el-comercio.svg"
+      },
+      "primary": "/logos/el-comercio.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:El_comerciovector.svg"
+    },
+    "idl-reporteros": {
+      "name": "IDL-Reporteros",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/idl-reporteros.png"
+      },
+      "primary": "/logos/idl-reporteros.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://www.idl-reporteros.pe/wp-content/uploads/2023/02/Idlr-isotipo-rojo-negro.png"
+    },
+    "energiminas": {
+      "name": "Energiminas",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/energiminas.png"
+      },
+      "primary": "/logos/energiminas.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://energiminas.com/wp-content/uploads/2023/12/cropped-FAVICON-180x180.png"
+    },
+    "la-republica": {
+      "name": "La República",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/la-republica.png",
+        "svg": "/logos/la-republica.svg"
+      },
+      "primary": "/logos/la-republica.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:La_Rep%C3%BAblica_Logo.svg"
+    },
+    "the-economist": {
+      "name": "The Economist",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/the-economist.png",
+        "svg": "/logos/the-economist.svg"
+      },
+      "primary": "/logos/the-economist.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Economist_Logo.svg"
+    },
+    "the-guardian": {
+      "name": "The Guardian",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/the-guardian.png",
+        "svg": "/logos/the-guardian.svg"
+      },
+      "primary": "/logos/the-guardian.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Guardian_2018.svg"
+    },
+    "el-pais": {
+      "name": "El País",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/el-pais.png",
+        "svg": "/logos/el-pais.svg"
+      },
+      "primary": "/logos/el-pais.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:El_Pais_logo_2007.svg"
+    },
+    "reuters": {
+      "name": "Reuters",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/reuters.png",
+        "svg": "/logos/reuters.svg"
+      },
+      "primary": "/logos/reuters.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reuters_logo_2024.svg"
+    },
+    "ft": {
+      "name": "Financial Times",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/ft.png",
+        "svg": "/logos/ft.svg"
+      },
+      "primary": "/logos/ft.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Financial_Times_corporate_logo_(no_background).svg"
+    },
+    "el-economista-mx": {
+      "name": "El Economista (México)",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/el-economista-mx.png"
+      },
+      "primary": "/logos/el-economista-mx.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://imagenes.eleconomista.com.mx/static/icons/apple-icon-180x180.png"
+    },
+    "wsj": {
+      "name": "The Wall Street Journal",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/wsj.png",
+        "svg": "/logos/wsj.svg"
+      },
+      "primary": "/logos/wsj.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Wall_Street_Journal_Logo.svg"
+    },
+    "df-chile": {
+      "name": "Diario Financiero (Chile)",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/df-chile.png"
+      },
+      "primary": "/logos/df-chile.png",
+      "source": "GOOGLE_FAVICON",
+      "sourceUrl": "https://www.google.com/s2/favicons?domain=df.cl&sz=256",
+      "lowResolution": true
+    },
+    "valor-economico": {
+      "name": "Valor Econômico",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/valor-economico.png"
+      },
+      "primary": "/logos/valor-economico.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://s2-valor.glbimg.com/85ZrC1s-o7-lwF9n7rip5B6LNFQ=/114x114/smart/filters:strip_icc()/i.s3.glbimg.com/v1/AUTH_63b422c2caee4269b8b34177e8876b93/internal_photos/bs/2018/e/e/PAMa3oQXOPBUOsGgFyFw/valor-tenant-icon.png"
+    },
+    "la-nacion-ar": {
+      "name": "La Nación (Argentina)",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/la-nacion-ar.png"
+      },
+      "primary": "/logos/la-nacion-ar.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://www.lanacion.com.ar/pf/resources/images/favicon-512.png?d=2080"
+    },
+    "ambito": {
+      "name": "Ámbito",
+      "group": "PRENSA",
+      "files": {
+        "svg": "/logos/ambito.svg"
+      },
+      "primary": "/logos/ambito.svg",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://www.ambito.com/css-custom/239/v3/favicons/safari-pinned-tab.svg"
+    },
+    "cnbc": {
+      "name": "CNBC",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/cnbc.png",
+        "svg": "/logos/cnbc.svg"
+      },
+      "primary": "/logos/cnbc.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:CNBC_2025.svg"
+    },
+    "techcrunch": {
+      "name": "TechCrunch",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/techcrunch.png"
+      },
+      "primary": "/logos/techcrunch.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://techcrunch.com/wp-content/uploads/2015/02/cropped-cropped-favicon-gradient.png?w=180"
+    },
+    "the-verge": {
+      "name": "The Verge",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/the-verge.png"
+      },
+      "primary": "/logos/the-verge.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Verge_wordmark_2022.svg"
+    },
+    "wired": {
+      "name": "Wired",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/wired.png",
+        "svg": "/logos/wired.svg"
+      },
+      "primary": "/logos/wired.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wired_logo.svg"
+    },
+    "arstechnica": {
+      "name": "Ars Technica",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/arstechnica.png"
+      },
+      "primary": "/logos/arstechnica.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ars_Technica_logo.svg"
+    },
+    "mit-technology-review": {
+      "name": "MIT Technology Review",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/mit-technology-review.png"
+      },
+      "primary": "/logos/mit-technology-review.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:MIT_Technology_Review_modern_logo.svg"
+    },
+    "xataka": {
+      "name": "Xataka",
+      "group": "PRENSA",
+      "files": {
+        "png": "/logos/xataka.png"
+      },
+      "primary": "/logos/xataka.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://img.weblogssl.com/css/xataka/p/common/apple-touch-icon-144-precomposed.png"
+    },
+    "libero": {
+      "name": "Líbero",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/libero.png"
+      },
+      "primary": "/logos/libero.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://libero.pe/static/images/libero_192x192.png"
+    },
+    "depor": {
+      "name": "Depor",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/depor.png"
+      },
+      "primary": "/logos/depor.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://cdna.depor.com/resources/dist/depor/images/apple-touch-icon-180x180.png?d=1"
+    },
+    "ovacion": {
+      "name": "Ovación",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/ovacion.png"
+      },
+      "primary": "/logos/ovacion.png",
+      "source": "GOOGLE_FAVICON",
+      "sourceUrl": "https://www.google.com/s2/favicons?domain=ovacion.pe&sz=256",
+      "lowResolution": true
+    },
+    "dot-esports": {
+      "name": "Dot Esports",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/dot-esports.png"
+      },
+      "primary": "/logos/dot-esports.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://media.dotesports.com/wp-content/uploads/2020/08/05202510/cropped-black-white-dotlogo-1.png?resize=300,300"
+    },
+    "as": {
+      "name": "As",
+      "group": "DEPORTES",
+      "files": {
+        "svg": "/logos/as.svg"
+      },
+      "primary": "/logos/as.svg",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://static.as.com/dist/resources/images/favicon/favicon.svg"
+    },
+    "espn": {
+      "name": "ESPN",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/espn.png",
+        "svg": "/logos/espn.svg"
+      },
+      "primary": "/logos/espn.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:ESPN_wordmark.svg"
+    },
+    "sheep-esports": {
+      "name": "Sheep Esports",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/sheep-esports.png"
+      },
+      "primary": "/logos/sheep-esports.png",
+      "source": "GOOGLE_FAVICON",
+      "sourceUrl": "https://www.google.com/s2/favicons?domain=sheepesports.com&sz=256",
+      "lowResolution": true
+    },
+    "pandascore": {
+      "name": "PandaScore",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/pandascore.png"
+      },
+      "primary": "/logos/pandascore.png",
+      "source": "SITE_ICON",
+      "sourceUrl": "https://cdn.prod.website-files.com/6226020835afd4c096f7826a/626aaecd63c1262083671858_webclip.png"
+    },
+    "seleccion-peru": {
+      "name": "Selección Peruana de Fútbol",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/seleccion-peru.png"
+      },
+      "primary": "/logos/seleccion-peru.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Logotipo_FPF_2016.png"
+    },
+    "marca": {
+      "name": "Marca",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/marca.png"
+      },
+      "primary": "/logos/marca.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Marca.svg"
+    },
+    "liga-1": {
+      "name": "Liga 1 Perú",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/liga-1.png",
+        "svg": "/logos/liga-1.svg"
+      },
+      "primary": "/logos/liga-1.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Liga_1_(Peru)_logo.svg"
+    },
+    "champions-league": {
+      "name": "UEFA Champions League",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/champions-league.png"
+      },
+      "primary": "/logos/champions-league.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:UEFA_Champions_League_Logo_Wordmark.svg"
+    },
+    "libertadores": {
+      "name": "Copa Libertadores",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/libertadores.png",
+        "svg": "/logos/libertadores.svg"
+      },
+      "primary": "/logos/libertadores.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Conmebol-libertadores.svg"
+    },
+    "premier-league": {
+      "name": "Premier League",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/premier-league.png"
+      },
+      "primary": "/logos/premier-league.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pl-logo-light.svg"
+    },
+    "laliga": {
+      "name": "LaLiga",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/laliga.png",
+        "svg": "/logos/laliga.svg"
+      },
+      "primary": "/logos/laliga.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:LaLiga_EA_Sports_2023_Vertical_Logo.svg"
+    },
+    "serie-a": {
+      "name": "Serie A",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/serie-a.png",
+        "svg": "/logos/serie-a.svg"
+      },
+      "primary": "/logos/serie-a.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Serie_A.svg"
+    },
+    "bundesliga": {
+      "name": "Bundesliga",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/bundesliga.png",
+        "svg": "/logos/bundesliga.svg"
+      },
+      "primary": "/logos/bundesliga.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bundesliga_logo.svg"
+    },
+    "nba": {
+      "name": "NBA",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/nba.png"
+      },
+      "primary": "/logos/nba.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:National_Basketball_Association_logo_2017-present.svg"
+    },
+    "f1": {
+      "name": "Fórmula 1",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/f1.png",
+        "svg": "/logos/f1.svg"
+      },
+      "primary": "/logos/f1.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Formula_One_logo.svg"
+    },
+    "ufc": {
+      "name": "UFC",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/ufc.png",
+        "svg": "/logos/ufc.svg"
+      },
+      "primary": "/logos/ufc.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:UFC_Logo.svg"
+    },
+    "lol": {
+      "name": "League of Legends",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/lol.png"
+      },
+      "primary": "/logos/lol.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:League_of_Legends_2019_vector.svg"
+    },
+    "cs2": {
+      "name": "Counter-Strike 2",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/cs2.png",
+        "svg": "/logos/cs2.svg"
+      },
+      "primary": "/logos/cs2.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Counter-Strike_2_logo.svg"
+    },
+    "variety": {
+      "name": "Variety",
+      "group": "CULTURA",
+      "files": {
+        "png": "/logos/variety.png",
+        "svg": "/logos/variety.svg"
+      },
+      "primary": "/logos/variety.svg",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Variety_logo.svg"
+    },
+    "rolling-stone": {
+      "name": "Rolling Stone",
+      "group": "CULTURA",
+      "files": {
+        "png": "/logos/rolling-stone.png"
+      },
+      "primary": "/logos/rolling-stone.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rolling_Stone_2022.svg"
+    },
+    "pitchfork": {
+      "name": "Pitchfork",
+      "group": "CULTURA",
+      "files": {
+        "png": "/logos/pitchfork.png"
+      },
+      "primary": "/logos/pitchfork.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pitchfork_Media_Logo.svg"
+    },
+    "tmdb": {
+      "name": "TMDB",
+      "group": "CULTURA",
+      "files": {
+        "png": "/logos/tmdb.png"
+      },
+      "primary": "/logos/tmdb.png",
+      "source": "GOOGLE_FAVICON",
+      "sourceUrl": "https://www.google.com/s2/favicons?domain=themoviedb.org&sz=256",
+      "lowResolution": true
+    },
+    "teleticket": {
+      "name": "Teleticket",
+      "group": "CULTURA",
+      "files": {
+        "png": "/logos/teleticket.png"
+      },
+      "primary": "/logos/teleticket.png",
+      "source": "GOOGLE_FAVICON",
+      "sourceUrl": "https://www.google.com/s2/favicons?domain=teleticket.com.pe&sz=256",
+      "lowResolution": true
+    },
+    "vogue": {
+      "name": "Vogue",
+      "group": "CULTURA",
+      "files": {
+        "png": "/logos/vogue.png"
+      },
+      "primary": "/logos/vogue.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:VOGUE_LOGO.svg"
+    },
+    "joinnus": {
+      "name": "Joinnus",
+      "group": "CULTURA",
+      "files": {
+        "png": "/logos/joinnus.png"
+      },
+      "primary": "/logos/joinnus.png",
+      "source": "GOOGLE_FAVICON",
+      "sourceUrl": "https://www.google.com/s2/favicons?domain=joinnus.com&sz=256",
+      "lowResolution": true
+    },
+    "gq": {
+      "name": "GQ",
+      "group": "CULTURA",
+      "files": {
+        "png": "/logos/gq.png"
+      },
+      "primary": "/logos/gq.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:GQ_Logo.svg"
+    },
+    "mali": {
+      "name": "MALI — Museo de Arte de Lima",
+      "group": "CULTURA",
+      "files": {
+        "png": "/logos/mali.png"
+      },
+      "primary": "/logos/mali.png",
+      "source": "WIKIMEDIA_COMMONS",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Museo_de_Arte_de_Lima.svg"
+    },
+    "alianza-lima": {
+      "name": "Alianza Lima",
+      "group": "DEPORTES",
+      "files": {
+        "png": "/logos/alianza-lima.png"
+      },
+      "primary": "/logos/alianza-lima.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/2680.png"
+    }
+  },
+  "clubs": {
+    "alianza-lima": {
+      "name": "Alianza Lima",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/alianza-lima.png"
+      },
+      "primary": "/logos/clubs/alianza-lima.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/2680.png"
+    },
+    "sporting-cristal": {
+      "name": "Sporting Cristal",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/sporting-cristal.png"
+      },
+      "primary": "/logos/clubs/sporting-cristal.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/2673.png"
+    },
+    "sport-boys": {
+      "name": "Sport Boys",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/sport-boys.png"
+      },
+      "primary": "/logos/clubs/sport-boys.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/5570.png"
+    },
+    "deportivo-garcilaso": {
+      "name": "Deportivo Garcilaso",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/deportivo-garcilaso.png"
+      },
+      "primary": "/logos/clubs/deportivo-garcilaso.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/21819.png"
+    },
+    "sport-huancayo": {
+      "name": "Sport Huancayo",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/sport-huancayo.png"
+      },
+      "primary": "/logos/clubs/sport-huancayo.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/10318.png"
+    },
+    "comerciantes-unidos": {
+      "name": "Comerciantes Unidos",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/comerciantes-unidos.png"
+      },
+      "primary": "/logos/clubs/comerciantes-unidos.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/18153.png"
+    },
+    "juan-pablo-ii": {
+      "name": "Juan Pablo II",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/juan-pablo-ii.png"
+      },
+      "primary": "/logos/clubs/juan-pablo-ii.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/22534.png"
+    },
+    "adt": {
+      "name": "ADT",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/adt.png"
+      },
+      "primary": "/logos/clubs/adt.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/21314.png"
+    },
+    "atletico-grau": {
+      "name": "Atlético Grau",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/atletico-grau.png"
+      },
+      "primary": "/logos/clubs/atletico-grau.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/20293.png"
+    },
+    "utc": {
+      "name": "UTC",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/utc.png"
+      },
+      "primary": "/logos/clubs/utc.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/10122.png"
+    },
+    "cusco-fc": {
+      "name": "Cusco FC",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/cusco-fc.png"
+      },
+      "primary": "/logos/clubs/cusco-fc.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/11995.png"
+    },
+    "deportivo-moquegua": {
+      "name": "Deportivo Moquegua",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/deportivo-moquegua.png"
+      },
+      "primary": "/logos/clubs/deportivo-moquegua.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/131654.png"
+    },
+    "cienciano-del-cusco": {
+      "name": "Cienciano del Cusco",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/cienciano-del-cusco.png"
+      },
+      "primary": "/logos/clubs/cienciano-del-cusco.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/3372.png"
+    },
+    "fc-cajamarca": {
+      "name": "FC Cajamarca",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/fc-cajamarca.png"
+      },
+      "primary": "/logos/clubs/fc-cajamarca.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/131655.png"
+    },
+    "los-chankas": {
+      "name": "Los Chankas",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/los-chankas.png"
+      },
+      "primary": "/logos/clubs/los-chankas.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/22168.png"
+    },
+    "melgar": {
+      "name": "Melgar",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/melgar.png"
+      },
+      "primary": "/logos/clubs/melgar.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/7312.png"
+    },
+    "alianza-atletico": {
+      "name": "Alianza Atlético",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/alianza-atletico.png"
+      },
+      "primary": "/logos/clubs/alianza-atletico.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/5267.png"
+    },
+    "universitario": {
+      "name": "Universitario",
+      "group": "CLUB_LIGA_1",
+      "files": {
+        "png": "/logos/clubs/universitario.png"
+      },
+      "primary": "/logos/clubs/universitario.png",
+      "source": "ESPN",
+      "sourceUrl": "https://a.espncdn.com/i/teamlogos/soccer/500/2685.png"
+    }
+  },
+  "failures": [
+    "sbs — sin logo válido (fromSiteIcon: fetch failed | fromGoogleFavicon: HTTP 404 en https://www.google.com/s2/favicons?domain=sbs.gob.pe&sz=256)",
+    "smv — sin logo válido (fromSiteIcon: fetch failed | fromGoogleFavicon: HTTP 404 en https://www.google.com/s2/favicons?domain=smv.gob.pe&sz=256)",
+    "semana-economica — sin logo válido (fromGoogleFavicon: Imagen demasiado pequeña (988 B): https://www.google.com/s2/favicons?domain=semanaeconomica.com&sz=256)",
+    "ojopublico — sin logo válido (fromGoogleFavicon: Imagen demasiado pequeña (485 B): https://www.google.com/s2/favicons?domain=ojo-publico.com&sz=256)",
+    "el-financiero-mx — sin logo válido (fromGoogleFavicon: Imagen demasiado pequeña (700 B): https://www.google.com/s2/favicons?domain=elfinanciero.com.mx&sz=256)",
+    "portafolio — sin logo válido (fromGoogleFavicon: Imagen demasiado pequeña (583 B): https://www.google.com/s2/favicons?domain=portafolio.co&sz=256)",
+    "openf1 — sin logo válido (fromGoogleFavicon: Imagen demasiado pequeña (1093 B): https://www.google.com/s2/favicons?domain=openf1.org&sz=256)",
+    "liga-argentina — sin logo válido (ninguna fuente disponible)",
+    "atp — sin logo válido (ninguna fuente disponible)",
+    "gran-teatro-nacional — sin logo válido (fromGoogleFavicon: HTTP 404 en https://www.google.com/s2/favicons?domain=granteatronacional.pe&sz=256)"
+  ]
+}
