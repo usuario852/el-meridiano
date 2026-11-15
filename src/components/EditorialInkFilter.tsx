@@ -31,11 +31,11 @@ export function EditorialInkFilter() {
             <feFuncG type="linear" slope="1.65" intercept="-0.28" />
             <feFuncB type="linear" slope="1.65" intercept="-0.28" />
           </feComponentTransfer>
-          {/* 2. Mapea el negro a Tinta (#111111) y el blanco al Papel Crema (#F6F3EC) */}
+          {/* 2. Mapea el negro a Tinta (#1A1917) y el blanco al Papel (#F4F0E7) · ERRATA v1.2 */}
           <feComponentTransfer in="highContrast">
-            <feFuncR type="table" tableValues="0.066 0.964" />
-            <feFuncG type="table" tableValues="0.066 0.952" />
-            <feFuncB type="table" tableValues="0.066 0.925" />
+            <feFuncR type="table" tableValues="0.102 0.957" />
+            <feFuncG type="table" tableValues="0.098 0.941" />
+            <feFuncB type="table" tableValues="0.090 0.906" />
           </feComponentTransfer>
         </filter>
       </defs>
