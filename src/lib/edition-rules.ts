@@ -43,6 +43,57 @@ export function markMegaDossiers(dossiers: DossierSemaform[]): DossierSemaform[]
 }
 
 // ---------------------------------------------------------------------------
+// Marcadores Causa-Efecto (MD #3 §4.1): "días de pico" en que una noticia del día movió un activo.
+// ---------------------------------------------------------------------------
+
+/** Variación diaria mínima (en %) para considerar un día de pico, según la volatilidad de cada clase. */
+export const PEAK_MOVE_THRESHOLD: Record<MarketsSnapshot['assets'][number]['category'], number> = {
+  FX: 0.4,
+  INDEX_PERU: 1,
+  INDEX_US: 1,
+  BONDS_MACRO: 2,
+  METALS: 1.5,
+  ENERGY: 2,
+  AGRI: 2,
+  CRYPTO: 3,
+};
+
+export interface PriceEventDraft {
+  ticker: string;
+  eventDate: string;
+  price: number;
+  changePercent: number;
+  dossierId: string;
+  headlineShort: string;
+}
+
+/**
+ * Un marcador se crea solo si (1) el activo superó su umbral de variación diaria y (2) un dossier de la
+ * edición lo menciona (Píldora Viva). Se atribuye al dossier de mayor magnitud que lo menciona.
+ */
+export function buildPriceEventDrafts(markets: MarketsSnapshot, dossiers: DossierSemaform[]): PriceEventDraft[] {
+  const drafts: PriceEventDraft[] = [];
+  for (const asset of markets.assets) {
+    if (Math.abs(asset.changePercent) < PEAK_MOVE_THRESHOLD[asset.category]) continue;
+    const last = asset.history['1Y'].at(-1);
+    if (!last) continue;
+    const cause = dossiers
+      .filter((d) => d.inlineTickers.some((t) => t.tickerSymbol === asset.symbol))
+      .sort((a, b) => b.objectiveMagnitudeScore - a.objectiveMagnitudeScore)[0];
+    if (!cause) continue;
+    drafts.push({
+      ticker: asset.symbol,
+      eventDate: last.time,
+      price: last.value,
+      changePercent: asset.changePercent,
+      dossierId: cause.id,
+      headlineShort: cause.headlineEs.length > 90 ? `${cause.headlineEs.slice(0, 87)}…` : cause.headlineEs,
+    });
+  }
+  return drafts;
+}
+
+// ---------------------------------------------------------------------------
 // Píldoras Financieras Vivas: se calculan en código con datos del snapshot, nunca con el LLM.
 // ---------------------------------------------------------------------------
 

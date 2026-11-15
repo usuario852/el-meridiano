@@ -7,6 +7,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { DossierSemaform, PriceCauseEventMarker } from '@/types/meridiano';
 import { dossierToRow, rowToDossier, type DossierRow, type EditionRow } from '@/lib/edition-mapping';
 import type { HemerotecaSnippet } from '@/lib/llm-synthesizer';
+import type { PriceEventDraft } from '@/lib/edition-rules';
 
 export interface EditionStore {
   canWrite: boolean;
@@ -131,4 +132,52 @@ export async function updateDossier(store: EditionStore, dossier: DossierSemafor
   const { id, ...row } = dossierToRow(dossier, editionId);
   const { error } = await requireWriter(store).from('dossiers').update(row).eq('id', id);
   if (error) throw new Error(`Supabase update dossier: ${error.message}`);
+}
+
+/**
+ * Hemeroteca de voceros (MD #1 §5 tabla 5): cada cita verificada del día alimenta el detector de
+ * contradicciones de ediciones futuras. Re-ejecutar la edición del mismo día reemplaza sus citas.
+ */
+export async function replaceHemerotecaQuotes(store: EditionStore, editionDate: string, dossiers: DossierSemaform[]): Promise<number> {
+  const client = requireWriter(store);
+  const rows = dossiers.flatMap((d) =>
+    d.quotes.map((q) => ({
+      speaker_name: q.speakerName,
+      speaker_role: q.speakerRole,
+      quote_es: q.quoteEs,
+      topic_tags: d.tags,
+      quoted_date: editionDate,
+      source_outlet: q.sourceOutlet,
+      source_url: d.sourceMatrix.find((s) => s.outletName === q.sourceOutlet)?.url ?? null,
+    })),
+  );
+  const { error: deleteError } = await client.from('speaker_hemeroteca').delete().eq('quoted_date', editionDate);
+  if (deleteError) throw new Error(`Supabase hemeroteca: ${deleteError.message}`);
+  if (!rows.length) return 0;
+  const { error } = await client.from('speaker_hemeroteca').insert(rows);
+  if (error) throw new Error(`Supabase hemeroteca: ${error.message}`);
+  return rows.length;
+}
+
+/** Marcadores Causa-Efecto del día (se reemplazan por ticker y fecha al re-ejecutar). */
+export async function replacePriceEvents(store: EditionStore, drafts: PriceEventDraft[]): Promise<number> {
+  if (!drafts.length) return 0;
+  const client = requireWriter(store);
+  for (const date of new Set(drafts.map((d) => d.eventDate))) {
+    const tickers = drafts.filter((d) => d.eventDate === date).map((d) => d.ticker);
+    const { error } = await client.from('market_price_events').delete().eq('event_date', date).in('ticker', tickers);
+    if (error) throw new Error(`Supabase market_price_events: ${error.message}`);
+  }
+  const { error } = await client.from('market_price_events').insert(
+    drafts.map((d) => ({
+      ticker: d.ticker,
+      event_date: d.eventDate,
+      price: d.price,
+      change_percent: d.changePercent,
+      caused_by_dossier_id: d.dossierId,
+      headline_short: d.headlineShort,
+    })),
+  );
+  if (error) throw new Error(`Supabase market_price_events: ${error.message}`);
+  return drafts.length;
 }

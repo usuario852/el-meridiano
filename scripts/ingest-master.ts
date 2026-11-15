@@ -19,7 +19,7 @@ import { collectSports } from '@/lib/collectors/sports';
 import { collectCulture } from '@/lib/collectors/culture';
 import { collectLimaWeather } from '@/lib/collectors/weather';
 import { clusterRawArticles, distinctOutlets } from '@/lib/news-clusterer';
-import { assignLeadStory, computeElasticityMode, markMegaDossiers, rankClustersForSynthesis } from '@/lib/edition-rules';
+import { assignLeadStory, buildPriceEventDrafts, computeElasticityMode, markMegaDossiers, rankClustersForSynthesis } from '@/lib/edition-rules';
 import { isLlmConfigured, synthesizeAllClustersInBatches, type SynthesisCluster } from '@/lib/llm-synthesizer';
 import {
   loadEventMarkers,
@@ -28,6 +28,8 @@ import {
   loadRecentHashes,
   openEditionStore,
   replaceEditionDossiers,
+  replaceHemerotecaQuotes,
+  replacePriceEvents,
   upsertEdition,
 } from '@/lib/edition-store';
 import { daysAgoIsoLima, isWeekendLima, todayIsoLima } from '@/lib/lima-time';
@@ -156,6 +158,7 @@ async function main() {
   }
 
   const elasticityMode = computeElasticityMode(dossiers);
+  const priceEvents = buildPriceEventDrafts(markets, dossiers);
   const editionRow = {
     edition_date: editionDate,
     last_pulse_hour_lima: PULSE_HOUR,
@@ -181,6 +184,8 @@ async function main() {
       clustersToSynthesis: prepared.length,
       clustersWithPhoto: prepared.filter((c) => c.photo).length,
       dossiers: dossiers.length,
+      quotes: dossiers.reduce((s, d) => s + d.quotes.length, 0),
+      priceEvents: priceEvents.length,
       kioskCovers: kioskCovers.length,
       matches: sportsHub.matches.length,
       cultureEvents: cultureLima.length,
@@ -203,13 +208,22 @@ async function main() {
       photo: c.photo ?? null,
       articles: c.articles.map((a) => ({ outletName: a.outletName, title: a.title, url: a.url, publishedAt: a.publishedAt, leadChars: a.leadParagraphs.length })),
     }));
-    await writeFile(file, JSON.stringify({ report, edition: editionRow, dossiers, clustersPreview }, null, 2));
+    await writeFile(file, JSON.stringify({ report, edition: editionRow, dossiers, priceEvents, clustersPreview }, null, 2));
     console.log(`    → ${path.relative(process.cwd(), file)}`);
   } else {
     console.log('5/5 Publicando en Supabase…');
     const editionId = await upsertEdition(store, editionRow);
-    if (dossiers.length) await replaceEditionDossiers(store, editionId, editionDate, dossiers);
-    else log.info('0 dossiers nuevos: se conservan los dossiers existentes de hoy');
+    if (dossiers.length) {
+      await replaceEditionDossiers(store, editionId, editionDate, dossiers);
+      // Hemeroteca y marcadores dependen de los dossiers ya insertados (FK caused_by_dossier_id).
+      const [quotes, events] = await Promise.all([
+        replaceHemerotecaQuotes(store, editionDate, dossiers).catch((e) => (log.warn('Hemeroteca de voceros', e), 0)),
+        replacePriceEvents(store, priceEvents).catch((e) => (log.warn('Marcadores causa-efecto', e), 0)),
+      ]);
+      log.info(`${quotes} citas a la hemeroteca · ${events} marcadores causa-efecto`);
+    } else {
+      log.info('0 dossiers nuevos: se conservan los dossiers existentes de hoy');
+    }
     console.log(`    edición ${editionId} · ${dossiers.length} dossiers`);
   }
 

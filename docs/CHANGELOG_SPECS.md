@@ -33,3 +33,34 @@ Busca `[ERRATA v1.1]` en los docs para ver cada cambio en su contexto.
 - **05 — URLs:** 22 URLs de RSS estaban en formato `[url](url)` dentro de strings; ya limpiadas. También en 06 (Tavily, Google News) y 02 (Google Fonts).
 - **06 — Esquema LLM:** enum `ATLANTIC_VS_MULTIPOLAR`; nuevo `temporalHorizon`; thesisA = polo −1. En código, no en el LLM: `axisPole`, lead único y `semanticHash`.
 - **07 — CI:** cron maestro a `2 11 * * *` (06:02 Lima) y delta al minuto `:03`, por los retrasos del cron de GitHub.
+
+---
+
+## Pendientes reportados por Claude Code
+
+Hallazgos al implementar contra las fuentes reales (verificados el 2026-11-15). El código sigue la interpretación indicada en **Hecho en código**; falta que Claude Chat corrija los docs.
+
+### Errores de la spec (datos o endpoints que no funcionan como dice el doc)
+| # | Doc | Problema | Hecho en código |
+| :--- | :--- | :--- | :--- |
+| 1 | 05 §1.1 | Códigos BCRP equivocados: `PD04645PD` es "TC Cierre Compra 01:30 PM" (no euro) y `PD04704XD` es "Oro Londres" (no EMBI). Además la API no mezcla series diarias y mensuales en una petición: `PD04722MM` no vuelve en la consulta conjunta. | Euro venta `PD04648PD`, EMBIG Perú `PD04709XD`; tasa de referencia en petición mensual aparte. Los días con `n.d.` se saltan. |
+| 2 | 05 §1.3 | Yahoo Finance ya no devuelve cotización ni historial para `*.LM` (CREDITC1, BBVAC1, IFS, SCOTIAC1). | API oficial BVL: `POST dataondemand.bvl.com.pe/v1/stock-quote/market` y `GET /v1/issuers/stock/{nemonico}`. Su historial va con 1 día de rezago: se añade la sesión más reciente. Yahoo sigue para NYSE, índices, commodities y cripto. |
+| 3 | 01 §4 / 05 §1.3 | IFS cotiza en la BVL en **US$**, pero el contrato solo tiene `bvlPricePen`. | Se convierte a soles con el TC venta BCRP (mismo valor, otra moneda) y se anota en la tabla. Propuesta: campo `bvlCurrency: 'PEN' \| 'USD'`. |
+| 4 | 01 §4 | `PeruvianBankCard` no tiene `eventMarkers`: los gráficos de los 4 bancos no pueden mostrar marcadores Causa-Efecto (MD #3 §4.2 lo pide). | Marcadores solo en `MarketAssetQuote`. Propuesta: añadir `eventMarkers` a `PeruvianBankCard`. |
+| 5 | 05 §1.3 | SBS: `www.sbs.gob.pe` falla en Node (cadena TLS incompleta); `r.jina.ai` sí funciona. "Depósito a plazo 360d" es ambiguo: la SBS publica "181–360 días" y "Más de 360 días". | Se usa la columna 181–360 días (tablas MN y ME) y "Préstamos hipotecarios para vivienda" (MN). Un reintento si jina devuelve la página a medio renderizar. |
+| 6 | 05 §1.3 | SMV: el doc no da endpoint. `SIMV/Frm_HechosDeImportancia` responde 500 y `ServicioConsultaHechosImportancia` redirige a gob.pe. | **No implementado**: `latestSmvFiling` queda vacío (la banda SMV solo aparece si hay dato). Falta definir una fuente consultable. |
+| 7 | 05 §2.1 | `ojo-publico.com/rss.xml` da 404 (también `/rss` y `/feed`). El feed de Bloomberg Línea Perú (`category/peru`) viene vacío. Gestión y El Comercio (`/arcio/rss/`) redirigen 301 a `/arc/outboundfeeds/...`. | Se siguen redirecciones; OjoPúblico se registra como aviso en cada corrida. Falta URL válida para OjoPúblico y Bloomberg Línea Perú. |
+| 8 | 05 §2.4 | Kiosko.net ya no expone `img#portada` sin JavaScript; el titular de tapa no existe como texto. | Imagen directa `img.kiosko.net/AAAA/MM/DD/<pais>/<diario>.750.jpg` validada como JPEG > 20 KB. `mainHeadline` queda vacío (no se inventa). |
+| 9 | 06 §5 | El código del Analista aún tiene `ADMIN_PERSONAL_PIN \|\| '4829'` y compara el PIN en claro, en conflicto con la ERRATA v1.1 de 01 (HMAC + cookie firmada + límite). | Implementado según 01 v1.1: `/api/session` con HMAC, cookie httpOnly firmada, 5 intentos/IP/15 min. Sin PIN configurado no hay acceso. |
+
+### Ambigüedades resueltas con la interpretación más segura
+| # | Doc | Ambigüedad | Hecho en código |
+| :--- | :--- | :--- | :--- |
+| 10 | 05 §4 | `clusterRawArticles` ordena por suma de pesos **por artículo**: 4 notas SEO de un solo medio superan a un hecho cubierto por 3 medios. | La función se mantiene literal; para elegir qué va a síntesis se ordena por medios distintos y luego por peso (`rankClustersForSynthesis`). |
+| 11 | 05 §5 | "Prioridad alta" del Caso C no está definida. Con ≥ 1.8 cada nota de Gestión gastaría las 3 llamadas IA del pulso. | Prioridad alta = peso ≥ 1.9 (Bloomberg Línea, The Economist Finance). |
+| 12 | 04 §6 | La Auditoría Dominical "se inserta en el perfil", pero el esquema no tiene columna para guardarla. | Se calcula al pedir `/api/profile` los domingos (`generateSundayCognitiveAudit`). |
+| 13 | 03 §4.1 | Nadie puebla `market_price_events`, así que los marcadores (●) nunca aparecerían. | La ingesta crea un marcador si el activo supera un umbral diario por clase (FX 0.4%, índices 1%, metales 1.5%, energía/agro 2%, cripto 3%) **y** un dossier lo menciona como Píldora; se atribuye al de mayor magnitud. |
+| 14 | 01 §5 | Tampoco se definía quién llena `speaker_hemeroteca`. | Cada corrida maestra guarda las citas verificadas del día (reemplaza las de la misma fecha). |
+| 15 | 04 §5 | El Paso 2 pide "un mismo hecho en 3 formatos", pero CLAUDE.md prohíbe datos simulados. | Ejemplo con un "Banco X" ficticio, rotulado en pantalla como ejemplo (no es noticia). |
+| 16 | 01 §1 | Clima de Lima sin proveedor definido. | Open-Meteo (sin clave). |
+| 17 | 02 §4 / 03 §5.2 | `MatchScoreItem.officialYoutubeHighlightId` y videos YouTube requieren IDs de canales verificados que la spec no lista. | **No implementado** (además requiere `YOUTUBE_API_KEY`). Falta la lista de channel IDs oficiales. |

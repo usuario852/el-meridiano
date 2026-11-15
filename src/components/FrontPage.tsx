@@ -63,6 +63,11 @@ function FrontPageInner({ edition, dossiers, notice }: { edition: EditionRow; do
     const list = arrangeFrontPage(filtered, tagScores, edition.elasticity_mode);
     return filters.timeMode === 'PULSO' ? [...list].sort((a, b) => b.dossier.pulseHour.localeCompare(a.dossier.pulseHour)) : list;
   }, [dossiers, filters, tagScores, edition.elasticity_mode]);
+  // Prominencia de formato: el formato con mayor peso (si ya se diferenció, ≥ 0.40) resalta su titular.
+  const preferredFormat = useMemo(() => {
+    const weights = Object.entries(profile?.formatWeights ?? {}).sort((a, b) => b[1] - a[1]);
+    return weights[0] && weights[0][1] >= 0.4 ? weights[0][0] : null;
+  }, [profile]);
   const lead = arranged[0];
   const rest = arranged.slice(1);
   const markets = edition.markets_snapshot;
@@ -150,13 +155,13 @@ function FrontPageInner({ edition, dossiers, notice }: { edition: EditionRow; do
                   <div className="mt-6 grid grid-cols-1 gap-x-5 md:grid-cols-2 md:divide-x md:divide-rule">
                     {rest.slice(0, 2).map((a) => (
                       <div key={a.dossier.id} className="md:[&+div]:pl-5">
-                        <DossierCard dossier={a.dossier} onOpen={openDossier} focused={focusedId === a.dossier.id} isBlindSpot={a.isBlindSpot} />
+                        <DossierCard dossier={a.dossier} onOpen={openDossier} focused={focusedId === a.dossier.id} isBlindSpot={a.isBlindSpot} formatEmphasis={a.dossier.headlineFormat === preferredFormat} />
                       </div>
                     ))}
                   </div>
                 ) : null}
                 {rest.slice(2).map((a) => (
-                  <DossierCard key={a.dossier.id} dossier={a.dossier} onOpen={openDossier} focused={focusedId === a.dossier.id} isBlindSpot={a.isBlindSpot} />
+                  <DossierCard key={a.dossier.id} dossier={a.dossier} onOpen={openDossier} focused={focusedId === a.dossier.id} isBlindSpot={a.isBlindSpot} formatEmphasis={a.dossier.headlineFormat === preferredFormat} />
                 ))}
                 <p className="type-meta mt-4 border-t border-rule pt-2 text-[10.5px]">J / K para moverte · Enter abre · L alterna ES ⇄ EN · Esc cierra · ⌘K pregunta a la IA</p>
               </>

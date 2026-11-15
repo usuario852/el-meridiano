@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { DossierCategory, EditionMasterPayload, MacroThreadSlug, MarketsSnapshot } from '@/types/meridiano';
 import { CATEGORY_LABEL, MACRO_THREAD_LABEL } from '@/lib/labels';
@@ -198,9 +199,9 @@ export function MastheadAndTicker({
             <p className="type-meta mt-0.5">
               {weather.tempC}°C · {weather.conditionText} · UV {weather.uvIndex}
             </p>
-            <button type="button" onClick={() => onOpenConsole('GLOBAL_HEMEROTECA')} className="pressable-editorial type-kicker mt-1.5 border border-rule px-2 py-1 text-ink-secondary hover:bg-surface-hover">
+            <Link href="/hemeroteca" className="pressable-editorial type-kicker mt-1.5 inline-block border border-rule px-2 py-1 text-ink-secondary hover:bg-surface-hover">
               📅 Hemeroteca
-            </button>
+            </Link>
           </div>
           <div className="order-1 text-center lg:order-2">
             <h1 className="type-masthead text-ink">EL MERIDIANO</h1>

@@ -16,12 +16,15 @@ export function DossierCard({
   focused = false,
   showMedia = true,
   isBlindSpot = false,
+  formatEmphasis = false,
 }: {
   dossier: DossierSemaform;
   onOpen?: (d: DossierSemaform) => void;
   focused?: boolean;
   showMedia?: boolean;
   isBlindSpot?: boolean;
+  /** MD #4 §3.4: el formato de titular preferido solo modula la prominencia visual, nunca el orden. */
+  formatEmphasis?: boolean;
 }) {
   const interactive = Boolean(onOpen);
   return (
@@ -44,7 +47,7 @@ export function DossierCard({
         {isBlindSpot ? <span className="mr-2 bg-crimson px-1 text-paper">Punto ciego</span> : null}
         {kicker(dossier.category, dossier.geography)}
       </p>
-      <h3 className="type-dossier dossier-headline mt-1.5 line-clamp-3 text-ink">{dossier.headlineEs}</h3>
+      <h3 className={`type-dossier dossier-headline mt-1.5 line-clamp-3 text-ink ${formatEmphasis ? 'font-extrabold' : ''}`}>{dossier.headlineEs}</h3>
       {showMedia ? (
         <div className="mt-3">
           <DossierMedia dossier={dossier} aspect="4 / 3" />
