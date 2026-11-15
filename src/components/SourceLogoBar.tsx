@@ -10,10 +10,10 @@ function SourceLogo({ source, onOpenOriginal }: { source: SourceDivergenceItem; 
     <SourceHoverPeek
       source={source}
       onOpenOriginal={onOpenOriginal}
-      className="pressable-editorial inline-flex h-7 items-center gap-1.5 border border-rule bg-paper px-2 hover:bg-surface-hover"
+      className="pressable-editorial inline-flex h-7 items-center gap-1.5 border border-rule bg-paper px-2 hover:bg-box"
     >
       {hasLogo ? <img src={source.logoSlug} alt="" className="h-4 w-auto max-w-[72px] object-contain" onError={() => setFailed(true)} /> : null}
-      <span className="type-kicker text-ink-secondary">{source.outletName.replace(/\s*\(.*\)$/, '')}</span>
+      <span className="font-head text-[13px] leading-[1.3] font-bold text-ink-2">{source.outletName.replace(/\s*\(.*\)$/, '')}</span>
       <span aria-hidden="true" className="type-meta">
         ↗
       </span>

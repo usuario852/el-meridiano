@@ -37,7 +37,7 @@ function DevDataToggle({ mode }: { mode: DataMode }) {
   return (
     <nav
       aria-label="Datos de prueba"
-      style={{ position: 'fixed', bottom: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 80, display: 'flex', gap: 2, padding: 2, background: '#d4d4d4', fontFamily: 'system-ui, sans-serif', fontSize: 12 }}
+      style={{ position: 'fixed', bottom: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 80, display: 'flex', gap: 2, padding: 2, background: '#d4d4d4', fontFamily: 'var(--text)', fontSize: 12 }}
     >
       {modes.map(([key, label]) => (
         <a key={key} href={`/vista-previa?data=${key}`} style={{ padding: '4px 10px', background: key === mode ? '#fff' : 'transparent', color: '#111', textDecoration: 'none' }}>
@@ -85,7 +85,7 @@ export default async function VistaPreviaPage({ searchParams }: { searchParams: 
   if (!latest) {
     return (
       <main className="meridiano-shell py-10">
-        <p className="type-kicker text-crimson">Vista previa local</p>
+        <p className="font-head text-[13px] leading-[1.3] font-bold text-eco">Vista previa local</p>
         <p className="type-deck mt-2">No hay salida de dry-run. Ejecuta: npm run ingest:master:dry</p>
       </main>
     );

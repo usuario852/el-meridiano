@@ -49,14 +49,14 @@ export function AskAiConsole({ open, initialMode, onClose }: { open: boolean; in
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-[rgba(17,17,17,0.45)] p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Preguntar a la IA" onClick={onClose}>
       <div className="overlay-surface w-full max-w-2xl border border-ink" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-rule px-4 py-2">
-          <p className="type-kicker text-ink">⚡ Preguntar a la IA · Hemeroteca</p>
-          <button type="button" onClick={onClose} className="type-data border border-rule px-2 py-0.5 text-ink" aria-label="Cerrar (Esc)">
+          <p className="font-head text-[13px] leading-[1.3] font-bold text-ink">⚡ Preguntar a la IA · Hemeroteca</p>
+          <button type="button" onClick={onClose} className="num text-[14px] border border-rule px-2 py-0.5 text-ink" aria-label="Cerrar (Esc)">
             ✕
           </button>
         </div>
         <div role="tablist" className="flex border-b border-rule px-4">
           {MODES.map((m) => (
-            <button key={m.key} role="tab" type="button" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className={`instant type-kicker -mb-px border-b-2 px-2 py-2 ${mode === m.key ? 'border-crimson text-ink' : 'border-transparent text-ink-muted'}`}>
+            <button key={m.key} role="tab" type="button" aria-selected={mode === m.key} onClick={() => setMode(m.key)} className={`instant font-head text-[13px] leading-[1.3] font-bold -mb-px border-b-2 px-2 py-2 ${mode === m.key ? 'border-eco text-ink' : 'border-transparent text-muted'}`}>
               {m.label}
             </button>
           ))}
@@ -74,9 +74,9 @@ export function AskAiConsole({ open, initialMode, onClose }: { open: boolean; in
             onChange={(e) => setQuestion(e.target.value)}
             placeholder={current.placeholder}
             aria-label="Pregunta"
-            className="h-10 min-w-0 flex-1 border border-ink bg-paper px-3 font-[family-name:var(--font-serif)] text-[16px] text-ink outline-none"
+            className="h-10 min-w-0 flex-1 border border-ink bg-paper px-3 font-text text-[16px] text-ink outline-none"
           />
-          <button type="submit" disabled={state.loading || !question.trim()} className="pressable-editorial type-kicker border border-ink bg-ink px-3 text-paper disabled:opacity-40">
+          <button type="submit" disabled={state.loading || !question.trim()} className="pressable-editorial font-head text-[13px] leading-[1.3] font-bold border border-ink bg-ink px-3 text-paper disabled:opacity-40">
             Enviar ↵
           </button>
         </form>

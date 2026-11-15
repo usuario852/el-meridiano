@@ -2,18 +2,28 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Auditoría E2E de Producción — El Meridiano (6:45 AM)', () => {
-  test('1. Cumplimiento de Estética Impresa: Papel #F6F3EC, border-radius 0px y tabular-nums', async ({ page }) => {
+  test('1. Cumplimiento de Estética Impresa v1.2: papel #F4F0E7, cero serif y radio 0 editorial', async ({ page }) => {
     await page.goto('http://localhost:3000');
 
-    // Verifica fondo papel prensa cálido
+    // Fondo papel de diario (doc 02 §2)
     const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(246, 243, 236)'); // #F6F3EC
+    expect(bodyBg).toBe('rgb(244, 240, 231)'); // #F4F0E7
 
-    // Verifica ley estricta de 0px border-radius en el Dossier de Gran Portada y la Tabla de Bancos
+    // Radio 0 en lo editorial: el dossier de Gran Portada (doc 02 §1.2)
     const leadCard = page.locator('[data-testid="lead-hero-dossier"]');
     await expect(leadCard).toBeVisible();
     const radius = await leadCard.evaluate(el => getComputedStyle(el).borderRadius);
     expect(radius).toBe('0px');
+
+    // Cero serif y cero mono: toda familia computada debe ser Libre Franklin o Source Sans 3 (doc 02 §1.1)
+    const families = await page.evaluate(() => {
+      const set = new Set<string>();
+      document.querySelectorAll('body *').forEach(el => set.add(getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim()));
+      return [...set];
+    });
+    for (const f of families) {
+      expect(f, `Familia no permitida: ${f}`).toMatch(/Libre Franklin|Source Sans 3|__Libre_Franklin|__Source_Sans_3/);
+    }
   });
 
   test('2. Integridad de los 4 Grandes Bancos Peruanos (BCP, BBVA, Interbank, Scotiabank)', async ({ page }) => {

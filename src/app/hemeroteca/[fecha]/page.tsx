@@ -13,7 +13,7 @@ export default async function HemerotecaEditionPage({ params }: { params: Promis
   }
   return (
     <main className="meridiano-shell py-10">
-      <Link href="/hemeroteca" className="type-kicker text-navy">
+      <Link href="/hemeroteca" className="font-head text-[13px] leading-[1.3] font-bold text-ink">
         ← Hemeroteca
       </Link>
       <p className="type-deck mt-4">

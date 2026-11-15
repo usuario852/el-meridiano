@@ -55,12 +55,12 @@ function PeekCard({
     >
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {source.logoSlug.startsWith('/logos/') ? <img src={source.logoSlug} alt="" className="h-4 w-auto max-w-[64px] object-contain" /> : null}
-        <span className="type-kicker text-ink">{source.outletName}</span>
+        <span className="font-head text-[13px] leading-[1.3] font-bold text-ink">{source.outletName}</span>
         <time className="type-meta">{source.publishedAtLima}</time>
         <span className="type-meta border border-rule px-1">{source.originalLanguage}</span>
         <span className="type-meta">{source.isPaywall ? '🔒 Muro de pago' : '🔓 Abierto'}</span>
       </p>
-      <p className="type-compact mt-2 text-[15px]">
+      <p className="font-head text-[15.5px] leading-[1.2] font-bold mt-2 text-[15px]">
         <HighlightLoadedWords text={source.originalHeadline} words={source.detectedLoadedWords} />
       </p>
       {source.originalLeadParagraph ? <p className="type-deck mt-1.5 line-clamp-3 text-[13.5px]">{source.originalLeadParagraph}</p> : null}

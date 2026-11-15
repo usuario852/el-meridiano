@@ -47,9 +47,9 @@ export function DayOneCalibrationModal() {
   return (
     <div className="fixed inset-0 z-[55] flex items-center justify-center bg-[rgba(17,17,17,0.55)] p-4" role="dialog" aria-modal="true" aria-labelledby="calibration-title">
       <div className="overlay-surface flex max-h-[92dvh] w-full max-w-3xl flex-col border border-ink">
-        <header className="border-b-2 border-rule-heavy px-5 py-3">
-          <p className="type-kicker text-crimson">Calibración del Día 1 · Paso {step} de 2</p>
-          <h2 id="calibration-title" className="type-dossier mt-1 text-ink">
+        <header className="border-b-2 border-rule-strong px-5 py-3">
+          <p className="font-head text-[13px] leading-[1.3] font-bold text-eco">Calibración del Día 1 · Paso {step} de 2</p>
+          <h2 id="calibration-title" className="font-head text-[22px] leading-[1.12] font-bold tracking-[-0.018em] mt-1 text-ink">
             {step === 1 ? 'Marca tus pilares de Prioridad Alta' : '¿Cuál de estos titulares abrirías primero?'}
           </h2>
           <p className="type-deck mt-1 text-[14px]">
@@ -70,10 +70,10 @@ export function DayOneCalibrationModal() {
                       type="button"
                       aria-pressed={on}
                       onClick={() => toggle(b.id)}
-                      className={`instant flex w-full items-center justify-between gap-2 border px-3 py-2.5 text-left ${on ? 'border-ink bg-ink text-paper' : 'border-rule bg-paper text-ink hover:bg-surface-hover'}`}
+                      className={`instant flex w-full items-center justify-between gap-2 border px-3 py-2.5 text-left ${on ? 'border-ink bg-ink text-paper' : 'border-rule bg-paper text-ink hover:bg-box'}`}
                     >
-                      <span className="font-[family-name:var(--font-ui)] text-[13px] font-semibold">{b.label}</span>
-                      <span className="type-kicker shrink-0 text-[9.5px]">{on ? 'Prioridad alta' : 'Normal'}</span>
+                      <span className="font-head text-[13px] font-semibold">{b.label}</span>
+                      <span className="font-head text-[13px] leading-[1.3] font-bold shrink-0 text-[9.5px]">{on ? 'Prioridad alta' : 'Normal'}</span>
                     </button>
                   </li>
                 );
@@ -87,9 +87,9 @@ export function DayOneCalibrationModal() {
                     type="button"
                     aria-pressed={format === s.format}
                     onClick={() => setFormat(s.format)}
-                    className={`instant w-full border px-4 py-3 text-left ${format === s.format ? 'border-ink bg-surface-hover' : 'border-rule bg-paper hover:bg-surface-hover'}`}
+                    className={`instant w-full border px-4 py-3 text-left ${format === s.format ? 'border-ink bg-box' : 'border-rule bg-paper hover:bg-box'}`}
                   >
-                    <span className="type-dossier block text-ink">{s.headline}</span>
+                    <span className="font-head text-[22px] leading-[1.12] font-bold tracking-[-0.018em] block text-ink">{s.headline}</span>
                     <span className="type-meta mt-1 block">{s.hint}</span>
                   </button>
                 </li>
@@ -100,21 +100,21 @@ export function DayOneCalibrationModal() {
         </div>
 
         <footer className="flex items-center justify-between gap-2 border-t border-rule px-5 py-3">
-          <button type="button" onClick={() => setDismissed(true)} className="type-kicker text-ink-muted underline">
+          <button type="button" onClick={() => setDismissed(true)} className="font-head text-[13px] leading-[1.3] font-bold text-muted underline">
             Más tarde
           </button>
           <div className="flex gap-2">
             {step === 2 ? (
-              <button type="button" onClick={() => setStep(1)} className="pressable-editorial type-kicker border border-rule px-3 py-2 text-ink-secondary">
+              <button type="button" onClick={() => setStep(1)} className="pressable-editorial font-head text-[13px] leading-[1.3] font-bold border border-rule px-3 py-2 text-ink-2">
                 ← Atrás
               </button>
             ) : null}
             {step === 1 ? (
-              <button type="button" onClick={() => setStep(2)} className="pressable-editorial type-kicker border border-ink bg-ink px-3 py-2 text-paper">
+              <button type="button" onClick={() => setStep(2)} className="pressable-editorial font-head text-[13px] leading-[1.3] font-bold border border-ink bg-ink px-3 py-2 text-paper">
                 Siguiente → ({high.size} de alta prioridad)
               </button>
             ) : (
-              <button type="button" disabled={!format || saving} onClick={() => void save()} className="pressable-editorial type-kicker border border-ink bg-ink px-3 py-2 text-paper disabled:opacity-40">
+              <button type="button" disabled={!format || saving} onClick={() => void save()} className="pressable-editorial font-head text-[13px] leading-[1.3] font-bold border border-ink bg-ink px-3 py-2 text-paper disabled:opacity-40">
                 {saving ? 'Guardando…' : 'Calibrar mi portada'}
               </button>
             )}

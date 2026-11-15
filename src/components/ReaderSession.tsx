@@ -150,7 +150,7 @@ export function PinDialog() {
         }}
         className="overlay-surface w-full max-w-sm border border-ink p-5"
       >
-        <p id="pin-title" className="type-kicker text-crimson">
+        <p id="pin-title" className="font-head text-[13px] leading-[1.3] font-bold text-eco">
           PIN personal
         </p>
         <p className="type-deck mt-2 text-ink">{pinRequest.reason}</p>
@@ -169,10 +169,10 @@ export function PinDialog() {
             />
             {error ? <p className="type-meta mt-2 text-down">{error}</p> : null}
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={closePinRequest} className="pressable-editorial type-kicker border border-rule px-3 py-2 text-ink-secondary">
+              <button type="button" onClick={closePinRequest} className="pressable-editorial font-head text-[13px] leading-[1.3] font-bold border border-rule px-3 py-2 text-ink-2">
                 Cancelar
               </button>
-              <button type="submit" disabled={pin.length !== 4 || busy} className="pressable-editorial type-kicker border border-ink bg-ink px-3 py-2 text-paper disabled:opacity-40">
+              <button type="submit" disabled={pin.length !== 4 || busy} className="pressable-editorial font-head text-[13px] leading-[1.3] font-bold border border-ink bg-ink px-3 py-2 text-paper disabled:opacity-40">
                 {busy ? 'Verificando…' : 'Entrar'}
               </button>
             </div>
@@ -181,7 +181,7 @@ export function PinDialog() {
           <>
             <p className="type-meta mt-3">El servidor aún no tiene PIN configurado (ADMIN_PERSONAL_PIN en .env.local).</p>
             <div className="mt-4 flex justify-end">
-              <button type="button" onClick={closePinRequest} className="pressable-editorial type-kicker border border-rule px-3 py-2 text-ink-secondary">
+              <button type="button" onClick={closePinRequest} className="pressable-editorial font-head text-[13px] leading-[1.3] font-bold border border-rule px-3 py-2 text-ink-2">
                 Cerrar
               </button>
             </div>

@@ -131,44 +131,6 @@
   --ease-editorial-out: var(--ease-out);
   --ease-editorial-in-out: var(--ease-in-out);
   --ease-drawer: var(--ease-drawer);
-
-  /* Alias de transición v1.1 → v1.2 (se eliminan cuando todos los componentes usen los nombres nuevos). */
-  --color-surface: var(--box);
-  --color-surface-hover: var(--box);
-  --color-elevated: var(--paper-hi);
-  --color-inverse: var(--ink);
-  --color-ink-secondary: var(--ink-2);
-  --color-ink-muted: var(--muted);
-  --color-ink-on-inverse: var(--paper);
-  --color-rule-medium: var(--rule-2);
-  --color-rule-heavy: var(--rule-strong);
-  --color-crimson: var(--eco);
-  --color-navy: var(--pol);
-  --color-amber: #8A4B08;
-}
-
-/* Alias de familia v1.1 (componentes aún no migrados): todo resuelve a las dos sans de la v1.2. */
-:root {
-  --font-display: var(--head);
-  --font-serif: var(--text);
-  --font-ui: var(--head);
-  --font-mono: var(--text);
-  --bg-paper: var(--paper);
-  --bg-surface: var(--box);
-  --bg-surface-hover: var(--box);
-  --bg-elevated: var(--paper-hi);
-  --ink-primary: var(--ink);
-  --ink-secondary: var(--ink-2);
-  --ink-muted: var(--muted);
-  --rule-hairline: var(--rule);
-  --rule-medium: var(--rule-2);
-  --rule-heavy: var(--rule-strong);
-  --accent-crimson: var(--eco);
-  --accent-navy: var(--pol);
-  --market-up-ink: var(--up);
-  --market-down-ink: var(--down);
-  --market-up-bg: color-mix(in srgb, var(--up) 10%, transparent);
-  --market-down-bg: color-mix(in srgb, var(--down) 10%, transparent);
 }
 
 /* -----------------------------------------------------------------------------
@@ -440,40 +402,6 @@
     font-family: var(--text);
     font-size: 13px;
     color: var(--muted);
-    font-variant-numeric: tabular-nums lining-nums;
-  }
-
-  /* --- Alias v1.1 (componentes aún no migrados), ya con familias y escala v1.2 --- */
-  .type-dossier {
-    font-family: var(--head);
-    font-weight: 700;
-    font-size: 22px;
-    line-height: 1.12;
-    letter-spacing: -0.018em;
-    text-wrap: balance;
-    hyphens: auto;
-    overflow-wrap: anywhere;
-  }
-
-  .type-compact {
-    font-family: var(--head);
-    font-weight: 700;
-    font-size: 15.5px;
-    line-height: 1.2;
-    hyphens: auto;
-    overflow-wrap: anywhere;
-  }
-
-  .type-kicker {
-    font-family: var(--head);
-    font-weight: 700;
-    font-size: 13px;
-    line-height: 1.3;
-  }
-
-  .type-data {
-    font-family: var(--text);
-    font-size: 14px;
     font-variant-numeric: tabular-nums lining-nums;
   }
 

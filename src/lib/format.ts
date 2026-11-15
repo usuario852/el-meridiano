@@ -14,7 +14,7 @@ export function changeArrow(value: number): '▲' | '▼' | '■' {
 
 /** Clase de color bursátil (verde/rojo secos, nunca neón). */
 export function changeTone(value: number): string {
-  return value > 0 ? 'text-up' : value < 0 ? 'text-down' : 'text-ink-muted';
+  return value > 0 ? 'text-up' : value < 0 ? 'text-down' : 'text-muted';
 }
 
 export function decimalsFor(value: number): number {

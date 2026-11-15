@@ -42,7 +42,7 @@ export function MarkdownAnswer({ markdown }: { markdown: string }) {
     const heading = /^#{1,4}\s+(.*)$/.exec(line);
     blocks.push(
       heading ? (
-        <p key={blocks.length} className="type-kicker mt-3 text-ink">
+        <p key={blocks.length} className="font-head text-[13px] leading-[1.3] font-bold mt-3 text-ink">
           {heading[1]}
         </p>
       ) : (
@@ -53,5 +53,5 @@ export function MarkdownAnswer({ markdown }: { markdown: string }) {
     );
   }
   flush();
-  return <div className="font-[family-name:var(--font-serif)] text-[15.5px] leading-[1.55] text-ink">{blocks}</div>;
+  return <div className="font-text text-[15.5px] leading-[1.55] text-ink">{blocks}</div>;
 }
