@@ -59,7 +59,7 @@
     color: var(--rule-2);
     font-weight: 400;
   }
-  .overline {
+  .sobrelinea {
     font-family: var(--head);
     font-size: 13px;
     font-weight: 700;
@@ -70,11 +70,11 @@
     flex-wrap: wrap;
     align-items: baseline;
   }
-  .overline .src-n {
+  .sobrelinea .src-n {
     color: var(--muted);
     font-weight: 500;
   }
-  .overline .blindtag {
+  .sobrelinea .blindtag {
     background: var(--ink);
     color: var(--paper);
     padding: 1px 7px;

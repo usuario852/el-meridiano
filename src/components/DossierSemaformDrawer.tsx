@@ -7,7 +7,7 @@ import { TextWithPills } from '@/components/InlineTickerPill';
 import { HighlightLoadedWords, SourceHoverPeek } from '@/components/SourceHoverPeek';
 import { MarkdownAnswer } from '@/components/MarkdownAnswer';
 import { useReaderSession } from '@/components/ReaderSession';
-import { kicker, MACRO_THREAD_LABEL } from '@/lib/labels';
+import { CATEGORY_LABEL, GEO_LABEL, MACRO_THREAD_LABEL, overlineLabel, storyKicker } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
 
 export type LangMode = 'ES' | 'EN';
@@ -38,95 +38,98 @@ export function thesisAFirst(dossierId: string): boolean {
   return h % 2 === 0;
 }
 
-const LOAD_LABEL: Record<SourceDivergenceItem['emotionalLoadScore'], string> = {
-  CLÍNICO_TÉCNICO: 'Clínico',
-  MODERADO: 'Moderado',
-  ALTA_CARGA_ADJETIVA: 'Carga alta',
+const LOAD: Record<SourceDivergenceItem['emotionalLoadScore'], [string, string]> = {
+  CLÍNICO_TÉCNICO: ['Tono técnico', ''],
+  MODERADO: ['Algo de adjetivos', ''],
+  ALTA_CARGA_ADJETIVA: ['Mucha carga', 'alta'],
 };
 
-const STAGES = ['Propuesta', 'Comisión', 'Pleno', 'Promulgado'];
+/** Polos de cada eje ideológico, en lenguaje llano (prototipo v1.2). */
+const AXIS_POLES: Record<NonNullable<DossierSemaform['steelmanDebate']>['ideologicalAxisTag'], [string, string]> = {
+  MARKET_VS_STATE: ['Estado', 'Mercado'],
+  INSTITUTIONAL_VS_DISRUPTIVE: ['Continuidad', 'Ruptura'],
+  ATLANTIC_VS_MULTIPOLAR: ['Atlantista', 'Multipolar'],
+};
+
+const STAGES = ['Propuesta', 'Comisión', 'Pleno', 'Promulgada'];
 
 function Chamber({ index, title, children, sectionRef }: { index: number; title: string; children: ReactNode; sectionRef?: Ref<HTMLElement> }) {
   return (
-    <section ref={sectionRef} aria-label={title} className="border-t-2 border-ink px-5 py-5">
-      <h3 className="type-kicker text-ink">
-        ■ Cámara {index}: {title}
-      </h3>
-      <div className="mt-3">{children}</div>
+    <section ref={sectionRef} aria-label={title} className="chamber">
+      <div className="ch-h">
+        <small>{index} de 6</small>
+        <h3>{title}</h3>
+      </div>
+      {children}
     </section>
   );
 }
 
-function ThesisColumn({ label, thesis, lang, thesisRef }: { label: string; thesis: SteelmanThesis; lang: LangMode; thesisRef: DrawerTelemetry['thesisRefA'] }) {
+function Thesis({ label, thesis, lang, thesisRef }: { label: string; thesis: SteelmanThesis; lang: LangMode; thesisRef: DrawerTelemetry['thesisRefA'] }) {
   return (
-    <div ref={thesisRef} className="border border-rule bg-surface p-3">
-      <p className="type-kicker text-[10px] text-ink-muted">{label}</p>
-      <p className="type-compact mt-1 text-ink">{thesis.thesisTitle}</p>
-      <p className="type-deck mt-2 text-ink">{lang === 'EN' && thesis.coreArgumentEn ? thesis.coreArgumentEn : thesis.coreArgumentEs}</p>
-      <p className="mt-2 border-t border-rule pt-2">
-        <span className="type-kicker text-[10px] text-navy">Dato empírico</span>
-        <span className="type-data mt-0.5 block text-[12.5px] text-ink">{thesis.empiricalBackingData}</span>
-      </p>
-      <p className="type-meta mt-1.5">Fuente / escuela: {thesis.referenceSchoolOrSource}</p>
+    <div ref={thesisRef} className="thesis">
+      <div className="pole">{label}</div>
+      <h4>{thesis.thesisTitle}</h4>
+      <p>{lang === 'EN' && thesis.coreArgumentEn ? thesis.coreArgumentEn : thesis.coreArgumentEs}</p>
+      <div className="emp">
+        <b>El dato que la respalda</b>
+        {thesis.empiricalBackingData}
+      </div>
+      {thesis.referenceSchoolOrSource ? <div className="ref">{thesis.referenceSchoolOrSource}</div> : null}
     </div>
   );
 }
 
-function DivergenceMatrix({ sources, telemetry }: { sources: SourceDivergenceItem[]; telemetry: DrawerTelemetry }) {
-  const [view, setView] = useState<'TABLA' | 'CARA'>('TABLA');
+function Divergence({ sources, telemetry }: { sources: SourceDivergenceItem[]; telemetry: DrawerTelemetry }) {
+  const [faceToFace, setFaceToFace] = useState(false);
   const [blind, setBlind] = useState(false);
-  const label = (i: number, s: SourceDivergenceItem) => (blind ? `Fuente ${String.fromCharCode(65 + i)}` : s.outletName);
+  const label = (s: SourceDivergenceItem, i: number) => (blind ? `Fuente ${String.fromCharCode(65 + i)}` : s.outletName);
   return (
     <>
-      <div className="flex flex-wrap gap-1.5">
-        <button type="button" onClick={() => setView(view === 'TABLA' ? 'CARA' : 'TABLA')} className="instant type-kicker border border-ink px-2 py-1 text-ink hover:bg-surface-hover">
-          Alternar: {view === 'TABLA' ? 'Vista Tabla ⇄ Cara a Cara' : 'Cara a Cara ⇄ Vista Tabla'}
+      <div className="chips">
+        <button type="button" className="instant" aria-pressed={faceToFace} onClick={() => setFaceToFace((v) => !v)}>
+          {faceToFace ? 'Volver a la lista' : 'Comparar titulares cara a cara'}
         </button>
-        <button type="button" aria-pressed={blind} onClick={() => setBlind(!blind)} className={`instant type-kicker border px-2 py-1 ${blind ? 'border-navy bg-navy text-paper' : 'border-rule text-navy'}`}>
-          {blind ? 'Revelar medios' : '👁 Lectura a ciegas de fuentes'}
+        <button type="button" className="instant" aria-pressed={blind} onClick={() => setBlind((v) => !v)}>
+          {blind ? 'Revelar los medios' : 'Leer a ciegas'}
         </button>
       </div>
-      {view === 'TABLA' ? (
-        <table className="mt-3 w-full table-fixed border-collapse">
-          <colgroup>
-            <col className="w-[30%]" />
-            <col />
-            <col className="w-[24%]" />
-          </colgroup>
-          <tbody>
-            {sources.map((s, i) => (
-              <tr key={s.url} className="border-b border-rule align-top">
-                <td className="w-[30%] py-2 pr-2">
-                  {!blind && s.logoSlug.startsWith('/logos/') ? <img src={s.logoSlug} alt="" className="mb-1 h-4 w-auto max-w-[80px] object-contain" /> : null}
-                  <span className="type-kicker [overflow-wrap:anywhere] text-ink">{label(i, s)}</span>
-                  {!blind ? <time className="type-meta block">{s.publishedAtLima}</time> : null}
-                </td>
-                <td className="type-deck py-2 pr-2 text-[14px]">{s.angleSummaryEs}</td>
-                <td className="w-[22%] py-2 text-right">
-                  <span className={`type-kicker text-[10px] ${s.emotionalLoadScore === 'ALTA_CARGA_ADJETIVA' ? 'text-crimson' : s.emotionalLoadScore === 'MODERADO' ? 'text-amber' : 'text-up'}`}>
-                    {LOAD_LABEL[s.emotionalLoadScore]}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      {faceToFace ? (
+        <div className="f2f">
           {sources.map((s, i) => (
-            <article key={s.url} className="border border-rule bg-surface p-3">
-              <p className="type-kicker text-ink">{label(i, s)}</p>
-              <p className="type-compact mt-1.5 text-[15px]">
+            <article key={s.url}>
+              <h4>
+                {label(s, i)}
+                {blind ? '' : `, ${s.publishedAtLima}`}
+              </h4>
+              <h5>
                 <HighlightLoadedWords text={s.originalHeadline} words={s.detectedLoadedWords} />
-              </p>
-              <p className="type-deck mt-1.5 text-[14px]">{s.originalLeadParagraph}</p>
+              </h5>
+              {s.originalLeadParagraph ? (
+                <p>
+                  <HighlightLoadedWords text={s.originalLeadParagraph} words={s.detectedLoadedWords} />
+                </p>
+              ) : null}
               {!blind ? (
-                <SourceHoverPeek source={s} onOpenOriginal={() => telemetry.markOutletOpened(s.outletName)} className="type-kicker mt-2 inline-block text-navy">
-                  ↗ Abrir original
+                <SourceHoverPeek source={s} onOpenOriginal={() => telemetry.markOutletOpened(s.outletName)}>
+                  Abrir el original ↗
                 </SourceHoverPeek>
               ) : null}
             </article>
           ))}
+        </div>
+      ) : (
+        <div>
+          {sources.map((s, i) => {
+            const [text, cls] = LOAD[s.emotionalLoadScore];
+            return (
+              <div key={s.url} className="div-item">
+                <b>{label(s, i)}</b>
+                <span>{s.angleSummaryEs}</span>
+                <span className={`load ${cls}`}>{text}</span>
+              </div>
+            );
+          })}
         </div>
       )}
     </>
@@ -134,10 +137,10 @@ function DivergenceMatrix({ sources, telemetry }: { sources: SourceDivergenceIte
 }
 
 const CHIPS: Array<{ label: string; question: string; live?: boolean }> = [
-  { label: '¿Quién gana / pierde?', question: '¿Quién gana y quién pierde con este hecho? Separa actores y cifras.' },
-  { label: 'Impacto en los 4 Bancos', question: '¿Qué impacto puede tener esto en BCP, BBVA Perú, Interbank y Scotiabank Perú?' },
-  { label: 'Antecedentes en BD', question: '¿Qué antecedentes hay de este tema en las ediciones recientes?' },
-  { label: '🌐 Qué pasó en la última hora', question: '¿Qué pasó en la última hora sobre este tema?', live: true },
+  { label: '¿Quién gana y quién pierde?', question: '¿Quién gana y quién pierde con este hecho? Separa actores y cifras.' },
+  { label: '¿Y los cuatro bancos?', question: '¿Qué impacto puede tener esto en BCP, BBVA Perú, Interbank y Scotiabank Perú?' },
+  { label: '¿Pasó antes?', question: '¿Qué antecedentes hay de este tema en las ediciones recientes?' },
+  { label: '¿Qué hay de nuevo?', question: '¿Qué pasó en la última hora sobre este tema?', live: true },
 ];
 
 function AnalystChamber({ dossier }: { dossier: DossierSemaform }) {
@@ -156,48 +159,42 @@ function AnalystChamber({ dossier }: { dossier: DossierSemaform }) {
         body: JSON.stringify({ question: q, mode: 'DOSSIER_CONTEXT', dossierId: dossier.id, forceLiveWebSearch: live }),
       }).catch(() => null);
       const json = (await res?.json().catch(() => ({}))) as { answerMarkdown?: string; error?: string; timestampLima?: string } | undefined;
-      if (!res?.ok || !json?.answerMarkdown) return setState({ loading: false, answer: null, error: json?.error ?? 'Sin respuesta del Analista', at: null });
+      if (!res?.ok || !json?.answerMarkdown) return setState({ loading: false, answer: null, error: json?.error ?? 'El analista no respondió. Inténtalo otra vez.', at: null });
       setState({ loading: false, answer: json.answerMarkdown, error: null, at: json.timestampLima ?? null });
     };
     if (authenticated) void run();
-    else requestPin('Ingresa tu PIN para consultar al Analista IA sobre esta noticia.', () => void run());
+    else requestPin('Ingresa tu PIN para preguntarle al analista sobre esta noticia.', () => void run());
   };
 
   return (
     <>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="chips">
         {CHIPS.map((c) => (
-          <button key={c.label} type="button" disabled={state.loading} onClick={() => ask(c.question, c.live)} className="pressable-editorial type-kicker border border-rule px-2 py-1 text-navy hover:bg-surface-hover disabled:opacity-40">
+          <button key={c.label} type="button" disabled={state.loading} onClick={() => ask(c.question, c.live)}>
             {c.label}
           </button>
         ))}
       </div>
       <form
-        className="mt-3 flex gap-2"
+        className="ask-form"
         onSubmit={(e) => {
           e.preventDefault();
           if (question.trim()) ask(question.trim());
         }}
       >
-        <input
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Preguntar sobre esta noticia…"
-          aria-label="Pregunta al Analista IA"
-          className="h-9 min-w-0 flex-1 border border-ink bg-paper px-2 font-[family-name:var(--font-serif)] text-[16px] text-ink outline-none"
-        />
-        <button type="submit" disabled={state.loading || !question.trim()} className="pressable-editorial type-kicker border border-ink bg-ink px-3 text-paper disabled:opacity-40">
-          Enviar ↵
+        <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Escribe tu pregunta sobre esta noticia" aria-label="Pregunta sobre esta noticia" autoComplete="off" />
+        <button type="submit" disabled={state.loading || !question.trim()}>
+          Preguntar
         </button>
       </form>
-      <div aria-live="polite" className="mt-3">
-        {state.loading ? <p className="type-meta">Consultando hemeroteca, mercados y fuentes…</p> : null}
-        {state.error ? <p className="type-meta text-down">{state.error}</p> : null}
+      <div className="answer" aria-live="polite">
+        {state.loading ? <p className="m-0 text-muted">Buscando en la hemeroteca, los mercados y las fuentes…</p> : null}
+        {state.error ? <p className="m-0 text-down">{state.error}</p> : null}
         {state.answer ? (
-          <div className="border-l-2 border-navy pl-3">
+          <>
             <MarkdownAnswer markdown={state.answer} />
-            {state.at ? <p className="type-meta mt-1">Analista IA · {state.at}</p> : null}
-          </div>
+            {state.at ? <small>El analista de El Meridiano · {state.at}</small> : null}
+          </>
         ) : null}
       </div>
     </>
@@ -205,24 +202,16 @@ function AnalystChamber({ dossier }: { dossier: DossierSemaform }) {
 }
 
 function buildClipping(d: DossierSemaform): string {
-  const lines = [
-    `EL MERIDIANO · ${kicker(d.category, d.geography).toUpperCase()} · ${d.editionDate}`,
-    '',
-    d.headlineEs.toUpperCase(),
-    '',
-    ...d.keyFiguresGrid.map((k) => `▪ ${k.label}: ${k.value} (${k.deltaOrContext})`),
-    '',
-    d.deckSummaryEs,
-  ];
+  const lines = [`EL MERIDIANO · ${overlineLabel(d).toUpperCase()} · ${d.editionDate}`, '', d.headlineEs.toUpperCase(), '', ...d.keyFiguresGrid.map((k) => `▪ ${k.label}: ${k.value} (${k.deltaOrContext})`), '', d.deckSummaryEs];
   if (d.steelmanDebate) {
-    lines.push('', 'CONTRAPESO STEELMAN');
+    lines.push('', 'LAS DOS POSTURAS');
     for (const t of [d.steelmanDebate.thesisA, d.steelmanDebate.thesisB]) lines.push(`• ${t.thesisTitle}: ${t.coreArgumentEs} [Dato: ${t.empiricalBackingData}]`);
   }
   lines.push('', 'FUENTES', ...d.sourceMatrix.map((s) => `↗ ${s.outletName}: ${s.url}`));
   return lines.join('\n');
 }
 
-/** Drawer "Semaform" de 7 cámaras (MD #3 §3), con vaul: lateral de 680px en Desktop, bottom sheet de 92dvh en Mobile. */
+/** El dossier como página de artículo (MD #3 §3, prototipo v1.2): 720px a la derecha, hoja inferior en móvil. */
 export function DossierSemaformDrawer({
   dossier,
   onClose,
@@ -245,9 +234,7 @@ export function DossierSemaformDrawer({
     setCopied(false);
   }, [dossier?.id]);
 
-  const hasEnglish = Boolean(
-    dossier && (dossier.headlineOriginalEn || dossier.verifiedFactsParagraphsEn?.length || dossier.quotes.some((q) => q.quoteOriginalEn)),
-  );
+  const hasEnglish = Boolean(dossier && (dossier.headlineOriginalEn || dossier.verifiedFactsParagraphsEn?.length || dossier.quotes.some((q) => q.quoteOriginalEn)));
   const outlets = useMemo(() => (dossier ? new Set(dossier.sourceMatrix.map((s) => s.outletName.replace(/\s*\(.*\)$/, ''))).size : 0), [dossier]);
 
   const sendVote = (value: -1 | 1) => {
@@ -263,204 +250,264 @@ export function DossierSemaformDrawer({
   const english = lang === 'EN' && hasEnglish;
   const paragraphs = english && dossier?.verifiedFactsParagraphsEn?.length ? dossier.verifiedFactsParagraphsEn : (dossier?.verifiedFactsParagraphsEs ?? []);
   const aFirst = dossier ? thesisAFirst(dossier.id) : true;
+  const poles = dossier?.steelmanDebate ? AXIS_POLES[dossier.steelmanDebate.ideologicalAxisTag] : null;
 
   return (
     <Drawer.Root open={Boolean(dossier)} onOpenChange={(open) => !open && onClose()} direction={desktop ? 'right' : 'bottom'}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-40 bg-[rgba(17,17,17,0.35)]" />
+        <Drawer.Overlay className="fixed inset-0 z-[69] bg-[var(--scrim)]" />
         <Drawer.Content
           data-testid="semaform-drawer"
           aria-describedby={undefined}
-          className={`overlay-surface fixed z-50 flex flex-col outline-none ${
-            desktop ? 'top-0 right-0 bottom-0 h-dvh w-[680px] max-w-[92vw]' : 'right-0 bottom-0 left-0 h-[92dvh]'
+          className={`fixed z-[70] flex flex-col bg-paper-hi outline-none ${dossier ? `sec-${dossier.category}` : ''} ${
+            desktop
+              ? 'top-0 right-0 bottom-0 h-dvh w-[720px] max-w-[94vw] shadow-[-1px_0_0_var(--rule-2),-20px_0_50px_rgba(26,25,23,0.18)]'
+              : 'right-0 bottom-0 left-0 h-[94dvh] rounded-t-sheet shadow-[0_-14px_40px_rgba(0,0,0,0.22)]'
           }`}
         >
-          {!desktop ? <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 bg-rule-medium" /> : null}
+          {!desktop ? (
+            <div aria-hidden="true" className="shrink-0 pt-[9px] pb-[3px]">
+              <i className="mx-auto block h-1 w-10 rounded-[2px] bg-rule-2" />
+            </div>
+          ) : null}
           {dossier ? (
             <>
-              {/* Cámara 0: cabecera sticky */}
-              <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule px-5 py-3">
-                <p className="type-kicker min-w-0 flex-1 basis-full text-crimson sm:basis-auto">
-                  {kicker(dossier.category, dossier.geography)} · <span className="text-navy">{outlets} fuentes</span>
-                </p>
-                <div className="flex items-center gap-1">
-                  <button type="button" aria-pressed={vote === 1} onClick={() => sendVote(1)} title="Más de este tema" className={`instant type-data border px-1.5 py-0.5 ${vote === 1 ? 'border-ink bg-ink text-paper' : 'border-rule text-ink-secondary'}`}>
-                    ▲
+              <header className="dr-head">
+                <span className="sobrelinea">
+                  {storyKicker(dossier)}{' '}
+                  <span className="src-n">
+                    · {CATEGORY_LABEL[dossier.category]} · {GEO_LABEL[dossier.geography]} · {outlets} {outlets === 1 ? 'fuente' : 'fuentes'}
+                  </span>
+                </span>
+                <button type="button" className="ibtn instant" aria-pressed={vote === 1} onClick={() => sendVote(1)} title="Más de este tema" aria-label="Más de este tema">
+                  ▲
+                </button>
+                <button type="button" className="ibtn instant" aria-pressed={vote === -1} onClick={() => sendVote(-1)} title="Menos de este tema" aria-label="Menos de este tema">
+                  ▼
+                </button>
+                {hasEnglish ? (
+                  <button type="button" data-testid="bilingual-toggle" className="ibtn instant" aria-pressed={lang === 'EN'} onClick={onToggleLang} title="Alternar idioma (L)">
+                    {lang === 'ES' ? 'ES ⇄ EN' : 'EN ⇄ ES'}
                   </button>
-                  <button type="button" aria-pressed={vote === -1} onClick={() => sendVote(-1)} title="Menos de este tema" className={`instant type-data border px-1.5 py-0.5 ${vote === -1 ? 'border-ink bg-ink text-paper' : 'border-rule text-ink-secondary'}`}>
-                    ▼
-                  </button>
-                  {hasEnglish ? (
-                    <button type="button" data-testid="bilingual-toggle" aria-pressed={lang === 'EN'} onClick={onToggleLang} title="Alternar idioma (L)" className="instant type-kicker border border-ink px-2 py-1 text-ink">
-                      🌐 {lang === 'ES' ? 'ES ⇄ EN Original' : 'EN Original ⇄ ES'}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(buildClipping(dossier)).then(() => setCopied(true));
-                    }}
-                    className="pressable-editorial type-kicker border border-rule px-2 py-1 text-ink-secondary"
-                  >
-                    {copied ? '✓ Copiada' : '✂ Ficha'}
-                  </button>
-                  <Drawer.Close className="pressable-editorial type-data border border-rule px-2 py-0.5 text-ink" aria-label="Cerrar (Esc)">
-                    ✕
-                  </Drawer.Close>
-                </div>
+                ) : null}
+                <button
+                  type="button"
+                  className="ibtn"
+                  title="Copiar la ficha del dossier"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(buildClipping(dossier)).then(() => setCopied(true));
+                  }}
+                >
+                  <span aria-hidden="true">{copied ? '✓' : '⧉'}</span>
+                  <span className="lbl">{copied ? 'Copiada' : 'Ficha'}</span>
+                </button>
+                <Drawer.Close className="ibtn" aria-label="Cerrar (Esc)">
+                  ✕
+                </Drawer.Close>
               </header>
 
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                {dossier.isIntradayUpdate && dossier.whatChangedTodayBanner ? (
-                  <p className="type-deck border-b border-rule bg-amber px-5 py-2 text-paper">
-                    ⚡ <strong className="type-kicker">Qué cambió hoy ({dossier.pulseHour})</strong> {dossier.whatChangedTodayBanner}
-                  </p>
-                ) : null}
-
-                <div className="px-5 py-5">
-                  <Drawer.Title className="font-[family-name:var(--font-display)] text-[clamp(1.6rem,2.4vw,2rem)] leading-[1.1] font-bold tracking-[-0.02em] [overflow-wrap:anywhere] [hyphens:auto] text-ink [text-wrap:balance]">
-                    {english && dossier.headlineOriginalEn ? dossier.headlineOriginalEn : dossier.headlineEs}
+              <div className="dr-body">
+                <div className="dr-intro">
+                  {dossier.isIntradayUpdate && dossier.whatChangedTodayBanner ? (
+                    <div className="update">
+                      <b>Qué cambió hoy, {dossier.pulseHour}.</b>
+                      {dossier.whatChangedTodayBanner}
+                    </div>
+                  ) : null}
+                  <Drawer.Title asChild>
+                    <h2>{english && dossier.headlineOriginalEn ? dossier.headlineOriginalEn : dossier.headlineEs}</h2>
                   </Drawer.Title>
-                  <p className="type-deck mt-3">
-                    <TextWithPills text={dossier.deckSummaryEs} pills={dossier.inlineTickers} />
-                  </p>
-                  <p className="type-meta mt-2">
-                    Densidad informativa [{dossier.informationDensityScore}/10]
-                    {dossier.macroThreadSlug ? ` · Hilo: ${MACRO_THREAD_LABEL[dossier.macroThreadSlug]}` : ''} · Pulso {dossier.pulseHour}
-                  </p>
-                  <div className="mt-4">
-                    {dossier.mediaAsset.assetType === 'YOUTUBE_OFFICIAL_VIDEO' && dossier.mediaAsset.youtubeVideoId && dossier.mediaAsset.embedAllowed ? (
-                      <iframe
-                        className="aspect-video w-full border-0"
-                        src={`https://www.youtube-nocookie.com/embed/${dossier.mediaAsset.youtubeVideoId}`}
-                        title={dossier.mediaAsset.captionEs}
-                        allow="encrypted-media; picture-in-picture"
-                        allowFullScreen
-                      />
-                    ) : (
-                      <DossierMedia dossier={dossier} variant="drawer" />
-                    )}
+                  <p className="standfirst">{english ? dossier.deckSummaryEs : <TextWithPills text={dossier.deckSummaryEs} pills={dossier.inlineTickers} />}</p>
+                  <div className="dr-meta">
+                    <span>
+                      Densidad informativa <b>{dossier.informationDensityScore} de 10</b>
+                    </span>
+                    {dossier.macroThreadSlug ? (
+                      <span>
+                        Tema <b>{MACRO_THREAD_LABEL[dossier.macroThreadSlug]}</b>
+                      </span>
+                    ) : null}
+                    <span>
+                      Por qué está aquí: <b>60% magnitud ({dossier.objectiveMagnitudeScore}) + 40% tus temas</b>
+                    </span>
+                    {english ? (
+                      <span>
+                        <b>Texto original en inglés</b>
+                      </span>
+                    ) : null}
                   </div>
+                  {dossier.mediaAsset.assetType === 'YOUTUBE_OFFICIAL_VIDEO' && dossier.mediaAsset.youtubeVideoId && dossier.mediaAsset.embedAllowed ? (
+                    <iframe
+                      className="aspect-video w-full border-0"
+                      src={`https://www.youtube-nocookie.com/embed/${dossier.mediaAsset.youtubeVideoId}`}
+                      title={dossier.mediaAsset.captionEs}
+                      allow="encrypted-media; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <DossierMedia dossier={dossier} variant="drawer" />
+                  )}
                 </div>
 
-                <Chamber index={1} title="LOS HECHOS DUROS VERIFICADOS (CONSENSO MULTI-FUENTE)">
-                  {dossier.keyFiguresGrid.length ? (
-                    <dl className="grid grid-cols-1 divide-y divide-rule border-y border-rule sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                      {dossier.keyFiguresGrid.slice(0, 3).map((k) => (
-                        <div key={k.label} className="py-2 sm:px-2.5 sm:first:pl-0">
-                          <dt className="type-kicker text-[10px] text-ink-muted">{k.label}</dt>
-                          <dd className="tabular mt-1 text-[20px] font-bold text-ink">{keepFigureTogether(k.value)}</dd>
-                          <dd className="type-meta">{k.deltaOrContext}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  ) : null}
-                  <div className="mt-4 space-y-3">
+                <Chamber index={1} title="Los hechos duros verificados">
+                  <div className="facts">
+                    {dossier.keyFiguresGrid.length ? (
+                      <div className="figrow">
+                        {dossier.keyFiguresGrid.slice(0, 3).map((k) => (
+                          <div key={k.label}>
+                            <span className="v">{keepFigureTogether(k.value)}</span>
+                            <span className="l">{k.label}</span>
+                            <span className="c">{k.deltaOrContext}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
                     {paragraphs.map((p, i) => (
-                      <p key={i} className={`type-body text-ink ${i === 0 ? 'drop-cap' : ''}`}>
-                        {english ? p : <TextWithPills text={p} pills={dossier.inlineTickers} />}
-                      </p>
+                      <p key={i}>{english ? p : <TextWithPills text={p} pills={dossier.inlineTickers} />}</p>
                     ))}
                   </div>
                 </Chamber>
 
-                <Chamber index={2} title="CITAS TEXTUALES Y DETECTOR DE HEMEROTECA">
+                <Chamber index={2} title="Quién lo dijo">
                   {dossier.quotes.length ? (
-                    <div className="space-y-4">
-                      {dossier.quotes.map((q, i) => (
-                        <figure key={i} className="flex gap-3">
-                          {q.portraitSvgFilterUrl ? (
-                            <img src={q.portraitSvgFilterUrl} alt={q.speakerName} className="h-16 w-14 shrink-0 border border-ink object-cover" style={{ filter: 'url(#wsj-hedcut-ink) contrast(1.15)' }} />
-                          ) : null}
-                          <div className="min-w-0">
-                            <blockquote className={`type-quote ${i % 2 ? 'is-navy' : ''}`}>“{english && q.quoteOriginalEn ? q.quoteOriginalEn : q.quoteEs}”</blockquote>
-                            <figcaption className="type-kicker mt-1.5 text-ink-secondary">
-                              — {q.speakerName}, {q.speakerRole} (vía {q.sourceOutlet})
-                            </figcaption>
-                            {q.hemerotecaContradiction ? (
-                              <p className="type-deck mt-2 border-l-2 border-amber bg-surface px-2 py-1.5 text-[14px]">
-                                <strong className="type-kicker text-amber">⚠ Memoria de hemeroteca — {q.hemerotecaContradiction.pastDate}:</strong> “{q.hemerotecaContradiction.pastQuote}” {q.hemerotecaContradiction.contextNote}
-                              </p>
-                            ) : null}
+                    dossier.quotes.map((q, i) => (
+                      <div key={i} className={`quote ${q.portraitSvgFilterUrl ? '' : 'no-portrait'}`}>
+                        {q.portraitSvgFilterUrl ? (
+                          <div className="portrait">
+                            <img src={q.portraitSvgFilterUrl} alt={q.speakerName} style={{ filter: 'url(#wsj-hedcut-ink) contrast(1.15)' }} />
                           </div>
-                        </figure>
-                      ))}
-                    </div>
+                        ) : null}
+                        <div className="min-w-0">
+                          <blockquote>
+                            <p>{english && q.quoteOriginalEn ? q.quoteOriginalEn : q.quoteEs}</p>
+                            <cite>
+                              <b>{q.speakerName}</b>, {q.speakerRole}, citado por {q.sourceOutlet}
+                            </cite>
+                          </blockquote>
+                          {q.hemerotecaContradiction ? (
+                            <div className="heme">
+                              <b>De la hemeroteca, {q.hemerotecaContradiction.pastDate}:</b>“{q.hemerotecaContradiction.pastQuote}” {q.hemerotecaContradiction.contextNote}
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))
                   ) : (
-                    <p className="type-meta">Las fuentes de este dossier no incluyen citas textuales verificables.</p>
+                    <p className="m-0 text-[16px] text-ink-2">Ninguna de las fuentes cita textualmente a un vocero en esta noticia.</p>
                   )}
                 </Chamber>
 
-                <Chamber index={3} title="LA DIVERGENCIA (MATRIZ DE ENFOQUE Y CARGA POR DIARIO)">
-                  <DivergenceMatrix sources={dossier.sourceMatrix} telemetry={telemetry} />
+                <Chamber index={3} title="La divergencia: cómo lo contó cada medio">
+                  <Divergence sources={dossier.sourceMatrix} telemetry={telemetry} />
                 </Chamber>
 
-                <Chamber index={4} title="EL CONTRAPESO EMPÍRICO (PROTOCOLO STEELMAN + PRECEDENTES)" sectionRef={telemetry.counterweightRef}>
+                <Chamber index={4} title="El contrapeso empírico: las dos posturas" sectionRef={telemetry.counterweightRef}>
                   {dossier.counterweightType === 'STEELMAN_DEBATE' && dossier.steelmanDebate ? (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {(aFirst ? (['A', 'B'] as const) : (['B', 'A'] as const)).map((key) => (
-                        <ThesisColumn
-                          key={key}
-                          label={`Tesis ${key} · polo ${key === 'A' ? '−1' : '+1'}`}
-                          thesis={key === 'A' ? dossier.steelmanDebate!.thesisA : dossier.steelmanDebate!.thesisB}
-                          lang={lang}
-                          thesisRef={key === 'A' ? telemetry.thesisRefA : telemetry.thesisRefB}
-                        />
-                      ))}
-                    </div>
+                    <>
+                      <p className="steel-note">El mejor argumento de cada lado, con su dato. Ninguna postura va siempre primero.</p>
+                      <div className="steel">
+                        {(aFirst ? (['A', 'B'] as const) : (['B', 'A'] as const)).map((key) => {
+                          const thesis = key === 'A' ? dossier.steelmanDebate!.thesisA : dossier.steelmanDebate!.thesisB;
+                          const pole = poles ? poles[thesis.axisPole > 0 ? 1 : 0] : '';
+                          return (
+                            <Thesis
+                              key={key}
+                              label={`Postura ${key}${pole ? ` · ${pole}` : ''}`}
+                              thesis={thesis}
+                              lang={lang}
+                              thesisRef={key === 'A' ? telemetry.thesisRefA : telemetry.thesisRefB}
+                            />
+                          );
+                        })}
+                      </div>
+                    </>
                   ) : (
-                    <p className="type-deck border-l-2 border-ink pl-3">
-                      Verificación oficial: este hecho se respalda en el dato oficial y no admite un debate de posturas (regla contra la falsa equivalencia).
+                    <p className="m-0 text-[17px] leading-[1.55]">
+                      No hay una controversia de fondo: las fuentes coinciden en los datos verificables. Aquí se contrasta con la fuente oficial en lugar de presentar dos posturas.
                     </p>
                   )}
                   {dossier.historicalPrecedent ? (
-                    <div className="mt-4 border border-rule bg-surface p-3">
-                      <p className="type-kicker text-ink">📊 Precedente histórico verificado · {dossier.historicalPrecedent.eventTriggerName}</p>
-                      <p className="type-deck mt-1.5 text-ink">{dossier.historicalPrecedent.observedOutcomeSummary}</p>
-                      <p className="type-meta mt-1">
-                        {dossier.historicalPrecedent.pastOccurrencesCount} ocasiones: {dossier.historicalPrecedent.pastDates.join(' · ')}
-                      </p>
+                    <div className="prec">
+                      <b>
+                        Ya pasó antes: {dossier.historicalPrecedent.pastOccurrencesCount} {dossier.historicalPrecedent.pastOccurrencesCount === 1 ? 'vez' : 'veces'}
+                        {dossier.historicalPrecedent.pastDates.length ? ` (${dossier.historicalPrecedent.pastDates.join(', ')})` : ''}
+                      </b>
+                      {dossier.historicalPrecedent.observedOutcomeSummary}
                     </div>
                   ) : null}
-                  {dossier.congressionalVote ? (
-                    <div className="mt-4">
-                      <p className="type-kicker text-ink">🏛 Semáforo legal Congreso · {dossier.congressionalVote.billNumber}</p>
-                      <ol className="mt-2 flex flex-wrap items-center gap-y-1.5">
-                        {STAGES.map((stage, i) => {
-                          const n = i + 1;
-                          const reached = n <= dossier.congressionalVote!.legalStage;
-                          return (
-                            <li key={stage} className="flex flex-1 items-center last:flex-none">
-                              <span className={`type-data border px-1.5 py-0.5 text-[11px] ${n === dossier.congressionalVote!.legalStage ? 'border-ink bg-ink text-paper' : reached ? 'border-ink text-ink' : 'border-rule text-ink-muted'}`}>
-                                {n}. {stage}
+                  {dossier.congressionalVote
+                    ? (() => {
+                        const c = dossier.congressionalVote;
+                        const total = c.totalYes + c.totalNo + c.totalAbstain || 1;
+                        return (
+                          <div className="legal">
+                            <h4>Dónde está la ley</h4>
+                            <div className="sub">
+                              {c.billNumber}, {c.legalStageLabel.toLowerCase()}
+                            </div>
+                            <div className="legal-steps">
+                              {STAGES.map((s, i) => (
+                                <div key={s} className={`lstep ${i + 1 < c.legalStage ? 'done' : ''} ${i + 1 === c.legalStage ? 'cur' : ''}`}>
+                                  {s}
+                                </div>
+                              ))}
+                            </div>
+                            <div className="votebar" role="img" aria-label={`${c.totalYes} a favor, ${c.totalNo} en contra, ${c.totalAbstain} abstenciones`}>
+                              <i className="y" style={{ width: `${(100 * c.totalYes) / total}%` }} />
+                              <i className="n" style={{ width: `${(100 * c.totalNo) / total}%` }} />
+                              <i className="a" style={{ width: `${(100 * c.totalAbstain) / total}%` }} />
+                            </div>
+                            <div className="votes-legend">
+                              <span>
+                                <b>{c.totalYes}</b> a favor
                               </span>
-                              {n < 4 ? <span className={`mx-1 h-px flex-1 ${reached ? 'bg-ink' : 'bg-rule'}`} /> : null}
-                            </li>
-                          );
-                        })}
-                      </ol>
-                      <p className="type-meta mt-1.5">
-                        {dossier.congressionalVote.legalStageLabel} · Sí {dossier.congressionalVote.totalYes} · No {dossier.congressionalVote.totalNo} · Abst. {dossier.congressionalVote.totalAbstain}
-                      </p>
-                    </div>
-                  ) : null}
+                              <span>
+                                <b>{c.totalNo}</b> en contra
+                              </span>
+                              <span>
+                                <b>{c.totalAbstain}</b> abstenciones
+                              </span>
+                            </div>
+                            {c.partyBreakdown.length ? (
+                              <table className="party">
+                                <thead>
+                                  <tr>
+                                    <th>Bancada</th>
+                                    <th>Sí</th>
+                                    <th>No</th>
+                                    <th>Abst.</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {c.partyBreakdown.map((p) => (
+                                    <tr key={p.partyName}>
+                                      <td>{p.partyName}</td>
+                                      <td className="num">{p.yes}</td>
+                                      <td className="num">{p.no}</td>
+                                      <td className="num">{p.abstain}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            ) : null}
+                          </div>
+                        );
+                      })()
+                    : null}
                 </Chamber>
 
-                <Chamber index={5} title="ANALISTA IA CONTEXTUAL (TAVILY + SUPABASE)">
+                <Chamber index={5} title="Pregúntale al analista">
                   <AnalystChamber dossier={dossier} />
                 </Chamber>
 
-                <Chamber index={6} title="FUENTES ORIGINALES VERIFICADAS">
-                  <div className="flex flex-wrap gap-1.5 pb-6">
+                <Chamber index={6} title="Las fuentes originales">
+                  <div className="sources">
                     {dossier.sourceMatrix.map((s) => (
-                      <SourceHoverPeek
-                        key={s.url}
-                        source={s}
-                        onOpenOriginal={() => telemetry.markOutletOpened(s.outletName)}
-                        className="pressable-editorial type-kicker border border-ink px-2 py-1.5 text-ink hover:bg-surface-hover"
-                      >
-                        ↗ Abrir en {s.outletName}
-                        {s.isPaywall ? ' 🔒' : ''}
+                      <SourceHoverPeek key={s.url} source={s} onOpenOriginal={() => telemetry.markOutletOpened(s.outletName)}>
+                        <span>{s.outletName} ↗</span>
+                        <span>
+                          {s.originalLanguage === 'EN' ? 'En inglés' : 'En español'} · {s.isPaywall ? 'con suscripción' : 'acceso libre'}
+                        </span>
                       </SourceHoverPeek>
                     ))}
                   </div>

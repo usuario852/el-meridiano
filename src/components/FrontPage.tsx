@@ -269,7 +269,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
               </>
             ) : (
               <div className="sec-ECONOMIA border-t-[3px] border-sec pt-3">
-                <p className="overline">{dossiers.length ? 'Sin coincidencias' : 'Síntesis editorial pendiente'}</p>
+                <p className="sobrelinea">{dossiers.length ? 'Sin coincidencias' : 'Síntesis editorial pendiente'}</p>
                 <p className="m-0 font-head text-[27px] leading-[1.12] font-bold tracking-[-0.018em] text-ink">
                   {dossiers.length ? 'Ningún dossier de hoy coincide con los filtros activos.' : 'Esta edición aún no tiene dossiers sintetizados.'}
                 </p>

@@ -104,7 +104,7 @@ export function LeadHeroDossier({
           {dossier.whatChangedTodayBanner}
         </div>
       ) : null}
-      <div className="overline">
+      <div className="sobrelinea">
         <span>{overlineLabel(dossier)}</span>
         <span className="src-n">{sourcesCountLabel(outlets.length)}</span>
       </div>

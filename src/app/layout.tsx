@@ -5,6 +5,7 @@ import './globals.css';
 import './portada.css';
 import './modulos.css';
 import './mercados.css';
+import './dossier.css';
 
 // MD #2 v1.2 §3.1: solo dos sans de diario. Cero serif, cero mono.
 const franklin = Libre_Franklin({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--f-head', display: 'swap' });

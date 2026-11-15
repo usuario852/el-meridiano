@@ -54,7 +54,7 @@ export function DossierCard({
             {dossier.whatChangedTodayBanner}
           </div>
         ) : null}
-        <div className="overline">
+        <div className="sobrelinea">
           {isBlindSpot ? <span className="blindtag">Punto ciego</span> : null}
           <span>{overlineLabel(dossier)}</span>
           <span className="src-n">{sourcesCountLabel(outlets.length)}</span>
