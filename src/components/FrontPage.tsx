@@ -25,6 +25,14 @@ import { useKeyboardNavigation } from '@/hooks/useKeyboardNavigation';
 
 const MAIN_DOSSIERS = 12;
 
+interface FrontPageProps {
+  edition: EditionRow;
+  dossiers: DossierSemaform[];
+  notice?: string;
+  /** Número de edición (ediciones publicadas hasta esta fecha); se omite si no se conoce. */
+  editionNumber?: number;
+}
+
 function matchesFilters(d: DossierSemaform, f: FrontFilters): boolean {
   if (f.geo === 'PERU' && d.geography === 'MUNDO') return false;
   if (f.geo === 'MUNDO' && d.geography === 'PERU') return false;
@@ -48,7 +56,7 @@ function markRead(editionDate: string, id: string) {
   window.dispatchEvent(new Event('meridiano:leido'));
 }
 
-function FrontPageInner({ edition, dossiers, notice }: { edition: EditionRow; dossiers: DossierSemaform[]; notice?: string }) {
+function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageProps) {
   const { profile } = useReaderSession();
   const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '', timeMode: 'EDICION' });
   const [active, setActive] = useState<DossierSemaform | null>(null);
@@ -130,13 +138,15 @@ function FrontPageInner({ edition, dossiers, notice }: { edition: EditionRow; do
     <>
       <MastheadAndTicker
         editionDate={edition.edition_date}
-        lastPulseHourLima={edition.last_pulse_hour_lima}
+        editionNumber={editionNumber}
+        elasticityMode={edition.elasticity_mode}
         weather={edition.lima_weather}
         markets={markets}
         filters={filters}
         onFilters={setFilters}
         mainDossierCount={Math.min(MAIN_DOSSIERS, dossiers.length)}
         intradayCount={dossiers.filter((d) => d.isIntradayUpdate).length}
+        outletCount={new Set(dossiers.flatMap((d) => d.sourceMatrix.map((s) => s.outletName.replace(/\s*\(.*\)$/, '')))).size}
         onOpenConsole={(mode) => setConsoleState({ open: true, mode })}
       />
 
@@ -223,7 +233,7 @@ function FrontPageInner({ edition, dossiers, notice }: { edition: EditionRow; do
  * Portada completa (MD #2 §4) con el Drawer Semaform, la telemetría de Doble Eje, la navegación por
  * teclado y la consola IA (Sprint 4).
  */
-export function FrontPage(props: { edition: EditionRow; dossiers: DossierSemaform[]; notice?: string }) {
+export function FrontPage(props: FrontPageProps) {
   return (
     <ReaderSessionProvider>
       <TerminalProvider>

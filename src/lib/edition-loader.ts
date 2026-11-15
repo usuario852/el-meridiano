@@ -6,6 +6,13 @@ import { createSupabaseReadClient, isSupabaseConfigured } from '@/lib/supabase-s
 export interface FrontPageData {
   edition: EditionRow;
   dossiers: DossierSemaform[];
+  /** Ediciones publicadas hasta esta fecha (la "Número N" de la línea de fecha). */
+  editionNumber?: number;
+}
+
+async function countEditionsUpTo(supabase: ReturnType<typeof createSupabaseReadClient>, editionDate: string): Promise<number | undefined> {
+  const { count, error } = await supabase.from('editions').select('id', { count: 'exact', head: true }).lte('edition_date', editionDate);
+  return error || count == null ? undefined : count;
 }
 
 export type FrontPageResult =
@@ -33,7 +40,8 @@ export async function loadFrontPage(): Promise<FrontPageResult> {
       .eq('edition_id', (edition as EditionRow).id)
       .order('objective_magnitude_score', { ascending: false });
     if (dossierError) return { kind: 'ERROR', message: dossierError.message };
-    return { kind: 'READY', data: { edition: edition as EditionRow, dossiers: ((rows ?? []) as DossierRow[]).map(rowToDossier) } };
+    const editionNumber = await countEditionsUpTo(supabase, (edition as EditionRow).edition_date);
+    return { kind: 'READY', data: { edition: edition as EditionRow, dossiers: ((rows ?? []) as DossierRow[]).map(rowToDossier), editionNumber } };
   } catch (err) {
     return { kind: 'ERROR', message: err instanceof Error ? err.message : String(err) };
   }
@@ -54,7 +62,8 @@ export async function loadFrontPageByDate(editionDate: string): Promise<FrontPag
       .eq('edition_id', (edition as EditionRow).id)
       .order('objective_magnitude_score', { ascending: false });
     if (dossierError) return { kind: 'ERROR', message: dossierError.message };
-    return { kind: 'READY', data: { edition: edition as EditionRow, dossiers: ((rows ?? []) as DossierRow[]).map(rowToDossier) } };
+    const editionNumber = await countEditionsUpTo(supabase, (edition as EditionRow).edition_date);
+    return { kind: 'READY', data: { edition: edition as EditionRow, dossiers: ((rows ?? []) as DossierRow[]).map(rowToDossier), editionNumber } };
   } catch (err) {
     return { kind: 'ERROR', message: err instanceof Error ? err.message : String(err) };
   }

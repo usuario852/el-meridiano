@@ -9,7 +9,7 @@ export default async function HemerotecaEditionPage({ params }: { params: Promis
   const { fecha } = await params;
   const result = await loadFrontPageByDate(fecha);
   if (result.kind === 'READY') {
-    return <FrontPage edition={result.data.edition} dossiers={result.data.dossiers} notice={`Hemeroteca · edición del ${fecha}`} />;
+    return <FrontPage edition={result.data.edition} dossiers={result.data.dossiers} editionNumber={result.data.editionNumber} notice={`Hemeroteca · edición del ${fecha}`} />;
   }
   return (
     <main className="meridiano-shell py-10">

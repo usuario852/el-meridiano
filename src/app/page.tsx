@@ -13,18 +13,20 @@ const STATUS_COPY = {
 
 export default async function HomePage() {
   const result = await loadFrontPage();
-  if (result.kind === 'READY') return <FrontPage edition={result.data.edition} dossiers={result.data.dossiers} />;
+  if (result.kind === 'READY') return <FrontPage edition={result.data.edition} dossiers={result.data.dossiers} editionNumber={result.data.editionNumber} />;
 
   return (
     <main className="meridiano-shell">
-      <header className="border-b-[3px] border-rule-heavy pt-6 pb-4 text-center">
-        <p className="type-meta">{formatMastheadDateLima()} · LIMA, PERÚ</p>
-        <h1 className="type-masthead mt-3 text-ink">EL MERIDIANO</h1>
-        <p className="type-deck mt-2 italic">Síntesis Multi-Fuente, Mercados y Análisis de Doble Eje</p>
+      <header className="pt-6 pb-4 text-center">
+        <p className="type-meta">{formatMastheadDateLima()} · Lima, Perú</p>
+        <h1 className="type-masthead mt-3 text-ink">
+          El Meridiano<span className="text-eco">.</span>
+        </h1>
+        <p className="mt-2 text-[14px] text-muted italic">Lo que pasó, lo que dicen todos los lados y lo que viene</p>
       </header>
-      <div className="mt-[2px] border-t border-rule-heavy" aria-hidden="true" />
+      <div className="border-t-[3px] border-b border-rule-strong py-[3px]" aria-hidden="true" />
       <section aria-live="polite" className="border-b border-rule py-5">
-        <p className="type-kicker text-crimson">Estado de la edición</p>
+        <p className="type-overline text-eco">Estado de la edición</p>
         <p className="type-deck mt-2">
           {STATUS_COPY[result.kind]}
           {result.kind === 'ERROR' ? <span className="type-meta mt-1 block">{result.message}</span> : null}
