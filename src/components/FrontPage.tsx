@@ -183,6 +183,13 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
     },
     [registerCardClick, edition.edition_date],
   );
+  const openById = useCallback(
+    (id: string) => {
+      const d = dossiers.find((x) => x.id === id);
+      if (d) openDossier(d);
+    },
+    [dossiers, openDossier],
+  );
   const toggleLang = useCallback(() => {
     setLang((l) => (l === 'ES' ? 'EN' : 'ES'));
     markTranslationToggled();
@@ -277,11 +284,11 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
 
           {/* Columna derecha: mercados y espejo del lector */}
           <aside aria-label="Mercados y tu forma de leer" className="col col-right">
-            <CausalMarketChart markets={markets} />
+            <CausalMarketChart markets={markets} onOpenDossier={openById} />
             <PeruvianBigFourBanksTable banks={markets.peruvianBigFourBanks} />
             <MarketAssetsTable assets={markets.assets} />
             <CurrencyCalculator markets={markets} />
-            <CognitiveMirrorPanel />
+            <CognitiveMirrorPanel onOpenHeadline={(h) => { const d = dossiers.find((x) => x.headlineEs === h); if (d) openDossier(d); }} />
           </aside>
         </div>
 

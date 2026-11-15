@@ -1,25 +1,16 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AreaSeries,
-  ColorType,
-  createChart,
-  createSeriesMarkers,
-  type IChartApi,
-  type MouseEventParams,
-  type Time,
-  type UTCTimestamp,
-} from 'lightweight-charts';
 import type { HistoricalDataPoint, MarketsSnapshot, PriceCauseEventMarker } from '@/types/meridiano';
 import { useTerminal } from '@/components/TerminalContext';
-import { changeArrow, changeTone, fmtPrice, fmtSignedPercent } from '@/lib/format';
+import { SectionHead } from '@/components/SectionHead';
+import { changeArrow, changeTone, decimalsFor, fmtNumber, fmtPrice, fmtSignedPercent } from '@/lib/format';
 
 type Range = '1D' | '1W' | '1M' | '1Y';
-const RANGES: Array<{ key: Range; label: string }> = [
-  { key: '1D', label: '1D' },
-  { key: '1W', label: '1S' },
-  { key: '1M', label: '1M' },
-  { key: '1Y', label: '1A' },
+const RANGES: Array<{ key: Range; label: string; span: string }> = [
+  { key: '1D', label: '1D', span: 'el día' },
+  { key: '1W', label: '1S', span: 'la semana' },
+  { key: '1M', label: '1M', span: 'el mes' },
+  { key: '1Y', label: '1A', span: 'el año' },
 ];
 
 interface ChartSeries {
@@ -27,7 +18,6 @@ interface ChartSeries {
   symbol: string;
   unit: string;
   price: number;
-  changePercent: number;
   history: Record<Range, HistoricalDataPoint[]>;
   markers: PriceCauseEventMarker[];
   note?: string;
@@ -42,53 +32,54 @@ function resolveSeries(markets: MarketsSnapshot, selection: ReturnType<typeof us
       symbol: bank.bvlTicker.replace(/\.LM$/, ''),
       unit: 'S/',
       price: bank.bvlPricePen,
-      changePercent: bank.bvlChangePercent,
       history: bank.history,
-      markers: [],
-      note: bank.history['1D'].length <= 2 ? 'BVL: 1D muestra el cierre anterior y el último (sin serie intradía)' : undefined,
+      markers: bank.eventMarkers ?? [],
+      note: bank.history['1D'].length <= 2 ? 'La Bolsa de Lima no publica serie intradía: 1D compara el cierre anterior con el último.' : undefined,
     };
   }
   const asset = markets.assets.find((a) => a.symbol === selection.symbol) ?? markets.assets[0];
   if (!asset) return null;
-  return {
-    title: asset.name,
-    symbol: asset.symbol,
-    unit: asset.unit,
-    price: asset.price,
-    changePercent: asset.changePercent,
-    history: asset.history,
-    markers: asset.eventMarkers,
-  };
+  return { title: asset.name, symbol: asset.symbol, unit: asset.unit, price: asset.price, history: asset.history, markers: asset.eventMarkers };
 }
 
-function toTime(point: HistoricalDataPoint): Time {
-  return /^\d+$/.test(point.time) ? (Number(point.time) as UTCTimestamp) : (point.time as Time);
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
+
+/** Etiqueta legible de un punto: «14 nov» para fechas, «10:30» (Lima) para marcas UNIX intradía. */
+function pointLabel(time: string, range: Range): string {
+  if (/^\d+$/.test(time)) {
+    return new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(Number(time) * 1000));
+  }
+  const [y, m, d] = time.split('-').map(Number);
+  if (!y || !m || !d) return time;
+  return range === '1Y' ? `${MONTHS[m - 1]} ${String(y).slice(2)}` : `${d} ${MONTHS[m - 1]}`;
 }
 
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry!.contentRect.width)));
+    ro.observe(el);
+    setWidth(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width];
 }
 
 /**
- * Terminal Gráfica con Marcadores Causa-Efecto (MD #3 §4.1). Selector de activo y temporalidad en 0 ms;
- * teclas 1–4 cambian 1D/1S/1M/1A (MD #3 §6).
+ * Mercados (MD #3 §4.1, prototipo v1.2): gráfico de línea estilo semanario con los puntos rojos
+ * de la noticia que movió el precio. Solo dibuja la serie real del snapshot; nunca interpola datos.
+ * Teclas 1–4 cambian 1D/1S/1M/1A.
  */
-export function CausalMarketChart({ markets }: { markets: MarketsSnapshot }) {
+export function CausalMarketChart({ markets, onOpenDossier }: { markets: MarketsSnapshot; onOpenDossier?: (dossierId: string) => void }) {
   const { selection } = useTerminal();
   const [range, setRange] = useState<Range>('1M');
-  const [hovered, setHovered] = useState<PriceCauseEventMarker | null>(null);
-  const [theme, setTheme] = useState<string | undefined>(undefined);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<IChartApi | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [activeMarker, setActiveMarker] = useState<PriceCauseEventMarker | null>(null);
+  const [boxRef, measured] = useWidth<HTMLDivElement>();
   const series = useMemo(() => resolveSeries(markets, selection), [markets, selection]);
-
-  // El gráfico lee los colores del tema activo: se redibuja al alternar Papel / Tinta Nocturna.
-  useEffect(() => {
-    const observer = new MutationObserver(() => setTheme(document.documentElement.dataset.theme));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    setTheme(document.documentElement.dataset.theme);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -102,106 +93,152 @@ export function CausalMarketChart({ markets }: { markets: MarketsSnapshot }) {
   }, []);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el || !series) return;
-    const ink = cssVar('--ink-primary');
-    const muted = cssVar('--ink-muted');
-    const hairline = cssVar('--rule-hairline');
-    const up = series.changePercent >= 0;
-    const line = cssVar(up ? '--market-up-ink' : '--market-down-ink');
-    const fill = cssVar(up ? '--market-up-bg' : '--market-down-bg');
+    setHover(null);
+    setActiveMarker(null);
+  }, [series, range]);
 
-    const chart = createChart(el, {
-      autoSize: true,
-      layout: {
-        background: { type: ColorType.Solid, color: cssVar('--bg-surface') },
-        textColor: muted,
-        fontFamily: getComputedStyle(document.body).getPropertyValue('--font-mono') || 'monospace',
-        fontSize: 11,
-        attributionLogo: false,
-      },
-      grid: { vertLines: { visible: false }, horzLines: { color: hairline } },
-      rightPriceScale: { borderColor: hairline },
-      timeScale: { borderColor: hairline, timeVisible: range === '1D', secondsVisible: false },
-      crosshair: { vertLine: { color: muted, labelBackgroundColor: ink }, horzLine: { color: muted, labelBackgroundColor: ink } },
-      handleScroll: false,
-      handleScale: false,
-    });
-    chartRef.current = chart;
-
-    const area = chart.addSeries(AreaSeries, { lineColor: line, topColor: fill, bottomColor: 'transparent', lineWidth: 2, priceLineVisible: false });
+  const points = useMemo(() => {
+    if (!series) return [];
     const seen = new Set<string>();
-    const data = series.history[range]
-      .filter((p) => !seen.has(p.time) && seen.add(p.time))
-      .map((p) => ({ time: toTime(p), value: p.value }))
+    return series.history[range]
+      .filter((p) => Number.isFinite(p.value) && !seen.has(p.time) && seen.add(p.time))
       .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
-    area.setData(data);
-
-    const visibleDays = new Set(series.history[range].map((p) => p.time));
-    const markers = series.markers.filter((m) => visibleDays.has(m.date));
-    createSeriesMarkers(
-      area,
-      markers.map((m) => ({
-        time: m.date as Time,
-        position: 'inBar' as const,
-        shape: 'circle' as const,
-        color: cssVar(m.changePercent >= 0 ? '--accent-navy' : '--accent-crimson'),
-        size: 1,
-      })),
-    );
-    chart.timeScale().fitContent();
-
-    const onMove = (param: MouseEventParams) => {
-      const time = typeof param.time === 'string' ? param.time : undefined;
-      setHovered(time ? (markers.find((m) => m.date === time) ?? null) : null);
-    };
-    chart.subscribeCrosshairMove(onMove);
-    return () => {
-      chart.unsubscribeCrosshairMove(onMove);
-      chart.remove();
-      chartRef.current = null;
-    };
-  }, [series, range, theme]);
+  }, [series, range]);
 
   if (!series) return null;
-  const points = series.history[range];
+
+  const W = Math.max(220, measured || 300);
+  const H = 190;
+  const pad = { l: 2, r: 44, t: 20, b: 22 };
+  const values = points.map((p) => p.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || Math.abs(max) * 0.01 || 1;
+  const X = (i: number) => pad.l + (i / Math.max(1, points.length - 1)) * (W - pad.l - pad.r);
+  const Y = (v: number) => pad.t + (1 - (v - min) / span) * (H - pad.t - pad.b);
+  const dec = decimalsFor(series.price);
+  const first = values[0];
+  const last = values[values.length - 1];
+  const rangeChange = first && last != null ? (last / first - 1) * 100 : 0;
+  const markerIndex = new Map(points.map((p, i) => [p.time, i]));
+  const markers = series.markers.filter((m) => markerIndex.has(m.date));
+  const lastMarker = markers[markers.length - 1] ?? null;
+  const line = points.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.value).toFixed(1)}`).join(' ');
+  const area = `${line} L${X(points.length - 1).toFixed(1)} ${H - pad.b} L${X(0).toFixed(1)} ${H - pad.b} Z`;
+  const rangeSpan = RANGES.find((r) => r.key === range)!.span;
+
+  const onMove = (e: React.PointerEvent<SVGRectElement>) => {
+    const svg = e.currentTarget.ownerSVGElement!;
+    const r = svg.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(points.length - 1, Math.round(((x - pad.l) / (W - pad.l - pad.r)) * (points.length - 1))));
+    setHover(i);
+    setActiveMarker(markers.find((m) => markerIndex.get(m.date) === i) ?? null);
+  };
+
+  const shownMarker = activeMarker ?? (hover == null ? lastMarker : null);
+  const reading = shownMarker ? (
+    <>
+      <b>{pointLabel(shownMarker.date, range)}:</b> {shownMarker.headlineShort}{' '}
+      <span className={changeTone(shownMarker.changePercent)}>({fmtSignedPercent(shownMarker.changePercent)})</span>.{' '}
+      {onOpenDossier && shownMarker.dossierId ? (
+        <button type="button" onClick={() => onOpenDossier(shownMarker.dossierId)}>
+          Leer la noticia
+        </button>
+      ) : null}
+    </>
+  ) : hover != null && points[hover] ? (
+    <>
+      <b>{pointLabel(points[hover]!.time, range)}:</b> {fmtNumber(points[hover]!.value, dec)} {series.unit}
+    </>
+  ) : range === '1D' && series.note ? (
+    series.note
+  ) : (
+    'Pasa el cursor sobre la línea para ver cada cierre.'
+  );
 
   return (
-    <section aria-label="Terminal gráfica" className="border border-rule bg-surface">
-      <header className="flex flex-wrap items-start justify-between gap-2 border-b border-rule px-3 py-2">
+    <section aria-label="Mercados" className="sect sec-ECONOMIA">
+      <SectionHead title="Mercados" note="Toca un activo para graficarlo" />
+      <div className="chart-top">
         <div className="min-w-0">
-          <p className="type-kicker truncate text-ink">{series.title}</p>
-          <p className="type-data mt-0.5 text-ink">
-            {series.symbol} {fmtPrice(series.price, series.unit)}{' '}
-            <span className={changeTone(series.changePercent)}>
-              {changeArrow(series.changePercent)} {fmtSignedPercent(series.changePercent)}
-            </span>
-          </p>
+          <h3 className="truncate">{series.title}</h3>
+          <div className="sub">
+            {series.symbol}
+            {points.length >= 2 ? (
+              <>
+                {' · '}
+                <span className={changeTone(rangeChange)}>
+                  {changeArrow(rangeChange)} {fmtSignedPercent(rangeChange).replace('+', '')}
+                </span>{' '}
+                en {rangeSpan}
+              </>
+            ) : null}
+          </div>
         </div>
-        <div role="group" aria-label="Temporalidad" className="flex shrink-0 border border-rule">
-          {RANGES.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              aria-pressed={range === r.key}
-              onClick={() => setRange(r.key)}
-              className={`instant type-data px-2 py-0.5 ${range === r.key ? 'bg-ink text-paper' : 'text-ink-secondary hover:bg-surface-hover'}`}
-            >
-              {r.label}
-            </button>
-          ))}
+        <div className="shrink-0 text-right">
+          <div className="px num">{fmtPrice(series.price, series.unit)}</div>
+          <div className="tf" role="group" aria-label="Periodo">
+            {RANGES.map((r) => (
+              <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => setRange(r.key)} className="instant">
+                {r.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </header>
-      <p className="type-meta min-h-[1.6em] truncate px-3 pt-1.5" aria-live="polite">
-        {hovered
-          ? `📌 ${hovered.date}: “${hovered.headlineShort}” (${fmtSignedPercent(hovered.changePercent)})`
-          : ((range === '1D' ? series.note : undefined) ?? (series.markers.length ? 'Pasa el cursor sobre ● para ver la noticia que movió el precio' : ''))}
-      </p>
-      {points.length >= 2 ? (
-        <div ref={containerRef} className="h-[250px] w-full" />
-      ) : (
-        <p className="type-meta flex h-[250px] items-center justify-center px-3 text-center">Sin datos suficientes para esta temporalidad</p>
-      )}
+      </div>
+
+      <div ref={boxRef} className="chart">
+        {points.length >= 2 ? (
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Gráfico de ${series.title}: ${fmtSignedPercent(rangeChange)} en ${rangeSpan}`}>
+            {[max, (max + min) / 2, min].map((v, i) => (
+              <g key={i}>
+                <line x1={pad.l} x2={W} y1={Y(v)} y2={Y(v)} stroke="var(--chart-grid)" />
+                <text className="yl" x={W} y={Y(v) - 4} textAnchor="end">
+                  {fmtNumber(v, dec)}
+                </text>
+              </g>
+            ))}
+            <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="var(--ink)" />
+            <text className="yl" x={pad.l} y={H - 5}>
+              {pointLabel(points[0]!.time, range)}
+            </text>
+            <text className="yl" x={W - pad.r} y={H - 5} textAnchor="end">
+              {pointLabel(points[points.length - 1]!.time, range)}
+            </text>
+            <path d={area} fill="var(--chart-1)" opacity={0.1} />
+            <path d={line} fill="none" stroke="var(--chart-1)" strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
+            <circle cx={X(points.length - 1)} cy={Y(last!)} r={4} fill="var(--chart-1)" />
+            {hover != null && points[hover] ? (
+              <>
+                <line x1={X(hover)} x2={X(hover)} y1={pad.t} y2={H - pad.b} stroke="var(--rule-2)" />
+                <circle cx={X(hover)} cy={Y(points[hover]!.value)} r={4.5} fill="var(--paper)" stroke="var(--chart-1)" strokeWidth={2} />
+              </>
+            ) : null}
+            <rect x={pad.l} y={0} width={W - pad.l - pad.r} height={H} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setHover(null)} />
+            {markers.map((m) => {
+              const i = markerIndex.get(m.date)!;
+              return (
+                <g
+                  key={m.id}
+                  style={{ cursor: 'pointer' }}
+                  onPointerEnter={() => setActiveMarker(m)}
+                  onClick={() => (onOpenDossier && m.dossierId ? onOpenDossier(m.dossierId) : setActiveMarker(m))}
+                >
+                  <circle cx={X(i)} cy={Y(points[i]!.value)} r={11} fill="transparent" />
+                  <circle cx={X(i)} cy={Y(points[i]!.value)} r={5} fill="var(--eco)" stroke="var(--paper)" strokeWidth={2} />
+                </g>
+              );
+            })}
+          </svg>
+        ) : (
+          <p className="flex h-full items-center justify-center text-center text-[14px] text-muted">Sin datos suficientes para este periodo.</p>
+        )}
+      </div>
+      <div className="chart-src">{markers.length ? 'Los puntos rojos marcan la noticia que movió el precio.' : 'Cierres reales del periodo elegido.'}</div>
+      <div className="chart-read" aria-live="polite">
+        {reading}
+      </div>
     </section>
   );
 }
