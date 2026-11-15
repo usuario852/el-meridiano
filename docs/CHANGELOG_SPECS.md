@@ -103,3 +103,11 @@ Todo lo **Hecho en código** queda aceptado como spec. Estado de cada punto:
 | 13, 14 | Aceptado: reglas de umbral + mención y llenado diario de la hemeroteca | Doc 03 §4.1 |
 | 15 | Aceptado: "Banco X" ficticio, rotulado como ejemplo | Sin cambio de doc |
 | 17 | **Abierto**: faltan channel IDs oficiales y `YOUTUBE_API_KEY` | Doc 05 |
+
+### Nuevos pendientes de Claude Code (rediseño v1.2 · 2026-11-15)
+
+| # | Dónde | Qué pasa | Interpretación aplicada |
+|---|---|---|---|
+| 18 | Doc 03 §4.1 (gráfico causa-efecto) | El doc pide `lightweight-charts` de 250px sobre `--paper`; el prototipo v2 (referencia visual) dibuja un SVG estilo semanario de 190px con lectura de texto debajo. | Se siguió el prototipo: SVG propio con la serie real del snapshot y los `eventMarkers` (activos y bancos). La dependencia `lightweight-charts` queda sin uso; confirmar si se retira del doc y del `package.json`. |
+| 19 | Doc 02 / prototipo (`.overline`) | La clase `.overline` del prototipo choca con la utilidad `overline` de Tailwind v4 (`text-decoration-line: overline`) y subraya por encima la sobrelínea. | En el código la clase se llama `.sobrelinea`. Sin cambio visual. |
+| 20 | Doc 02 §5 / prototipo (quiosco) | El prototipo muestra en cada portada un titular y una ilustración genérica; el pedido v1.2 dice «solo imagen y nombre del diario». | Solo la portada real de Kiosko.net y el nombre del diario; si la imagen falla, «Portada no disponible». |
