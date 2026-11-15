@@ -56,6 +56,74 @@ function markRead(editionDate: string, id: string) {
   window.dispatchEvent(new Event('meridiano:leido'));
 }
 
+type Arranged = ReturnType<typeof arrangeFrontPage>[number];
+type StoryItem = { kind: 'story'; a: Arranged; wide: boolean } | { kind: 'audit' };
+
+/**
+ * Compás de la columna central (prototipo v1.2): la primera historia va ancha, luego parejas;
+ * la auditoría dominical entra tras la quinta y la última historia sin pareja se ensancha.
+ */
+function layoutStories(rest: Arranged[], withAudit: boolean): StoryItem[] {
+  const items: StoryItem[] = [];
+  let col = 0;
+  rest.forEach((a, i) => {
+    const lastAlone = i === rest.length - 1 && col === 0;
+    const wide = i === 0 || lastAlone;
+    items.push({ kind: 'story', a, wide });
+    col = wide ? 0 : (col + 1) % 2;
+    if (withAudit && i === 4) {
+      items.push({ kind: 'audit' });
+      col = 0;
+    }
+  });
+  if (withAudit && rest.length <= 4) items.push({ kind: 'audit' });
+  return items;
+}
+
+/** Dossiers ya abiertos en esta edición (marca «✓ Leído»); se guardan solo en este navegador. */
+function useReadIds(editionDate: string): Set<string> {
+  const [ids, setIds] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    const load = () => {
+      try {
+        setIds(new Set(JSON.parse(localStorage.getItem(`meridiano:leidos:${editionDate}`) ?? '[]') as string[]));
+      } catch {
+        setIds(new Set());
+      }
+    };
+    load();
+    window.addEventListener('meridiano:leido', load);
+    return () => window.removeEventListener('meridiano:leido', load);
+  }, [editionDate]);
+  return ids;
+}
+
+/** Auditoría dominical (MD #4 §4) como recuadro de la columna central; solo con datos del lector. */
+function SundayAuditBox() {
+  const { profile } = useReaderSession();
+  const summary = profile?.profile.sundayAuditSummaryEs;
+  if (!summary) return null;
+  const rigour = profile.profile.epistemicRigourScorePercent;
+  const sentences = summary.match(/[^.!?]+[.!?]+(\s|$)/g)?.map((s) => s.trim()) ?? [summary];
+  const [headline, ...restSentences] = sentences;
+  return (
+    <section className="audit" aria-label="Tu semana como lector">
+      <div>
+        <div className="over">Domingo · tu radiografía semanal</div>
+        <h3>{headline}</h3>
+        {rigour != null ? (
+          <div className="big num">
+            {rigour}%<small>de los debates los leíste por los dos lados</small>
+          </div>
+        ) : null}
+      </div>
+      <div>
+        {restSentences.length ? restSentences.map((s, i) => <p key={i}>{s}</p>) : <p>{summary}</p>}
+      </div>
+    </section>
+  );
+}
+
 function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageProps) {
   const { profile } = useReaderSession();
   const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '', timeMode: 'EDICION' });
@@ -78,6 +146,9 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
   }, [profile]);
   const lead = arranged[0];
   const rest = arranged.slice(1);
+  const hasAudit = Boolean(profile?.profile.sundayAuditSummaryEs);
+  const storyLayout = useMemo(() => layoutStories(rest, hasAudit), [rest, hasAudit]);
+  const readIds = useReadIds(edition.edition_date);
   const markets = edition.markets_snapshot;
 
   const telemetry = useEditorialTelemetry(active);
@@ -151,64 +222,70 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
       />
 
       <main className="meridiano-shell">
-        {notice ? <p className="type-kicker border-b border-rule bg-amber px-3 py-1.5 [overflow-wrap:anywhere] text-paper">{notice}</p> : null}
+        {notice ? <p className="update mt-3 mb-0 [overflow-wrap:anywhere]">{notice}</p> : null}
 
-        <div className="flex flex-col lg:grid lg:grid-cols-12">
-          {/* Columna central dominante (4–9) */}
-          <section aria-label="Dossiers del día" className="order-1 py-4 lg:order-2 lg:col-span-6 lg:px-5">
+        <div className="front">
+          {/* Columna izquierda: Quiosco, Agenda, Deportes y Cultura */}
+          <aside aria-label="Quiosco, agenda, deportes y cultura" className="col col-left">
+            <PrintKioskModal covers={edition.kiosk_covers} />
+            <DailyAgendaTimeline agenda={edition.daily_agenda} />
+            <SportsAndEsportsHub hub={edition.sports_hub} />
+            <LimaCultureAgenda events={edition.culture_lima} />
+          </aside>
+
+          {/* Columna central dominante: gran portada e historias */}
+          <section aria-label="Dossiers del día" className="col col-center">
             {lead ? (
               <>
-                <div className={focusedId === lead.dossier.id ? 'outline-2 outline-solid outline-offset-4 outline-navy' : ''}>
-                  <LeadHeroDossier dossier={lead.dossier} onOpen={openDossier} />
+                <LeadHeroDossier dossier={lead.dossier} onOpen={openDossier} focused={focusedId === lead.dossier.id} />
+                <div className="stories">
+                  {storyLayout.map((item) =>
+                    item.kind === 'audit' ? (
+                      <SundayAuditBox key="audit" />
+                    ) : (
+                      <DossierCard
+                        key={item.a.dossier.id}
+                        dossier={item.a.dossier}
+                        wide={item.wide}
+                        read={readIds.has(item.a.dossier.id)}
+                        onOpen={openDossier}
+                        focused={focusedId === item.a.dossier.id}
+                        isBlindSpot={item.a.isBlindSpot}
+                        formatEmphasis={item.a.dossier.headlineFormat === preferredFormat}
+                      />
+                    ),
+                  )}
                 </div>
-                {rest.length ? (
-                  <div className="mt-6 grid grid-cols-1 gap-x-5 md:grid-cols-2 md:divide-x md:divide-rule">
-                    {rest.slice(0, 2).map((a) => (
-                      <div key={a.dossier.id} className="md:[&+div]:pl-5">
-                        <DossierCard dossier={a.dossier} onOpen={openDossier} focused={focusedId === a.dossier.id} isBlindSpot={a.isBlindSpot} formatEmphasis={a.dossier.headlineFormat === preferredFormat} />
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-                {rest.slice(2).map((a) => (
-                  <DossierCard key={a.dossier.id} dossier={a.dossier} onOpen={openDossier} focused={focusedId === a.dossier.id} isBlindSpot={a.isBlindSpot} formatEmphasis={a.dossier.headlineFormat === preferredFormat} />
-                ))}
-                <p className="type-meta mt-4 border-t border-rule pt-2 text-[10.5px]">J / K para moverte · Enter abre · L alterna ES ⇄ EN · Esc cierra · ⌘K pregunta a la IA</p>
+                <p className="mt-4 hidden border-t border-rule pt-2 text-[12.5px] text-muted [@media(pointer:fine)]:block">
+                  J / K para moverte · Enter abre · L alterna ES ⇄ EN · Esc cierra · Ctrl K pregunta al analista
+                </p>
               </>
             ) : (
-              <div className="border-t-[3px] border-crimson pt-3">
-                <p className="type-kicker text-crimson">{dossiers.length ? 'Sin coincidencias' : 'Síntesis editorial pendiente'}</p>
-                <p className="type-dossier mt-2 text-ink">
+              <div className="sec-ECONOMIA border-t-[3px] border-sec pt-3">
+                <p className="overline">{dossiers.length ? 'Sin coincidencias' : 'Síntesis editorial pendiente'}</p>
+                <p className="m-0 font-head text-[27px] leading-[1.12] font-bold tracking-[-0.018em] text-ink">
                   {dossiers.length ? 'Ningún dossier de hoy coincide con los filtros activos.' : 'Esta edición aún no tiene dossiers sintetizados.'}
                 </p>
-                <p className="type-deck mt-2">
+                <p className="mt-2 text-[16px] leading-[1.5] text-ink-2">
                   {dossiers.length
-                    ? 'Quita filtros de geografía, categoría, hilo o búsqueda para ver la portada completa.'
-                    : 'Los mercados, los 4 bancos, el deporte y la cultura de abajo son datos reales de la ingesta. Los dossiers se generan con la síntesis de la Edición Maestra.'}
+                    ? 'Quita filtros de geografía, sección, tema o búsqueda para ver la portada completa.'
+                    : 'Los mercados, los cuatro bancos, el deporte y la cultura de esta página son datos reales de la ingesta. Los dossiers se escriben con la síntesis de la Edición Maestra.'}
                 </p>
               </div>
             )}
           </section>
 
-          {/* Columna derecha (10–12): Terminal Financiera y Espejo Cognitivo */}
-          <aside aria-label="Terminal financiera" className="order-2 space-y-4 border-t border-rule py-4 lg:order-3 lg:col-span-3 lg:border-t-0 lg:border-l lg:pl-4">
+          {/* Columna derecha: mercados y espejo del lector */}
+          <aside aria-label="Mercados y tu forma de leer" className="col col-right">
             <CausalMarketChart markets={markets} />
             <PeruvianBigFourBanksTable banks={markets.peruvianBigFourBanks} />
             <MarketAssetsTable assets={markets.assets} />
             <CurrencyCalculator markets={markets} />
             <CognitiveMirrorPanel />
           </aside>
-
-          {/* Columna izquierda (1–3): Quiosco, Agenda, Deportes y Cultura */}
-          <aside aria-label="Quiosco, agenda, deportes y cultura" className="order-3 space-y-5 border-t border-rule py-4 lg:order-1 lg:col-span-3 lg:border-t-0 lg:border-r lg:pr-4">
-            <PrintKioskModal covers={edition.kiosk_covers} />
-            <DailyAgendaTimeline agenda={edition.daily_agenda} />
-            <SportsAndEsportsHub hub={edition.sports_hub} />
-            <LimaCultureAgenda events={edition.culture_lima} />
-          </aside>
         </div>
 
-        <footer className="type-meta border-t-2 border-rule-heavy py-4 text-[10.5px]">
+        <footer className="border-t-[3px] border-rule-strong py-4 text-[13px] leading-[1.45] text-muted">
           Datos: BCRP, FRED, BVL, NYSE vía Yahoo Finance, SBS, ESPN, Jolpica F1, Kiosko.net, Teleticket, MALI y Open-Meteo
           {dossiers.length ? ` · Prensa: ${new Set(dossiers.flatMap((d) => d.sourceMatrix.map((s) => s.outletName))).size} medios` : ''}. Última actualización:{' '}
           {edition.updated_at.slice(0, 16).replace('T', ' ')} UTC.

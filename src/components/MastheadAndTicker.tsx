@@ -275,7 +275,7 @@ export function MastheadAndTicker({
       </div>
 
       {/* Navegación de secciones (0 ms) */}
-      <nav aria-label="Secciones y filtros" className="fade-edge flex items-center gap-[22px] overflow-x-auto border-b border-rule">
+      <nav aria-label="Secciones y filtros" className="fade-edge relative flex items-center gap-[22px] overflow-x-auto border-b border-rule">
         <div role="group" aria-label="Geografía" className="flex gap-0.5 whitespace-nowrap">
           {(
             [

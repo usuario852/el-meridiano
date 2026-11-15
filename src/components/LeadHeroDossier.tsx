@@ -2,39 +2,36 @@
 import { useState } from 'react';
 import type { DossierSemaform } from '@/types/meridiano';
 import { DossierMedia } from '@/components/DossierMedia';
-import { SourceLogoBar } from '@/components/SourceLogoBar';
+import { SourceHoverPeek } from '@/components/SourceHoverPeek';
 import { TextWithPills } from '@/components/InlineTickerPill';
-import { kicker, sourcesLabel } from '@/lib/labels';
+import { overlineLabel, outletsOf, sourcesCountLabel } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
 
-const MEGA_TABS = ['1. Hechos Minuto a Minuto', '2. Reacción de Mercados/Bancos', '3. Voces y Citas', '4. Contexto Histórico'] as const;
+const MEGA_TABS = ['Minuto a minuto', 'Mercados y bancos', 'Voces', 'Contexto'] as const;
 
-/** Centro de Mando del Megadossier (MD #1 §2.2): pestañas internas de cambio instantáneo. */
+/** Centro de mando del Megadossier (MD #1 §2.2): pestañas internas de cambio instantáneo. */
 function MegaDossierTabs({ dossier }: { dossier: DossierSemaform }) {
   const [tab, setTab] = useState<(typeof MEGA_TABS)[number]>(MEGA_TABS[0]);
   return (
-    <section className="mt-5 border-t-2 border-rule-heavy" aria-label="Centro de mando del Megadossier">
-      <div role="tablist" className="flex flex-wrap border-b border-rule">
+    <section className="mt-5 border-t-[3px] border-sec pt-3" aria-label="Centro de mando de la crisis">
+      <div role="tablist" className="flex flex-wrap gap-1.5">
         {MEGA_TABS.map((t) => (
           <button
             key={t}
             role="tab"
             type="button"
             aria-selected={tab === t}
-            onClick={(e) => {
-              e.stopPropagation();
-              setTab(t);
-            }}
-            className={`instant type-kicker px-3 py-2 ${tab === t ? 'bg-ink text-paper' : 'text-ink-secondary hover:bg-surface-hover'}`}
+            onClick={() => setTab(t)}
+            className={`instant type-control rounded-cap border px-3 py-1 ${tab === t ? 'border-ink bg-ink text-paper' : 'border-rule-2 text-ink-2 hover:border-ink'}`}
           >
             {t}
           </button>
         ))}
       </div>
-      <div role="tabpanel" className="pt-3">
+      <div role="tabpanel" className="pt-3 text-[16px] leading-[1.5]">
         {tab === MEGA_TABS[0] &&
           dossier.verifiedFactsParagraphsEs.map((p, i) => (
-            <p key={i} className="type-deck mb-2 text-ink">
+            <p key={i} className="mb-2">
               <TextWithPills text={p} pills={dossier.inlineTickers} />
             </p>
           ))}
@@ -42,93 +39,139 @@ function MegaDossierTabs({ dossier }: { dossier: DossierSemaform }) {
           (dossier.inlineTickers.length ? (
             <ul className="divide-y divide-rule">
               {dossier.inlineTickers.map((t) => (
-                <li key={t.tickerSymbol} className="type-data flex justify-between py-1.5">
-                  <span>{t.tickerSymbol}</span>
-                  <span>{t.priceFormatted}</span>
+                <li key={t.tickerSymbol} className="num flex justify-between gap-3 py-1.5">
+                  <span>{t.mentionText}</span>
+                  <span className="font-semibold">{t.priceFormatted}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="type-meta">Sin activos cotizados mencionados.</p>
+            <p className="text-muted">Sin activos cotizados mencionados.</p>
           ))}
         {tab === MEGA_TABS[2] &&
           (dossier.quotes.length ? (
             dossier.quotes.map((q, i) => (
-              <blockquote key={i} className="type-quote mb-3">
-                “{q.quoteEs}”<footer className="type-kicker mt-1 not-italic text-ink-secondary">— {q.speakerName}, {q.speakerRole}</footer>
+              <blockquote key={i} className="mb-3 font-head text-[18px] leading-[1.3]">
+                <span className="text-sec">“</span>
+                {q.quoteEs}
+                <span className="text-sec">”</span>
+                <footer className="mt-1 font-text text-[13.5px] text-muted">
+                  {q.speakerName}, {q.speakerRole}
+                </footer>
               </blockquote>
             ))
           ) : (
-            <p className="type-meta">Sin citas textuales verificadas.</p>
+            <p className="text-muted">Sin citas textuales verificadas.</p>
           ))}
         {tab === MEGA_TABS[3] &&
           (dossier.historicalPrecedent ? (
-            <p className="type-deck text-ink">
-              <strong className="type-kicker block text-ink">{dossier.historicalPrecedent.eventTriggerName}</strong>
-              {dossier.historicalPrecedent.observedOutcomeSummary}
+            <p>
+              <b className="font-head">{dossier.historicalPrecedent.eventTriggerName}.</b> {dossier.historicalPrecedent.observedOutcomeSummary}
             </p>
           ) : (
-            <p className="type-meta">Sin precedente histórico verificado.</p>
+            <p className="text-muted">Sin precedente histórico verificado.</p>
           ))}
       </div>
     </section>
   );
 }
 
-/** Gran Portada Above-the-Fold: Dossier #1 (MD #2 §4.1, Nivel 2). */
-export function LeadHeroDossier({ dossier, onOpen }: { dossier: DossierSemaform; onOpen?: (d: DossierSemaform) => void }) {
-  const outlets = new Set(dossier.sourceMatrix.map((s) => s.outletName.replace(/\s*\(.*\)$/, ''))).size;
+/** Gran portada (MD #2 v1.2 §4.1): la historia #1 como página de diario. */
+export function LeadHeroDossier({
+  dossier,
+  onOpen,
+  focused = false,
+}: {
+  dossier: DossierSemaform;
+  onOpen?: (d: DossierSemaform) => void;
+  focused?: boolean;
+}) {
+  const outlets = outletsOf(dossier);
+  const paragraphs = dossier.verifiedFactsParagraphsEs.slice(0, 2);
+  const figures = dossier.keyFiguresGrid.slice(0, 3);
+  const open = () => onOpen?.(dossier);
+  const sources = [...new Map(dossier.sourceMatrix.map((s) => [s.outletName, s])).values()];
+
   return (
     <article
       data-testid="lead-hero-dossier"
       data-dossier-id={dossier.id}
-      className="dossier-card border-t-[3px] border-crimson pt-3"
-      style={{ borderRadius: 0 }}
+      className={`lead sec-${dossier.category} ${focused ? 'is-focused' : ''}`}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="type-kicker text-crimson">{kicker(dossier.category, dossier.geography)}</span>
-        <span className="type-kicker text-navy">{sourcesLabel(outlets)}</span>
-        {dossier.isIntradayUpdate && dossier.whatChangedTodayBanner ? (
-          <span className="type-kicker bg-amber px-1.5 py-0.5 text-paper">
-            Actualización {dossier.pulseHour}: qué cambió hoy
-          </span>
-        ) : null}
-      </div>
-
-      <h2 className="type-hero dossier-headline mt-3 text-ink">{dossier.headlineEs}</h2>
-
-      <div className="mt-4">
-        <DossierMedia dossier={dossier} aspect="16 / 9" />
-      </div>
-
-      {dossier.keyFiguresGrid.length ? (
-        <dl className="mt-4 grid grid-cols-1 divide-y divide-rule border-y border-rule sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {dossier.keyFiguresGrid.slice(0, 3).map((k) => (
-            <div key={k.label} className="py-2.5 sm:px-3 sm:first:pl-0">
-              <dt className="type-kicker text-ink-muted">{k.label}</dt>
-              <dd className="tabular mt-1 text-[18px] font-bold text-ink">{keepFigureTogether(k.value)}</dd>
-              <dd className="type-meta mt-0.5">{k.deltaOrContext}</dd>
-            </div>
-          ))}
-        </dl>
+      {dossier.isIntradayUpdate && dossier.whatChangedTodayBanner ? (
+        <div className="update">
+          <b>Actualización {dossier.pulseHour}.</b>
+          {dossier.whatChangedTodayBanner}
+        </div>
       ) : null}
-
-      <p className="mt-4 font-[family-name:var(--font-serif)] text-[16px] leading-[1.5] text-ink-secondary [text-wrap:pretty]">
+      <div className="overline">
+        <span>{overlineLabel(dossier)}</span>
+        <span className="src-n">{sourcesCountLabel(outlets.length)}</span>
+      </div>
+      <h2>
+        <button type="button" onClick={open} className="dossier-headline">
+          {dossier.headlineEs}
+        </button>
+      </h2>
+      <p className="standfirst">
         <TextWithPills text={dossier.deckSummaryEs} pills={dossier.inlineTickers} />
       </p>
+      <div className="byline">
+        <span>
+          Por <b>la redacción de El Meridiano</b>
+        </span>
+        {outlets.length ? <span>Con información de {outlets.join(', ')}</span> : null}
+        <span>Lima, {dossier.isIntradayUpdate ? dossier.pulseHour : '06:45'}</span>
+      </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <SourceLogoBar sources={dossier.sourceMatrix} />
-        {onOpen ? (
-          <button
-            type="button"
-            onClick={() => onOpen(dossier)}
-            className="pressable-editorial type-kicker border border-ink bg-ink px-3 py-2 text-paper"
-          >
-            Leer Dossier Semaform y Contrapeso Steelman (↵)
-          </button>
+      <DossierMedia dossier={dossier} variant="lead" />
+
+      <div className="lead-cols" style={figures.length ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
+        <div>
+          {paragraphs.length ? (
+            <div className="lead-text">
+              {paragraphs.map((p, i) => (
+                <p key={i}>
+                  <TextWithPills text={p} pills={dossier.inlineTickers} />
+                </p>
+              ))}
+            </div>
+          ) : null}
+          {onOpen ? (
+            <button type="button" className="more" onClick={open}>
+              {dossier.counterweightType === 'STEELMAN_DEBATE' ? 'Leer el dossier completo, con las dos posturas →' : 'Leer el dossier completo →'}
+            </button>
+          ) : null}
+        </div>
+        {figures.length ? (
+          <aside className="figbox" aria-label="Las cifras">
+            <h4>Las cifras</h4>
+            {figures.map((f) => (
+              <div key={f.label}>
+                <span className="v">{keepFigureTogether(f.value)}</span>
+                <span className="l">
+                  {f.label}
+                  {f.deltaOrContext ? `, ${f.deltaOrContext}` : ''}
+                </span>
+              </div>
+            ))}
+          </aside>
         ) : null}
       </div>
+
+      {sources.length ? (
+        <div className="srcline">
+          <span>Así lo contaron:</span>
+          {sources.map((s, i) => (
+            <span key={s.url} className="inline-flex items-baseline gap-1.5">
+              {i ? <span aria-hidden="true">·</span> : null}
+              <SourceHoverPeek source={s} className="font-semibold text-ink underline decoration-rule-2 underline-offset-[3px] hover:decoration-ink">
+                {s.outletName.replace(/\s*\(.*\)$/, '')}
+              </SourceHoverPeek>
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       {dossier.isMegaDossierCrisis ? <MegaDossierTabs dossier={dossier} /> : null}
     </article>

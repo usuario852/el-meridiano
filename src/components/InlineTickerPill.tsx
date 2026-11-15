@@ -5,20 +5,19 @@ import { changeArrow, changeTone, fmtSignedPercent } from '@/lib/format';
 import { selectionForTicker, useTerminal } from '@/components/TerminalContext';
 import { isPeekWarm, notePeekClosed } from '@/lib/peek-warmup';
 
-/** Minigráfica SVG de 30 días: polilínea de 1.5px con área sombreada (MD #3 §2.1). */
-function Sparkline({ values, up }: { values: number[]; up: boolean }) {
-  if (values.length < 2) return <p className="type-meta">Sin historial de 30 días</p>;
-  const w = 196;
-  const h = 46;
+/** Minigráfica de 30 días con los cierres reales de la píldora (MD #3 §2.1, estilo v1.2). */
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return <span className="block text-[12px] text-muted">Sin historial de 30 días</span>;
+  const w = 216;
+  const h = 58;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
-  const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - ((v - min) / span) * (h - 4) - 2).toFixed(1)}`);
-  const stroke = up ? 'var(--market-up-ink)' : 'var(--market-down-ink)';
+  const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(52 - ((v - min) / span) * 46).toFixed(1)}`).join(' ');
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <polygon points={`0,${h} ${pts.join(' ')} ${w},${h}`} fill={up ? 'var(--market-up-bg)' : 'var(--market-down-bg)'} />
-      <polyline points={pts.join(' ')} fill="none" stroke={stroke} strokeWidth="1.5" />
+    <svg className="block h-[58px] w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+      <polygon points={`0,${h} ${pts} ${w},${h}`} fill="var(--chart-1)" opacity={0.12} />
+      <polyline points={pts} fill="none" stroke="var(--chart-1)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -29,7 +28,7 @@ export function InlineTickerPill({ pill }: { pill: InlineTickerPillData }) {
   const [shown, setShown] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const popoverId = useId();
-  const up = pill.changePercent >= 0;
+  const change = `${changeArrow(pill.changePercent)}${fmtSignedPercent(pill.changePercent)}`;
 
   // Montaje en dos fases para que la transición de 150ms parta de [data-starting-style].
   useEffect(() => {
@@ -61,9 +60,10 @@ export function InlineTickerPill({ pill }: { pill: InlineTickerPillData }) {
     <span className="relative inline" onMouseEnter={openNow} onMouseLeave={closeSoon}>
       <button
         type="button"
-        className="inline cursor-pointer border-b border-dashed border-navy bg-[rgba(5,41,98,0.05)] px-1 text-left text-inherit"
+        className="pill"
         aria-expanded={open}
         aria-controls={popoverId}
+        aria-label={`${pill.mentionText}: ${pill.tickerSymbol} ${pill.priceFormatted}, ${fmtSignedPercent(pill.changePercent)}`}
         onClick={(e) => {
           e.stopPropagation();
           setOpen((v) => !v);
@@ -71,10 +71,9 @@ export function InlineTickerPill({ pill }: { pill: InlineTickerPillData }) {
         onFocus={openNow}
         onBlur={closeSoon}
       >
-        {pill.mentionText}{' '}
-        <span className={`type-meta whitespace-nowrap ${changeTone(pill.changePercent)}`}>
-          [{pill.tickerSymbol} {pill.priceFormatted} {changeArrow(pill.changePercent)}
-          {fmtSignedPercent(pill.changePercent, 1)}]
+        {pill.mentionText}
+        <span className={`num ${changeTone(pill.changePercent)}`} aria-hidden="true">
+          {change}
         </span>
       </button>
       {open ? (
@@ -82,30 +81,29 @@ export function InlineTickerPill({ pill }: { pill: InlineTickerPillData }) {
           id={popoverId}
           role="dialog"
           aria-label={`${pill.tickerSymbol}: últimos 30 días`}
-          className="editorial-popover overlay-surface absolute bottom-full left-0 z-40 mb-2 block w-[220px] border border-ink p-2.5"
+          className="editorial-popover overlay-surface absolute bottom-full left-0 z-40 mb-2 block w-[240px] border border-rule-2 p-3 text-left"
           style={{ ['--transform-origin' as string]: 'bottom left' }}
           data-starting-style={shown || instant ? undefined : ''}
           data-instant={instant ? '' : undefined}
           onClick={(e) => e.stopPropagation()}
         >
-          <span className="flex items-baseline justify-between gap-2">
-            <span className="type-data font-semibold text-ink">{pill.tickerSymbol}</span>
-            <span className={`type-data ${changeTone(pill.changePercent)}`}>
-              {pill.priceFormatted} {fmtSignedPercent(pill.changePercent)}
+          <span className="mb-1.5 flex items-baseline justify-between gap-2 font-text text-[14px] font-normal text-ink">
+            <span className="num">
+              <b className="font-head font-extrabold">{pill.tickerSymbol}</b> {pill.priceFormatted}
             </span>
+            <span className={`num ${changeTone(pill.changePercent)}`}>{change}</span>
           </span>
-          <span className="mt-1.5 block">
-            <Sparkline values={pill.sparkline30d} up={up} />
-          </span>
+          <Sparkline values={pill.sparkline30d} />
+          <span className="block text-[12px] text-muted">Últimos 30 días</span>
           <button
             type="button"
-            className="pressable-editorial type-kicker mt-1.5 block text-navy"
+            className="pressable-editorial mt-2 border-b-2 border-ink font-head text-[13.5px] font-bold text-ink"
             onClick={() => {
               select(selectionForTicker(pill.tickerSymbol));
               setOpen(false);
             }}
           >
-            Cargar en Terminal Derecha →
+            Ver en el gráfico de mercados
           </button>
         </span>
       ) : null}

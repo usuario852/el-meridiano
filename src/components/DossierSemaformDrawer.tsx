@@ -338,7 +338,7 @@ export function DossierSemaformDrawer({
                         allowFullScreen
                       />
                     ) : (
-                      <DossierMedia dossier={dossier} aspect="16 / 9" />
+                      <DossierMedia dossier={dossier} variant="drawer" />
                     )}
                   </div>
                 </div>

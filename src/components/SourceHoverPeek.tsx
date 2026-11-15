@@ -34,7 +34,7 @@ function PeekCard({
   onEnter: () => void;
   onLeave: () => void;
 }) {
-  const width = 320;
+  const width = 330;
   const left = Math.max(8, Math.min(window.innerWidth - width - 8, anchor.left));
   const below = anchor.bottom + 8 + 220 < window.innerHeight;
   const style = below ? { top: anchor.bottom + 6, left } : { bottom: window.innerHeight - anchor.top + 6, left };
@@ -48,7 +48,7 @@ function PeekCard({
       role="tooltip"
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
-      className="editorial-popover overlay-surface fixed z-[70] w-[320px] border border-ink p-3"
+      className="editorial-popover overlay-surface fixed z-[70] w-[330px] max-w-[calc(100vw-16px)] border border-rule-2 p-3"
       style={{ ...style, ['--transform-origin' as string]: below ? 'top left' : 'bottom left' }}
       data-starting-style={shown || instant ? undefined : ''}
       data-instant={instant ? '' : undefined}

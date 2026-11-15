@@ -1,4 +1,4 @@
-import type { DossierCategory, GeographyScope, MacroThreadSlug } from '@/types/meridiano';
+import type { DossierCategory, DossierSemaform, GeographyScope, MacroThreadSlug } from '@/types/meridiano';
 
 export const CATEGORY_LABEL: Record<DossierCategory, string> = {
   ECONOMIA: 'Economía',
@@ -26,4 +26,33 @@ export function kicker(category: DossierCategory, geography: GeographyScope): st
 
 export function sourcesLabel(count: number): string {
   return count === 1 ? '1 medio' : `Dossier consolidado de ${count} medios`;
+}
+
+/** Sobrelínea de diario: «Economía · Perú». */
+export function overlineLabel(d: Pick<DossierSemaform, 'category' | 'geography'>): string {
+  return `${CATEGORY_LABEL[d.category]} · ${GEO_LABEL[d.geography]}`;
+}
+
+/** Medios distintos que alimentan un dossier (sin el sufijo entre paréntesis). */
+export function outletsOf(d: Pick<DossierSemaform, 'sourceMatrix'>): string[] {
+  return [...new Set(d.sourceMatrix.map((s) => s.outletName.replace(/\s*\(.*\)$/, '')))];
+}
+
+export function sourcesCountLabel(count: number): string {
+  return count > 1 ? `Síntesis de ${count} medios` : count === 1 ? 'Una fuente' : 'Sin fuentes de prensa';
+}
+
+/**
+ * Kicker de color antes del titular («Banca /»): la primera etiqueta temática que no repite
+ * la primera palabra del titular; si no hay, la sección.
+ */
+export function storyKicker(d: Pick<DossierSemaform, 'tags' | 'headlineEs' | 'category'>): string {
+  const first = d.headlineEs.trim().split(/\s+/)[0]?.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') ?? '';
+  const tag = d.tags.find((t) => {
+    const clean = t.trim();
+    if (!clean || clean.length > 24) return false;
+    return !clean.toLowerCase().split(/\s+/).includes(first);
+  });
+  if (!tag) return CATEGORY_LABEL[d.category];
+  return tag.charAt(0).toUpperCase() + tag.slice(1);
 }
