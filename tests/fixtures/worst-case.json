@@ -1,0 +1,465 @@
+{
+  "_comment": "Fixture de peor caso (skill break-ui). Solo lo carga /vista-previa?data=worst en desarrollo. Valores plausibles para El Meridiano, no datos de producción.",
+  "dossiers": [
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "editionDate": "2026-11-15",
+      "pulseHour": "06:45",
+      "semanticHash": "worst0000000001",
+      "isIntradayUpdate": false,
+      "informationDensityScore": 10,
+      "category": "POLITICA",
+      "geography": "PERU",
+      "objectiveMagnitudeScore": 97,
+      "isLeadStory": true,
+      "isMegaDossierCrisis": true,
+      "macroThreadSlug": "politica-congreso",
+      "headlineEs": "Congreso aprueba con 87 votos la desconstitucionalización del régimen previsional y abre un séptimo retiro de fondos AFP",
+      "headlineOriginalEn": "Peru's Congress approves, with 87 votes, the deconstitutionalisation of the pension regime and a seventh withdrawal of private pension funds",
+      "headlineFormat": "CONFLICT_DRIVEN",
+      "deckSummaryEs": "El Pleno aprobó en segunda votación el texto sustitutorio que permite retirar hasta 4 UIT; el MEF estima una salida de S/ 31,250 millones y Credicorp cayó en Nueva York mientras el dólar BCRP tocó su máximo de seis meses y el cobre retrocedió.",
+      "verifiedFactsParagraphsEs": [
+        "El Pleno del Congreso de la República aprobó en segunda votación, con 87 votos a favor, 23 en contra y 5 abstenciones, el texto sustitutorio de los proyectos de ley 8123/2026-CR, 8130/2026-CR y 8144/2026-CR, que habilita un séptimo retiro extraordinario de hasta 4 UIT (S/ 21,400) de las cuentas individuales de capitalización.",
+        "Según el Ministerio de Economía y Finanzas, la medida implicaría una salida de hasta S/ 31,250 millones del Sistema Privado de Pensiones, equivalente al 26.4% de la cartera administrada al cierre de octubre; Credicorp retrocedió 4.87% en la Bolsa de Nueva York.",
+        "La Superintendencia de Banca, Seguros y AFP advirtió que 3.2 millones de afiliados quedarían con saldo cero tras el retiro."
+      ],
+      "verifiedFactsParagraphsEn": [
+        "Peru's Congress approved in a second vote, by 87 to 23 with 5 abstentions, a substitute text that enables a seventh extraordinary withdrawal of up to 4 tax units (PEN 21,400) from individual pension accounts.",
+        "The Economy Ministry estimates an outflow of up to PEN 31.25bn from the private pension system; Credicorp fell 4.87% in New York."
+      ],
+      "inlineTickers": [],
+      "keyFiguresGrid": [
+        {
+          "label": "Salida estimada del Sistema Privado de Pensiones",
+          "value": "S/ 31,250 millones",
+          "deltaOrContext": "26.4% de la cartera administrada a octubre de 2026"
+        },
+        {
+          "label": "Votación en el Pleno",
+          "value": "87 · 23 · 5",
+          "deltaOrContext": "a favor · en contra · abstenciones"
+        },
+        {
+          "label": "Afiliados con saldo cero",
+          "value": "3,200,000",
+          "deltaOrContext": "estimación SBS"
+        }
+      ],
+      "quotes": [
+        {
+          "speakerName": "Aleksandra Wiśniewska-Kowalczyk",
+          "speakerRole": "Directora para América Latina de la Organización para la Cooperación y el Desarrollo Económicos",
+          "sourceOutlet": "The Economist (Americas)",
+          "quoteEs": "Cada retiro adelantado convierte un problema de pensiones futuro en un problema fiscal presente, y el Perú ya lleva seis.",
+          "quoteOriginalEn": "Every early withdrawal turns a future pensions problem into a present fiscal one, and Peru is already on its sixth."
+        },
+        {
+          "speakerName": "Seán O'Brien-Ó Súilleabháin",
+          "speakerRole": "Presidente del Directorio del Banco Central de Reserva del Perú (encargado)",
+          "sourceOutlet": "Gestión",
+          "quoteEs": "No comentamos proyectos en trámite.",
+          "hemerotecaContradiction": {
+            "pastDate": "2026-07-14",
+            "pastQuote": "Un nuevo retiro de fondos presionaría el tipo de cambio y la curva soberana.",
+            "contextNote": "Hace cuatro meses sí comentó un proyecto equivalente.",
+            "sourceUrl": "https://example.org/hemeroteca/2026-07-14"
+          }
+        }
+      ],
+      "sourceMatrix": [
+        {
+          "outletName": "Bloomberg Línea",
+          "logoSlug": "/logos/bloomberg-linea.png",
+          "originalHeadline": "Perú aprueba séptimo retiro de AFP: la salida de fondos podría superar los S/ 31.000 millones",
+          "originalLeadParagraph": "El Congreso peruano aprobó en segunda votación un nuevo retiro de fondos de pensiones.",
+          "url": "https://example.org/bloomberg-linea/afp",
+          "publishedAtLima": "05:58 AM",
+          "angleSummaryEs": "Enfoca el impacto en la curva de bonos soberanos y la liquidez del mercado local.",
+          "emotionalLoadScore": "CLÍNICO_TÉCNICO",
+          "detectedLoadedWords": [],
+          "isPaywall": false,
+          "originalLanguage": "ES"
+        },
+        {
+          "outletName": "Gestión",
+          "logoSlug": "/logos/gestion.png",
+          "originalHeadline": "Séptimo retiro AFP: ¿cuánto podrás retirar y cuándo?",
+          "originalLeadParagraph": "Te explicamos los montos y el cronograma.",
+          "url": "https://example.org/gestion/afp",
+          "publishedAtLima": "06:02 AM",
+          "angleSummaryEs": "Explica montos y cronograma para el afiliado.",
+          "emotionalLoadScore": "MODERADO",
+          "detectedLoadedWords": [],
+          "isPaywall": true,
+          "originalLanguage": "ES"
+        },
+        {
+          "outletName": "La República (Política)",
+          "logoSlug": "/logos/la-republica.png",
+          "originalHeadline": "Golpe histórico al sistema privado: Congreso desmantela las AFP",
+          "originalLeadParagraph": "En una votación polémica, el Congreso dio un golpe devastador al sistema privado de pensiones.",
+          "url": "https://example.org/la-republica/afp",
+          "publishedAtLima": "06:05 AM",
+          "angleSummaryEs": "Enfoca el conflicto entre el Congreso y el sistema privado.",
+          "emotionalLoadScore": "ALTA_CARGA_ADJETIVA",
+          "detectedLoadedWords": [
+            "histórico",
+            "polémica",
+            "devastador"
+          ],
+          "isPaywall": false,
+          "originalLanguage": "ES"
+        },
+        {
+          "outletName": "El Comercio (Política)",
+          "logoSlug": "/logos/el-comercio.png",
+          "originalHeadline": "Pleno aprueba retiro de fondos de AFP en segunda votación",
+          "originalLeadParagraph": "La medida pasa al Ejecutivo para su promulgación u observación.",
+          "url": "https://example.org/el-comercio/afp",
+          "publishedAtLima": "06:09 AM",
+          "angleSummaryEs": "Enfoca el trámite legislativo y la posible observación del Ejecutivo.",
+          "emotionalLoadScore": "CLÍNICO_TÉCNICO",
+          "detectedLoadedWords": [],
+          "isPaywall": true,
+          "originalLanguage": "ES"
+        },
+        {
+          "outletName": "The Economist (Americas)",
+          "logoSlug": "/logos/the-economist.svg",
+          "originalHeadline": "Peru raids its pension pot again",
+          "originalLeadParagraph": "A seventh withdrawal in six years leaves millions with nothing saved.",
+          "url": "https://example.org/economist/peru-pensions",
+          "publishedAtLima": "04:30 AM",
+          "angleSummaryEs": "Enfoca la sostenibilidad de largo plazo del ahorro previsional.",
+          "emotionalLoadScore": "MODERADO",
+          "detectedLoadedWords": [
+            "raids"
+          ],
+          "isPaywall": true,
+          "originalLanguage": "EN"
+        },
+        {
+          "outletName": "Diario Financiero (Chile)",
+          "logoSlug": "/logos/df-chile.png",
+          "originalHeadline": "Perú vuelve a liberar fondos de pensiones y presiona a las AFP chilenas con filiales allí",
+          "originalLeadParagraph": "Las administradoras con presencia en Perú enfrentan una nueva salida de activos.",
+          "url": "https://example.org/df/peru-afp",
+          "publishedAtLima": "06:20 AM",
+          "angleSummaryEs": "Enfoca el efecto en las administradoras chilenas con filiales peruanas.",
+          "emotionalLoadScore": "CLÍNICO_TÉCNICO",
+          "detectedLoadedWords": [],
+          "isPaywall": true,
+          "originalLanguage": "ES"
+        },
+        {
+          "outletName": "El País (Internacional)",
+          "logoSlug": "/logos/el-pais.svg",
+          "originalHeadline": "El Congreso de Perú aprueba un séptimo retiro de los fondos de pensiones",
+          "originalLeadParagraph": "La medida, impulsada en año preelectoral, divide al Ejecutivo.",
+          "url": "https://example.org/el-pais/peru-afp",
+          "publishedAtLima": "06:31 AM",
+          "angleSummaryEs": "Enfoca el contexto político preelectoral.",
+          "emotionalLoadScore": "CLÍNICO_TÉCNICO",
+          "detectedLoadedWords": [],
+          "isPaywall": true,
+          "originalLanguage": "ES"
+        }
+      ],
+      "counterweightType": "STEELMAN_DEBATE",
+      "steelmanDebate": {
+        "ideologicalAxisTag": "MARKET_VS_STATE",
+        "thesisA": {
+          "thesisTitle": "Liquidez inmediata para hogares con ingresos golpeados por la informalidad y la inflación de alimentos",
+          "coreArgumentEs": "Para el 70% de trabajadores informales el ahorro previsional es inaccesible cuando más lo necesitan; liberar fondos sostiene el consumo y reduce el endeudamiento caro.",
+          "empiricalBackingData": "Encuesta ENAHO 2025: 72.4% de informalidad laboral",
+          "referenceSchoolOrSource": "Economía del bienestar / INEI",
+          "axisPole": -1
+        },
+        "thesisB": {
+          "thesisTitle": "Sostenibilidad del sistema previsional y profundidad del mercado de capitales",
+          "coreArgumentEs": "Cada retiro reduce la pensión futura y la demanda local de bonos soberanos, lo que encarece el financiamiento del Estado.",
+          "empiricalBackingData": "Fondos AFP pasaron de 22% a 11% del PBI entre 2019 y 2026",
+          "referenceSchoolOrSource": "SBS / Consejo Fiscal",
+          "axisPole": 1
+        }
+      },
+      "historicalPrecedent": {
+        "eventTriggerName": "Retiros extraordinarios de fondos AFP aprobados por el Congreso",
+        "pastOccurrencesCount": 6,
+        "pastDates": [
+          "2020-04-30",
+          "2020-11-13",
+          "2021-05-20",
+          "2022-04-19",
+          "2024-03-28",
+          "2025-09-09"
+        ],
+        "observedOutcomeSummary": "En los seis retiros previos, el USD/PEN subió en promedio 0.9% en la semana siguiente y la curva soberana a 10 años se empinó 35 pbs."
+      },
+      "congressionalVote": {
+        "billNumber": "PL 8123/2026-CR (acumulados 8130 y 8144)",
+        "legalStage": 3,
+        "legalStageLabel": "Aprobado en el Pleno (segunda votación)",
+        "totalYes": 87,
+        "totalNo": 23,
+        "totalAbstain": 5,
+        "partyBreakdown": []
+      },
+      "mediaAsset": {
+        "assetType": "REAL_PRESS_PHOTO",
+        "imageUrl": "https://example.com/foto-que-ya-no-existe-404.jpg",
+        "captionEs": "Hemiciclo del Congreso durante la votación",
+        "photoCreditAgency": "Foto: Andina / Congreso de la República del Perú (Oficina de Comunicaciones e Imagen Institucional)",
+        "fallbackHighlightMetric": {
+          "bigNumberOrQuote": "S/ 31,250 millones",
+          "subLabel": "Salida estimada del Sistema Privado de Pensiones"
+        }
+      },
+      "tags": [
+        "AFP",
+        "Congreso",
+        "MEF",
+        "SBS",
+        "BCRP",
+        "Pensiones",
+        "Credicorp",
+        "Dólar",
+        "Bonos soberanos",
+        "Retiro de fondos",
+        "Elecciones 2026",
+        "Mercado de capitales"
+      ],
+      "temporalHorizon": 0.4
+    },
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000002",
+      "editionDate": "2026-11-15",
+      "pulseHour": "06:45",
+      "semanticHash": "worst0000000002",
+      "isIntradayUpdate": false,
+      "informationDensityScore": 6,
+      "category": "ECONOMIA",
+      "geography": "PERU",
+      "objectiveMagnitudeScore": 61,
+      "isLeadStory": false,
+      "macroThreadSlug": null,
+      "headlineEs": "BCRP mantiene tasa",
+      "headlineFormat": "DATA_DRIVEN",
+      "deckSummaryEs": "Sin cambios.",
+      "verifiedFactsParagraphsEs": [
+        "La tasa de referencia se mantuvo en 4.25%."
+      ],
+      "inlineTickers": [],
+      "keyFiguresGrid": [],
+      "quotes": [
+        {
+          "speakerName": "Jo",
+          "speakerRole": "Vocera",
+          "sourceOutlet": "RPP Noticias",
+          "quoteEs": "La inflación subyacente se mantiene dentro del rango meta y las expectativas de inflación a doce meses siguen ancladas, por lo que el Directorio considera prudente mantener la postura monetaria."
+        }
+      ],
+      "sourceMatrix": [
+        {
+          "outletName": "RPP Noticias",
+          "logoSlug": "/logos/rpp.png",
+          "originalHeadline": "BCRP mantiene su tasa de referencia",
+          "originalLeadParagraph": "",
+          "url": "https://example.org/rpp/bcrp",
+          "publishedAtLima": "06:40 AM",
+          "angleSummaryEs": "Nota breve.",
+          "emotionalLoadScore": "CLÍNICO_TÉCNICO",
+          "detectedLoadedWords": [],
+          "isPaywall": false,
+          "originalLanguage": "ES"
+        }
+      ],
+      "counterweightType": "OFFICIAL_FACT_CHECK_ONLY",
+      "mediaAsset": {
+        "assetType": "PURE_TYPOGRAPHIC_FALLBACK",
+        "captionEs": "",
+        "photoCreditAgency": ""
+      },
+      "tags": [],
+      "temporalHorizon": -0.6
+    },
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000003",
+      "editionDate": "2026-11-15",
+      "pulseHour": "06:45",
+      "semanticHash": "worst0000000003",
+      "isIntradayUpdate": false,
+      "informationDensityScore": 8,
+      "category": "DEPORTES",
+      "geography": "PERU",
+      "objectiveMagnitudeScore": 82,
+      "isLeadStory": false,
+      "macroThreadSlug": "alianza-deportes-elite",
+      "headlineEs": "Alianza Lima, Universitario, Sporting Cristal y Club Deportivo Universidad César Vallejo definen el título del Clausura en una última fecha con cuatro partidos simultáneos y tres escenarios de desempate",
+      "headlineFormat": "STRATEGIC_ACTOR",
+      "deckSummaryEs": "La Federación Peruana de Fútbol confirmó horarios unificados a las 15:30 y el uso del reglamento de desempate por diferencia de gol, goles a favor y resultado entre sí.",
+      "verifiedFactsParagraphsEs": [
+        "Cuatro clubes llegan con opciones matemáticas al título del Clausura 2026."
+      ],
+      "inlineTickers": [],
+      "keyFiguresGrid": [
+        {
+          "label": "Clubes con opción",
+          "value": "4",
+          "deltaOrContext": "a una fecha del final"
+        },
+        {
+          "label": "Diferencia entre el 1.º y el 4.º",
+          "value": "1 pt",
+          "deltaOrContext": "Sport Huancayo 34 · Melgar 33"
+        },
+        {
+          "label": "Hora unificada",
+          "value": "15:30",
+          "deltaOrContext": "hora de Lima"
+        }
+      ],
+      "quotes": [],
+      "sourceMatrix": [
+        {
+          "outletName": "Líbero",
+          "logoSlug": "/logos/libero.png",
+          "originalHeadline": "¡INFARTANTE! Cuatro equipos se juegan la vida en la última fecha",
+          "originalLeadParagraph": "Una definición de película.",
+          "url": "https://example.org/libero/clausura",
+          "publishedAtLima": "06:00 AM",
+          "angleSummaryEs": "Enfoca la emoción de la definición.",
+          "emotionalLoadScore": "ALTA_CARGA_ADJETIVA",
+          "detectedLoadedWords": [
+            "INFARTANTE",
+            "película"
+          ],
+          "isPaywall": false,
+          "originalLanguage": "ES"
+        },
+        {
+          "outletName": "Depor",
+          "logoSlug": "/logos/depor.png",
+          "originalHeadline": "Clausura 2026: los escenarios de desempate",
+          "originalLeadParagraph": "Así se define el título.",
+          "url": "https://example.org/depor/clausura",
+          "publishedAtLima": "06:10 AM",
+          "angleSummaryEs": "Explica el reglamento de desempate.",
+          "emotionalLoadScore": "CLÍNICO_TÉCNICO",
+          "detectedLoadedWords": [],
+          "isPaywall": false,
+          "originalLanguage": "ES"
+        }
+      ],
+      "counterweightType": "OFFICIAL_FACT_CHECK_ONLY",
+      "mediaAsset": {
+        "assetType": "PURE_TYPOGRAPHIC_FALLBACK",
+        "captionEs": "",
+        "photoCreditAgency": "",
+        "fallbackHighlightMetric": {
+          "bigNumberOrQuote": "4 clubes · 1 punto",
+          "subLabel": "Separación entre el primero y el cuarto a una fecha del final del Clausura"
+        }
+      },
+      "tags": [
+        "Alianza Lima",
+        "Liga 1",
+        "Universitario",
+        "Sporting Cristal"
+      ],
+      "temporalHorizon": -0.8
+    },
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000004",
+      "editionDate": "2026-11-15",
+      "pulseHour": "13:00",
+      "semanticHash": "worst0000000004",
+      "isIntradayUpdate": true,
+      "whatChangedTodayBanner": "ACTUALIZACIÓN 13:00 PM: El Ministerio de Economía y Finanzas confirmó que observará la autógrafa dentro del plazo de quince días útiles y el dólar BCRP cerró en S/ 3.4562",
+      "informationDensityScore": 7,
+      "category": "ECONOMIA",
+      "geography": "MUNDO",
+      "objectiveMagnitudeScore": 74,
+      "isLeadStory": false,
+      "macroThreadSlug": "geopolitica-ia-mercados",
+      "headlineEs": "Benachrichtigungseinstellungen: Bundesfinanzministerium y Ministério da Fazenda coordinan respuesta a aranceles",
+      "headlineFormat": "STRATEGIC_ACTOR",
+      "deckSummaryEs": "Alemania y Brasil anunciaron una respuesta conjunta; el cobre y el Bitcoin cayeron.",
+      "verifiedFactsParagraphsEs": [
+        "Los ministerios de Finanzas de Alemania y Brasil anunciaron una mesa técnica conjunta."
+      ],
+      "inlineTickers": [],
+      "keyFiguresGrid": [
+        {
+          "label": "Variación del cobre",
+          "value": "−3.42%",
+          "deltaOrContext": "Comex, cierre"
+        }
+      ],
+      "quotes": [],
+      "sourceMatrix": [
+        {
+          "outletName": "Valor Econômico",
+          "logoSlug": "/logos/valor-economico.png",
+          "originalHeadline": "Fazenda e Ministério das Finanças alemão coordenam resposta às tarifas",
+          "originalLeadParagraph": "Os dois países anunciaram uma mesa técnica conjunta.",
+          "url": "https://example.org/valor/tarifas",
+          "publishedAtLima": "12:41 PM",
+          "angleSummaryEs": "Enfoca la coordinación técnica bilateral.",
+          "emotionalLoadScore": "CLÍNICO_TÉCNICO",
+          "detectedLoadedWords": [],
+          "isPaywall": true,
+          "originalLanguage": "ES"
+        }
+      ],
+      "counterweightType": "OFFICIAL_FACT_CHECK_ONLY",
+      "mediaAsset": {
+        "assetType": "PURE_TYPOGRAPHIC_FALLBACK",
+        "captionEs": "",
+        "photoCreditAgency": "",
+        "fallbackHighlightMetric": {
+          "bigNumberOrQuote": "−3.42%",
+          "subLabel": "Cobre en Comex"
+        }
+      },
+      "tags": [
+        "Aranceles",
+        "Alemania",
+        "Brasil",
+        "Cobre"
+      ],
+      "temporalHorizon": -0.2
+    }
+  ],
+  "bankPatches": {
+    "BBVA": {
+      "bvlChangePercent": -12.35,
+      "isStaleFallback": false
+    },
+    "BCP": {
+      "bvlChangePercent": 10.42,
+      "peRatio": 25.3,
+      "dividendYieldPercent": 12.4
+    },
+    "SCOTIABANK": {
+      "bvlPricePen": 1234.56
+    }
+  },
+  "assetPatches": {
+    "BTC-USD": {
+      "price": 123456.78,
+      "changePercent": -15.27
+    },
+    "^GSPC": {
+      "changePercent": -6.12
+    }
+  },
+  "liga1Patch": {
+    "pos": 4,
+    "team": "Club Deportivo Universidad César Vallejo",
+    "pts": 33,
+    "gd": "-12"
+  },
+  "kioskLimit": 1,
+  "cultureTitle": "SERVANDO Y FLORENTINO SE BUSCAN VIVO O INMORTALES WORLD TOUR 2027 — FECHA ADICIONAL POR ALTA DEMANDA EN EL ESTADIO NACIONAL"
+}

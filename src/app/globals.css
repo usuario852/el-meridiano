@@ -383,3 +383,10 @@ html [data-vaul-overlay] {
   transition-duration: 380ms;
   animation-duration: 380ms;
 }
+
+/* Acciones de teclado (Enter / Esc): el Drawer abre y cierra en 0 ms (MD #2 §6.1). */
+html[data-instant-motion] [data-vaul-drawer],
+html[data-instant-motion] [data-vaul-overlay] {
+  animation-duration: 0ms !important;
+  transition-duration: 0ms !important;
+}

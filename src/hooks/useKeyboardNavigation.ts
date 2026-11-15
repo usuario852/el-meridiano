@@ -2,6 +2,15 @@
 import { useEffect, useRef } from 'react';
 
 /**
+ * Acciones iniciadas por teclado: sin animación (MD #2 §6.1 y review-animations). Activa durante
+ * 500 ms un modo que deja en 0 ms las animaciones del Drawer (ver globals.css).
+ */
+export function suppressMotionBriefly(): void {
+  document.documentElement.dataset.instantMotion = '';
+  window.setTimeout(() => delete document.documentElement.dataset.instantMotion, 500);
+}
+
+/**
  * Navegación estilo terminal Bloomberg (MD #3 §6), todo en 0 ms:
  *  J / K → siguiente / anterior dossier · Enter → abre el Drawer del enfocado
  *  L → (Drawer abierto) alterna ES ⇄ EN · Esc → cierra Drawer, quiosco o consola IA
@@ -37,6 +46,7 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
         return;
       }
       if (e.key === 'Escape') {
+        suppressMotionBriefly();
         o.onEscape();
         return;
       }
@@ -59,12 +69,22 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
         o.setFocusedId(id);
         document.querySelector(`[data-dossier-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
         e.preventDefault();
-      } else if (e.key === 'Enter' && o.focusedId) {
-        o.onOpen(o.focusedId);
+      } else if (e.key === 'Enter') {
+        // Solo desde el cuerpo de la página o desde una tarjeta: Enter en un botón o enlace conserva su acción.
+        const target = e.target as HTMLElement | null;
+        const cardId = target?.dataset.dossierId;
+        if (target !== document.body && !cardId) return;
+        const id = cardId ?? o.focusedId;
+        if (!id) return;
+        suppressMotionBriefly();
+        o.onOpen(id);
         e.preventDefault();
+        e.stopPropagation(); // evita que el onKeyDown de la tarjeta abra el Drawer por segunda vez
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Fase de captura en window: corre antes que el manejador de Esc de vaul/Radix (document), así el
+    // modo instantáneo ya está activo cuando el Drawer empieza a cerrarse.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 }

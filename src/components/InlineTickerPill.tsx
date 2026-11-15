@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { InlineTickerPill as InlineTickerPillData } from '@/types/meridiano';
 import { changeArrow, changeTone, fmtSignedPercent } from '@/lib/format';
 import { selectionForTicker, useTerminal } from '@/components/TerminalContext';
+import { isPeekWarm, notePeekClosed } from '@/lib/peek-warmup';
 
 /** Minigráfica SVG de 30 días: polilínea de 1.5px con área sombreada (MD #3 §2.1). */
 function Sparkline({ values, up }: { values: number[]; up: boolean }) {
@@ -40,12 +41,20 @@ export function InlineTickerPill({ pill }: { pill: InlineTickerPillData }) {
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
+  const [instant, setInstant] = useState(false);
   const openNow = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+    // De una píldora a la vecina: abre en 0 ms (MD #2 §6.3).
+    if (!open) setInstant(isPeekWarm());
     setOpen(true);
   };
   const closeSoon = () => {
-    closeTimer.current = setTimeout(() => setOpen(false), 120);
+    closeTimer.current = setTimeout(() => {
+      setOpen((wasOpen) => {
+        if (wasOpen) notePeekClosed();
+        return false;
+      });
+    }, 120);
   };
 
   return (
@@ -75,7 +84,8 @@ export function InlineTickerPill({ pill }: { pill: InlineTickerPillData }) {
           aria-label={`${pill.tickerSymbol}: últimos 30 días`}
           className="editorial-popover overlay-surface absolute bottom-full left-0 z-40 mb-2 block w-[220px] border border-ink p-2.5"
           style={{ ['--transform-origin' as string]: 'bottom left' }}
-          data-starting-style={shown ? undefined : ''}
+          data-starting-style={shown || instant ? undefined : ''}
+          data-instant={instant ? '' : undefined}
           onClick={(e) => e.stopPropagation()}
         >
           <span className="flex items-baseline justify-between gap-2">

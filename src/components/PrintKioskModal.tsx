@@ -59,7 +59,7 @@ function KioskViewer({ covers, index, onIndex, onClose }: { covers: Cover[]; ind
             const rect = e.currentTarget.getBoundingClientRect();
             setZoom((z) => (z ? null : { x: ((e.clientX - rect.left) / rect.width) * 100, y: ((e.clientY - rect.top) / rect.height) * 100 }));
           }}
-          className={`max-h-full max-w-full border border-[#45423B] object-contain transition-transform duration-200 ${zoom ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
+          className={`max-h-full max-w-full border border-[#45423B] object-contain transition-transform duration-200 motion-reduce:transition-none ${zoom ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
           style={{ transform: zoom ? 'scale(2)' : 'none', transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : 'center', transitionTimingFunction: 'var(--ease-out)' }}
         />
       </div>
