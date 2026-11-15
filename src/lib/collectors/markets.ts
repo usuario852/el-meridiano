@@ -407,6 +407,7 @@ async function buildBankCard(
   sbs: SbsRates['byBank'][string],
   usdPenSell: number,
   previous: PeruvianBankCard | undefined,
+  markers: PriceCauseEventMarker[],
   log: RunLog,
 ): Promise<PeruvianBankCard> {
   const [historyResult, nyseResult, roeResult] = await Promise.allSettled([
@@ -475,6 +476,8 @@ async function buildBankCard(
     nyseIsParentCompany: spec.nyseIsParentCompany,
     bvlTicker: `${spec.bvlNemonico}.LM`,
     bvlPricePen: round(bvlPricePen, 3),
+    // ERRATA v1.2 (pendiente #3): moneda original de la cotización BVL. IFS se negocia en US$.
+    bvlCurrency: spec.bvlNemonico === 'IFS' ? 'USD' : 'PEN',
     bvlChangePercent: round(bvlChangePercent, 2),
     // Múltiplos de la matriz extranjera NO se muestran para BBVA/Scotiabank (ERRATA v1.1).
     peRatio: !spec.nyseIsParentCompany && nyse?.trailingPE != null ? round(nyse.trailingPE, 1) : null,
@@ -488,6 +491,8 @@ async function buildBankCard(
       '1M': daily.slice(-22),
       '1Y': daily,
     },
+    // ERRATA v1.2 (pendiente #4): marcadores Causa-Efecto también para los 4 bancos.
+    eventMarkers: markers.filter((m) => m.ticker === spec.nyseTicker || m.ticker === spec.bvlNemonico || m.ticker === `${spec.bvlNemonico}.LM`),
     isStaleFallback,
   };
 }
@@ -557,7 +562,7 @@ export async function collectMarkets({ previous, eventMarkers = [], log, refresh
       const prevCard = previous?.peruvianBigFourBanks.find((b) => b.bankCode === spec.bankCode);
       const sbs = sbsByBank[spec.bankCode] ?? prevCard?.sbsRates;
       if (!sbs) throw new Error(`SBS sin tasas para ${spec.bankCode} ni edición previa`);
-      return buildBankCard(spec, bvlMarket, sbs, bcrpOfficialFx.sellPen, prevCard, log);
+      return buildBankCard(spec, bvlMarket, sbs, bcrpOfficialFx.sellPen, prevCard, eventMarkers, log);
     }),
   );
 

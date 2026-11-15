@@ -55,7 +55,8 @@ export interface PeruvianBankCard {
   nyseChangePercent: number | null;
   nyseIsParentCompany: boolean; // true para BBVA y SCOTIABANK
   bvlTicker: string;           // Símbolo Yahoo Finance: 'CREDITC1.LM' | 'BBVAC1.LM' | 'IFS.LM' | 'SCOTIAC1.LM' (en UI se muestra sin '.LM')
-  bvlPricePen: number;
+  bvlPricePen: number;         // Siempre en soles. IFS cotiza en la BVL en US$: se convierte con el TC venta BCRP.
+  bvlCurrency: 'PEN' | 'USD';  // [ERRATA v1.2 · pendiente #3] Moneda original de la cotización BVL (IFS = 'USD').
   bvlChangePercent: number;
   peRatio: number | null;
   dividendYieldPercent: number | null;
@@ -76,6 +77,7 @@ export interface PeruvianBankCard {
     '1M': HistoricalDataPoint[];
     '1Y': HistoricalDataPoint[];
   };
+  eventMarkers: PriceCauseEventMarker[]; // [ERRATA v1.2 · pendiente #4] Marcadores Causa-Efecto también para los 4 bancos.
   isStaleFallback?: boolean;
 }
 
@@ -211,7 +213,7 @@ export interface DossierSemaform {
   inlineTickers: InlineTickerPill[];
   keyFiguresGrid: Array<{
     label: string;
-    value: string;                 // Renderizado en Geist Mono tabular-nums
+    value: string;                 // Renderizado en Libre Franklin 800 con tabular-nums (doc 02 v1.2)
     deltaOrContext: string;
   }>;
 

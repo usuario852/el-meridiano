@@ -71,8 +71,31 @@ export interface PriceEventDraft {
  * Un marcador se crea solo si (1) el activo superó su umbral de variación diaria y (2) un dossier de la
  * edición lo menciona (Píldora Viva). Se atribuye al dossier de mayor magnitud que lo menciona.
  */
+/** Umbral diario para las acciones de los 4 bancos (no figura en la spec por clase; se usa el de energía). */
+export const BANK_PEAK_MOVE_THRESHOLD = 2;
+
 export function buildPriceEventDrafts(markets: MarketsSnapshot, dossiers: DossierSemaform[]): PriceEventDraft[] {
   const drafts: PriceEventDraft[] = [];
+  const causeFor = (tickers: string[]) =>
+    dossiers
+      .filter((d) => d.inlineTickers.some((t) => tickers.includes(t.tickerSymbol)))
+      .sort((a, b) => b.objectiveMagnitudeScore - a.objectiveMagnitudeScore)[0];
+  // ERRATA v1.2: vale también para los 4 bancos (sobre la serie BVL que grafica la terminal).
+  for (const bank of markets.peruvianBigFourBanks) {
+    if (Math.abs(bank.bvlChangePercent) < BANK_PEAK_MOVE_THRESHOLD) continue;
+    const last = bank.history['1Y'].at(-1);
+    const nemonico = bank.bvlTicker.replace(/.LM$/, '');
+    const cause = causeFor([nemonico, ...(bank.nyseTicker && !bank.nyseIsParentCompany ? [bank.nyseTicker] : [])]);
+    if (!last || !cause) continue;
+    drafts.push({
+      ticker: nemonico,
+      eventDate: last.time,
+      price: last.value,
+      changePercent: bank.bvlChangePercent,
+      dossierId: cause.id,
+      headlineShort: cause.headlineEs.length > 90 ? `${cause.headlineEs.slice(0, 87)}…` : cause.headlineEs,
+    });
+  }
   for (const asset of markets.assets) {
     if (Math.abs(asset.changePercent) < PEAK_MOVE_THRESHOLD[asset.category]) continue;
     const last = asset.history['1Y'].at(-1);
