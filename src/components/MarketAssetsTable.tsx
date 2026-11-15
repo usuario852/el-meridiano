@@ -17,14 +17,19 @@ export function MarketAssetsTable({ assets }: { assets: MarketAssetQuote[] }) {
   return (
     <section aria-label="Commodities, bolsas y cripto" className="border border-rule bg-surface">
       <h2 className="type-kicker border-b-2 border-rule-heavy px-3 py-2 text-ink">Mercados · Commodities · Cripto</h2>
-      <table className="type-data w-full border-collapse">
+      <table className="type-data w-full table-fixed border-collapse text-[11px] min-[360px]:text-[12.5px]">
+        <colgroup>
+          <col className="w-[42%]" />
+          <col className="w-[31%]" />
+          <col className="w-[27%]" />
+        </colgroup>
         {GROUPS.map((group) => {
           const rows = assets.filter((a) => group.categories.includes(a.category));
           if (!rows.length) return null;
           return (
             <tbody key={group.label}>
               <tr className="h-7 border-b border-rule-medium">
-                <th colSpan={3} className="type-kicker px-3 text-left text-[10px] text-ink-muted">
+                <th colSpan={3} className="type-kicker px-2 text-left text-[10px] text-ink-muted">
                   {group.label}
                 </th>
               </tr>
@@ -37,11 +42,11 @@ export function MarketAssetsTable({ assets }: { assets: MarketAssetQuote[] }) {
                     aria-selected={selected}
                     className={`h-9 cursor-pointer border-b border-rule ${selected ? 'bg-surface-hover' : 'hover:bg-surface-hover'}`}
                   >
-                    <td className="max-w-[120px] truncate px-3 font-[family-name:var(--font-ui)] text-[12px] font-semibold text-ink" title={a.name}>
+                    <td className="truncate pl-2 font-[family-name:var(--font-ui)] text-[11.5px] font-semibold text-ink" title={a.name}>
                       {a.name.replace(/\s*\(.*\)$/, '')}
                     </td>
-                    <td className="px-1.5 text-right whitespace-nowrap">{fmtPrice(a.price, a.unit)}</td>
-                    <td className={`px-3 pl-1.5 text-right whitespace-nowrap ${changeTone(a.changePercent)}`}>
+                    <td className="px-[3px] text-right whitespace-nowrap">{fmtPrice(a.price, a.unit)}</td>
+                    <td className={`pr-2 pl-[3px] text-right whitespace-nowrap ${changeTone(a.changePercent)}`}>
                       {changeArrow(a.changePercent)} {fmtSignedPercent(a.changePercent)}
                     </td>
                   </tr>

@@ -61,8 +61,8 @@ el-meridiano/
 │   │   ├── CognitiveMirrorPanel.tsx               # Radar de 4 coordenadas + Auditoría Dominical
 │   │   └── DayOneCalibrationModal.tsx             # Calibración inicial de 60 segundos
 │   └── app/
-│       ├── layout.tsx                             # Carga de Fraunces, Newsreader, Plus Jakarta, Geist Mono
-│       ├── globals.css                            # Tokens cromáticos papel #F6F3EC y curvas Emil Kowalski
+│       ├── layout.tsx                             # Carga de Libre Franklin + Source Sans 3 (next/font), sin serif
+│       ├── globals.css                            # Tokens papel #F4F0E7, color por sección y curvas Emil Kowalski
 │       ├── page.tsx                               # Gran Portada + Grilla Suiza de 12 Columnas
 │       └── api/
 │           ├── ask-ai/route.ts                    # Analista IA con Tavily + Supabase + PIN (MD #6)
@@ -201,18 +201,28 @@ Claude Code debe ejecutar este test después de cada Sprint para verificar que n
 import { test, expect } from '@playwright/test';
 
 test.describe('Auditoría E2E de Producción — El Meridiano (6:45 AM)', () => {
-  test('1. Cumplimiento de Estética Impresa: Papel #F6F3EC, border-radius 0px y tabular-nums', async ({ page }) => {
+  test('1. Cumplimiento de Estética Impresa v1.2: papel #F4F0E7, cero serif y radio 0 editorial', async ({ page }) => {
     await page.goto('http://localhost:3000');
 
-    // Verifica fondo papel prensa cálido
+    // Fondo papel de diario (doc 02 §2)
     const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(246, 243, 236)'); // #F6F3EC
+    expect(bodyBg).toBe('rgb(244, 240, 231)'); // #F4F0E7
 
-    // Verifica ley estricta de 0px border-radius en el Dossier de Gran Portada y la Tabla de Bancos
+    // Radio 0 en lo editorial: el dossier de Gran Portada (doc 02 §1.2)
     const leadCard = page.locator('[data-testid="lead-hero-dossier"]');
     await expect(leadCard).toBeVisible();
     const radius = await leadCard.evaluate(el => getComputedStyle(el).borderRadius);
     expect(radius).toBe('0px');
+
+    // Cero serif y cero mono: toda familia computada debe ser Libre Franklin o Source Sans 3 (doc 02 §1.1)
+    const families = await page.evaluate(() => {
+      const set = new Set<string>();
+      document.querySelectorAll('body *').forEach(el => set.add(getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim()));
+      return [...set];
+    });
+    for (const f of families) {
+      expect(f, `Familia no permitida: ${f}`).toMatch(/Libre Franklin|Source Sans 3|__Libre_Franklin|__Source_Sans_3/);
+    }
   });
 
   test('2. Integridad de los 4 Grandes Bancos Peruanos (BCP, BBVA, Interbank, Scotiabank)', async ({ page }) => {
@@ -270,10 +280,10 @@ test.describe('Auditoría E2E de Producción — El Meridiano (6:45 AM)', () => 
 1. Entra a `claude.ai`, crea un **Project** y sube a *Project Knowledge* los archivos: **`01`**, **`02`**, **`03`** y **`04`**.
 2. Pégale exactamente este prompt:
    > *"Actúa como Director de Arte Editorial e Ingeniero UI Senior. Lee íntegramente los documentos `01`, `02`, `03` y `04` del proyecto. Construye un Artifact interactivo completo en React de 'El Meridiano (Edición 6:45 AM)' que implemente al milímetro:*
-   > *1) La paleta papel `#F6F3EC`, filetes suizos de `1px solid #D4CFC3`, `border-radius: 0px` estricto y las fuentes reales `Fraunces`, `Newsreader`, `Plus Jakarta Sans` y `Geist Mono` (`tabular-nums`).*
+   > *1) La dirección v1.2 del doc `02`: papel `#F4F0E7` con grano, filetes de `1px solid #D6CEBE`, color por sección, radio 0 en lo editorial y cápsulas solo en controles, y únicamente `Libre Franklin` + `Source Sans 3` (cero serif, cero mono, `tabular-nums` en cifras). Referencia visual: `design/prototipo-v2.html`.*
    > *2) El Masthead con el conmutador `[Edición 06:45 AM ⇄ Pulso En Vivo c/2h]`, los 4 Macro-Hilos Vivos y la Gran Portada Above-the-Fold.*
    > *3) Las 3 columnas completas: Quiosco Visual con visor modal de portadas impresas + Agenda Lima + Deportes (Alianza Lima, Liga 1, Champions, F1, UFC, LoL) y Cultura a la izquierda; flujo de Dossiers con Píldoras Financieras Vivas (popover de minigráfica al pasar el mouse) y Fallback Tipográfico Puro al centro; y Terminal Gráfica con marcadores Causa-Efecto (`●`), Tabla de `36px/fila` de los 4 Grandes Bancos Peruanos (BCP, BBVA, Interbank, Scotiabank con pestaña de Tasas SBS y Hechos SMV), Calculadora Multi-Divisa y Radar de 'Mi Psicología y Sesgo' a la derecha.*
-   > *4) Al hacer clic en cualquier noticia, abre el Drawer lateral derecho de 7 Cámaras ('Semaform') con el conmutador bilingüe instantáneo `[ES ⇄ EN Original]` en 0ms, retratos con el filtro SVG `#wsj-hedcut-ink`, Matriz de Divergencia (con modo Lectura a Ciegas), bloque Steelman simétrico (Tesis A vs. Tesis B) y el Analista IA contextual."*
+   > *4) Al hacer clic en cualquier noticia, abre el Drawer lateral derecho de 7 Cámaras ('Semaform') con el conmutador bilingüe instantáneo `[ES ⇄ EN Original]` en 0ms, retratos circulares con el filtro SVG `#wsj-hedcut-ink`, Matriz de Divergencia (con modo Lectura a Ciegas), bloque Steelman simétrico (Tesis A vs. Tesis B) y el Analista IA contextual."*
 
 ---
 

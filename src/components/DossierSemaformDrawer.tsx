@@ -8,6 +8,7 @@ import { HighlightLoadedWords, SourceHoverPeek } from '@/components/SourceHoverP
 import { MarkdownAnswer } from '@/components/MarkdownAnswer';
 import { useReaderSession } from '@/components/ReaderSession';
 import { kicker, MACRO_THREAD_LABEL } from '@/lib/labels';
+import { keepFigureTogether } from '@/lib/format';
 
 export type LangMode = 'ES' | 'EN';
 
@@ -86,13 +87,18 @@ function DivergenceMatrix({ sources, telemetry }: { sources: SourceDivergenceIte
         </button>
       </div>
       {view === 'TABLA' ? (
-        <table className="mt-3 w-full border-collapse">
+        <table className="mt-3 w-full table-fixed border-collapse">
+          <colgroup>
+            <col className="w-[30%]" />
+            <col />
+            <col className="w-[24%]" />
+          </colgroup>
           <tbody>
             {sources.map((s, i) => (
               <tr key={s.url} className="border-b border-rule align-top">
                 <td className="w-[30%] py-2 pr-2">
                   {!blind && s.logoSlug.startsWith('/logos/') ? <img src={s.logoSlug} alt="" className="mb-1 h-4 w-auto max-w-[80px] object-contain" /> : null}
-                  <span className="type-kicker text-ink">{label(i, s)}</span>
+                  <span className="type-kicker [overflow-wrap:anywhere] text-ink">{label(i, s)}</span>
                   {!blind ? <time className="type-meta block">{s.publishedAtLima}</time> : null}
                 </td>
                 <td className="type-deck py-2 pr-2 text-[14px]">{s.angleSummaryEs}</td>
@@ -312,7 +318,7 @@ export function DossierSemaformDrawer({
                 ) : null}
 
                 <div className="px-5 py-5">
-                  <Drawer.Title className="font-[family-name:var(--font-display)] text-[clamp(1.6rem,2.4vw,2rem)] leading-[1.1] font-bold tracking-[-0.02em] text-ink [text-wrap:balance]">
+                  <Drawer.Title className="font-[family-name:var(--font-display)] text-[clamp(1.6rem,2.4vw,2rem)] leading-[1.1] font-bold tracking-[-0.02em] [overflow-wrap:anywhere] [hyphens:auto] text-ink [text-wrap:balance]">
                     {english && dossier.headlineOriginalEn ? dossier.headlineOriginalEn : dossier.headlineEs}
                   </Drawer.Title>
                   <p className="type-deck mt-3">
@@ -339,11 +345,11 @@ export function DossierSemaformDrawer({
 
                 <Chamber index={1} title="LOS HECHOS DUROS VERIFICADOS (CONSENSO MULTI-FUENTE)">
                   {dossier.keyFiguresGrid.length ? (
-                    <dl className="grid grid-cols-3 divide-x divide-rule border-y border-rule">
+                    <dl className="grid grid-cols-1 divide-y divide-rule border-y border-rule sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                       {dossier.keyFiguresGrid.slice(0, 3).map((k) => (
-                        <div key={k.label} className="px-2.5 py-2 first:pl-0">
+                        <div key={k.label} className="py-2 sm:px-2.5 sm:first:pl-0">
                           <dt className="type-kicker text-[10px] text-ink-muted">{k.label}</dt>
-                          <dd className="tabular mt-1 text-[20px] font-bold text-ink">{k.value}</dd>
+                          <dd className="tabular mt-1 text-[20px] font-bold text-ink">{keepFigureTogether(k.value)}</dd>
                           <dd className="type-meta">{k.deltaOrContext}</dd>
                         </div>
                       ))}
@@ -419,7 +425,7 @@ export function DossierSemaformDrawer({
                   {dossier.congressionalVote ? (
                     <div className="mt-4">
                       <p className="type-kicker text-ink">🏛 Semáforo legal Congreso · {dossier.congressionalVote.billNumber}</p>
-                      <ol className="mt-2 flex items-center">
+                      <ol className="mt-2 flex flex-wrap items-center gap-y-1.5">
                         {STAGES.map((stage, i) => {
                           const n = i + 1;
                           const reached = n <= dossier.congressionalVote!.legalStage;

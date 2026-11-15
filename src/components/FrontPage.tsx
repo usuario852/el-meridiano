@@ -141,7 +141,7 @@ function FrontPageInner({ edition, dossiers, notice }: { edition: EditionRow; do
       />
 
       <main className="meridiano-shell">
-        {notice ? <p className="type-kicker border-b border-rule bg-amber px-3 py-1.5 text-paper">{notice}</p> : null}
+        {notice ? <p className="type-kicker border-b border-rule bg-amber px-3 py-1.5 [overflow-wrap:anywhere] text-paper">{notice}</p> : null}
 
         <div className="flex flex-col lg:grid lg:grid-cols-12">
           {/* Columna central dominante (4–9) */}

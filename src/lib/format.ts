@@ -36,3 +36,11 @@ export function fmtPrice(value: number, unit: string): string {
       return `$${n}${unit.startsWith('USD/') ? unit.slice(3) : unit.startsWith('USc/') ? '¢' + unit.slice(3) : ''}`;
   }
 }
+
+/**
+ * Cifra clave legible en cualquier ancho: la moneda queda pegada al número (espacio no separable) y
+ * el resto puede pasar a la línea siguiente ("S/ 31,250" + "millones"), nunca "S/" + "31,250".
+ */
+export function keepFigureTogether(value: string): string {
+  return value.replace(/(S\/|US\$|\$|€)\s+(?=[\d−-])/g, '$1\u00a0');
+}

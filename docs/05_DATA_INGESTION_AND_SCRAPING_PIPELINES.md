@@ -5,6 +5,22 @@
 
 ---
 
+> **[ERRATA v1.2 · 2026-11-15] Fuentes verificadas contra la realidad por Claude Code.** Donde este doc y la tabla siguiente difieran, **manda la tabla** (es lo que hoy funciona en `src/lib/collectors/`).
+>
+> | # | Tema | Lo que vale ahora |
+> | :--- | :--- | :--- |
+> | 1 | Códigos BCRP | Euro venta `PD04648PD`; EMBIG Perú `PD04709XD`. La tasa de referencia mensual `PD04722MM` va en una **petición aparte** (la API no mezcla series diarias y mensuales). Días `n.d.` se saltan. |
+> | 2 | Bancos en la BVL | Yahoo Finance ya no sirve para `*.LM`. Fuente oficial: API de la BVL (`POST dataondemand.bvl.com.pe/v1/stock-quote/market`, `GET /v1/issuers/stock/{nemonico}`). Su historial llega con 1 día de rezago: se añade la última sesión. Yahoo queda para NYSE, índices, commodities y cripto. |
+> | 3 | IFS en la BVL | Cotiza en **US$**: `bvlCurrency: 'USD'` y `bvlPricePen` convertido al TC venta BCRP (doc 01). |
+> | 5 | Tasas SBS | `www.sbs.gob.pe` falla en Node (cadena TLS incompleta): se lee vía `r.jina.ai` con un reintento. "Depósito a plazo 360d" = columna **181–360 días** (MN y ME); hipotecaria = "Préstamos hipotecarios para vivienda" (MN). |
+> | 6 | Hechos de importancia SMV | **Sin fuente consultable todavía** (`SIMV/Frm_HechosDeImportancia` responde 500). `latestSmvFiling` queda vacío y la banda SMV se oculta. Pendiente abierto: investigar el endpoint de "Hechos de Importancia" de la BVL desde la pestaña Red del navegador. |
+> | 7 | RSS | Se siguen redirecciones 301 (Gestión y El Comercio pasaron a `/arc/outboundfeeds/...`). OjoPúblico no tiene RSS (404) y el feed `category/peru` de Bloomberg Línea viene vacío: ambos quedan como aviso por corrida hasta tener URL válida. |
+> | 8 | Quiosco | Kiosko.net ya no expone `img#portada` sin JavaScript. Imagen directa `img.kiosko.net/AAAA/MM/DD/<pais>/<diario>.750.jpg`, validada como JPEG > 20 KB. `mainHeadline` queda vacío: **nunca se inventa**. En la UI la miniatura muestra solo la imagen y el nombre del diario. |
+> | 10 | Clústeres | `clusterRawArticles` se mantiene literal, pero lo que va a síntesis se ordena primero por **número de medios distintos** y luego por peso (`rankClustersForSynthesis`): un hecho de 3 medios gana a 4 notas SEO de uno solo. |
+> | 11 | Pulso Delta | "Prioridad alta" = peso de fuente **≥ 1.9** (Bloomberg Línea, The Economist Finance). |
+> | 16 | Clima de Lima | Open-Meteo (sin clave). |
+> | 17 | Videos de YouTube | **No implementado** hasta tener la lista de channel IDs oficiales y `YOUTUBE_API_KEY`. |
+
 ## 1. MATRIZ DE CONECTORES FINANCIEROS, BCRP, SBS, SMV Y LOS 4 BANCOS
 
 ### 1.1 API Oficial del Banco Central de Reserva del Perú (BCRPData)

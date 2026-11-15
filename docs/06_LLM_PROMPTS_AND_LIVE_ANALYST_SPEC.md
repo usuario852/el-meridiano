@@ -339,12 +339,14 @@ export async function POST(req: Request) {
       pinCode
     } = body;
 
-    // 1. Verificación de Seguridad (Cookie firmada o PIN directo) para proteger tus $3.00 USD
+    // 1. Verificación de Seguridad · [ERRATA v1.2 · pendiente #9]
+    // Sin PIN por defecto y sin comparar en claro: el PIN se valida en /api/session (HMAC-SHA256 con
+    // PIN_HASH_SECRET, 5 intentos por IP cada 15 min), que emite la cookie httpOnly firmada
+    // `meridiano_session`. Aquí solo se verifica la firma de esa cookie. Sin ADMIN_PERSONAL_PIN no hay acceso.
     const cookieStore = await cookies();
-    const sessionToken = cookieStore.get('meridiano_session')?.value;
-    const expectedPin = process.env.ADMIN_PERSONAL_PIN || '4829';
+    const sessionOk = await verifySignedSession(cookieStore.get('meridiano_session')?.value); // src/lib/session.ts
 
-    if (sessionToken !== expectedPin && pinCode !== expectedPin) {
+    if (!sessionOk) {
       return NextResponse.json(
         { error: 'Ingresa tu PIN personal de 4 dígitos para consultar al Analista en Vivo.' },
         { status: 401 }

@@ -30,11 +30,11 @@ export function EditorialInkFilter() {
             <feFuncG type="linear" slope="1.65" intercept="-0.28" />
             <feFuncB type="linear" slope="1.65" intercept="-0.28" />
           </feComponentTransfer>
-          {/* 2. Mapea el negro a Tinta (#111111) y el blanco al Papel Crema (#F6F3EC) */}
+          {/* 2. Mapea el negro a Tinta (#1A1917) y el blanco al Papel (#F4F0E7) · [ERRATA v1.2] */}
           <feComponentTransfer in="highContrast">
-            <feFuncR type="table" tableValues="0.066 0.964" />
-            <feFuncG type="table" tableValues="0.066 0.952" />
-            <feFuncB type="table" tableValues="0.066 0.925" />
+            <feFuncR type="table" tableValues="0.102 0.957" />
+            <feFuncG type="table" tableValues="0.098 0.941" />
+            <feFuncB type="table" tableValues="0.090 0.906" />
           </feComponentTransfer>
         </filter>
       </defs>
@@ -42,7 +42,7 @@ export function EditorialInkFilter() {
   );
 }
 ```
-* **Uso en retratos de citas:** Cualquier `<img>` de vocero aplica `style={{ filter: 'url(#wsj-hedcut-ink) contrast(1.15)' }}` con borde `1px solid var(--ink-primary)` y `border-radius: 0px`.
+* **Uso en retratos de citas:** Cualquier `<img>` de vocero aplica `style={{ filter: 'url(#wsj-hedcut-ink) contrast(1.15)' }}` recortado en **círculo** de `72px` (marca de dato, doc 02 §1.2). Sin foto real del vocero: silueta grabada genérica con trama de líneas, nunca un rostro inventado.
 * **Uso en fotografías principales de noticias (`og:image`):** Se muestran a **todo color periodístico real HD**, con una sutil curva cálida editorial (`filter: contrast(1.03) saturate(0.95)`).
 
 ---
@@ -53,8 +53,9 @@ export function EditorialInkFilter() {
 Cuando un párrafo de `deckSummaryEs` o `verifiedFactsParagraphsEs` menciona una entidad financiera, materia prima o banco registrado en `inlineTickers` (ej. `"Credicorp"`, `"BCP"`, `"BBVA"`, `"Interbank"`, `"Scotiabank"`, `"Cobre"`, `"Oro"`, `"BCRP"`, `"S&P 500"`), el motor de renderizado de texto reemplaza la palabra plana por este componente vivo:
 
 * **Estado en Reposo (Inline dentro de la oración):**
-  * Subrayado punteado fino (`border-bottom: 1px dashed var(--accent-navy)`), fondo `rgba(5, 41, 98, 0.05)`, padding `0 4px`, `border-radius: 0px`.
-  * Al lado del nombre en *Newsreader*, muestra en `Geist Mono 11.5px` el badge de precio y variación:
+  * **[ERRATA v1.2]** Sin fondo ni caja: el nombre conserva la fuente de la oración (Source Sans) con subrayado punteado `1px dotted var(--ink-2)`.
+  * **Versión compacta (portada, bajadas y tarjetas):** solo flecha y variación tras el nombre, `Credicorp ▲+1.42%`, en `--up`/`--down`, `0.8em`, `font-weight: 600`, `tabular-nums`. El precio completo vive en el popover.
+  * **Versión completa (solo si se pide explícitamente):**
     `Credicorp [BAP $182.40 ▲+1.4%]` (en verde `--market-up-ink` o rojo `--market-down-ink`).
 * **Estado Hover / Tap (`<SparklinePopover />` — `150ms var(--ease-out)`):**
   * Al pasar el cursor (en Desktop) o tocar (en Mobile), despliega un popover flotante de `220px x 110px` anclado a la palabra (`transform-origin: bottom center`):
@@ -65,7 +66,7 @@ Cuando un párrafo de `deckSummaryEs` o `verifiedFactsParagraphsEs` menciona una
 ### 2.2 Previsualización Inteligente de Medios Originales (`<SourceHoverPeek />`)
 Cada botón de fuente externa (`[Logo Bloomberg Línea]`, `[Logo Gestión]`, `[Logo El Comercio]`, `[Logo The Economist]`) nunca es un simple link ciego:
 * Al mantener el cursor `120ms` sobre el botón:
-  * Despliega una tarjeta rectangular (`width: 320px`, `background: var(--bg-elevated)`, `border: 1px solid var(--ink-primary)`, `border-radius: 0px`) que muestra:
+  * Despliega una tarjeta rectangular (`width: 330px`, `background: var(--paper-hi)`, `border: 1px solid var(--rule-2)`, `border-radius: 6px`, sombra suave de superficie flotante) que muestra:
     1. **Logo oficial del medio** + Nombre + Hora exacta de publicación en Lima (`06:12 AM`) + Badge de idioma (`[ES]` o `[EN]`) + Indicador honesto `[🔓 Abierto]` o `[🔒 Muro de Pago]`.
     2. **Titular Literal Original (`originalHeadline`):** Tal como lo publicó ese medio, resaltando en amarillo pálido las palabras emocionales detectadas en `detectedLoadedWords`.
     3. **Primer Párrafo Original (`originalLeadParagraph`):** 3 líneas del texto original para que el lector compare antes de decidir si abre la pestaña externa (`target="_blank" rel="noopener noreferrer"`).
@@ -75,9 +76,9 @@ Cada botón de fuente externa (`[Logo Bloomberg Línea]`, `[Logo Gestión]`, `[L
 ## 3. ANATOMÍA DEL PANEL LATERAL: EL DRAWER "SEMAFORM" (`<DossierSemaformDrawer />`)
 
 Implementado con `vaul` en React. Se abre al hacer clic en cualquier tarjeta de dossier o al presionar `Enter` sobre la tarjeta seleccionada con `J`/`K`.
-* **Dimensiones:** `width: 680px` fijo a la derecha en Desktop (`100dvh`, scroll vertical interno independiente); *Bottom Sheet* de `92dvh` en Mobile con barra superior de arrastre táctil (`width: 40px, height: 4px, background: var(--rule-medium)`).
+* **Dimensiones:** `width: 720px` fijo a la derecha en Desktop, fondo `--paper-hi` (`100dvh`, scroll vertical interno independiente); *Bottom Sheet* de `94dvh` en Mobile, esquinas superiores de `14px`, con barra superior de arrastre táctil (`width: 40px, height: 4px, background: var(--rule-medium)`).
 
-El interior del Drawer se divide estrictamente en **7 Cámaras Verticales** separadas por filetes gruesos de `2px solid var(--ink-primary)`:
+El interior del Drawer se divide estrictamente en **7 Cámaras Verticales** separadas por un filete de tinta de `1px` y encabezadas como secciones de artículo (**[ERRATA v1.2]**: número `N de 6` en Franklin 700 color `--sec` + título Franklin 800 22px). El panel se lee como una página de diario, no como una consola:
 
 ```
 +-------------------------------------------------------------------------+
@@ -87,15 +88,15 @@ El interior del Drawer se divide estrictamente en **7 Cámaras Verticales** sepa
 | [BANDA DE ACTUALIZACIÓN (Solo si isIntradayUpdate === true)]            |
 | ⚡ QUÉ CAMBIÓ HOY (13:00 PM): "El MEF confirmó hace 40 min que..."      |
 +-------------------------------------------------------------------------+
-| TITULAR COMPLETO EN FRAUNCES (28px - 32px)                              |
+| TITULAR COMPLETO EN LIBRE FRANKLIN 800 (30px - 42px)                    |
 | Sumilla y metadatos: Densidad Informativa [9/10] · Hilo: [Banca y BCRP] |
 | +---------------------------------------------------------------------+ |
 | | FOTO PERIODÍSTICA HD O REPRODUCTOR OFICIAL DE YOUTUBE (16:9)        | |
 | +---------------------------------------------------------------------+ |
 +=========================================================================+
 | ■ CÁMARA 1: LOS HECHOS DUROS VERIFICADOS (CONSENSO MULTI-FUENTE)        |
-| • Cuadrícula de 3 Cifras Clave en Geist Mono 20px Bold                  |
-| • Párrafos en Newsreader 17.5px con Capitular (Drop Cap) y Píldoras     |
+| • Recuadro de 3 Cifras Clave (Franklin 800, tabular-nums)              |
+| • Párrafos en Source Sans 18.5px con Capitular (Drop Cap) y Píldoras    |
 |   Financieras Vivas incrustadas.                                        |
 +=========================================================================+
 | ■ CÁMARA 2: CITAS TEXTUALES Y DETECTOR DE HEMEROTECA                    |
@@ -151,9 +152,10 @@ El interior del Drawer se divide estrictamente en **7 Cámaras Verticales** sepa
 ## 4. ESPECIFICACIÓN DE LA COLUMNA DERECHA: TERMINAL FINANCIERA Y LOS 4 BANCOS
 
 ### 4.1 Terminal Gráfica con Marcadores Causa-Efecto (`<CausalMarketChart />`)
-Construida sobre `lightweight-charts` (TradingView) en un contenedor de `height: 250px`, fondo `--bg-surface` (`#EFECE4`) y bordes rectos:
+Construida sobre `lightweight-charts` (TradingView) en un contenedor de `height: 250px`, fondo `--paper` y estilo de gráfico de semanario (**[ERRATA v1.2]**): línea `2.4px` en `--chart-1` con área al 10%, rejilla horizontal `--chart-grid`, etiquetas a la derecha en Source Sans 11.5px, eje base en tinta:
 * **Selectores de Temporalidad (`0ms`):** `[1D]` · `[1S]` · `[1M]` · `[1A]`.
 * **Marcadores Editoriales Causa-Efecto (`series.setMarkers(...)`):**
+  * **[ERRATA v1.2 · pendiente #13] Quién los crea:** la Edición Maestra inserta un marcador en `market_price_events` cuando el activo supera su umbral diario (FX 0.4%, índices 1%, metales 1.5%, energía y agro 2%, cripto 3%) **y** algún dossier del día lo menciona como Píldora; se atribuye al de mayor magnitud. Vale también para los 4 bancos (`PeruvianBankCard.eventMarkers`, doc 01). La hemeroteca de voceros (`speaker_hemeroteca`) la llena cada corrida maestra con las citas verificadas del día, reemplazando las de la misma fecha (**pendiente #14**).
   * El componente recibe el array `eventMarkers` del activo seleccionado.
   * Pinta sobre la línea de precios un círculo carmesí (`#E3120B`) o azul (`#052962`) en las fechas donde ocurrió una noticia clave que movió el activo.
   * **Interacción:** Al pasar el cursor sobre el marcador o tocarlo, muestra en la barra superior de la gráfica:
@@ -163,7 +165,7 @@ Construida sobre `lightweight-charts` (TradingView) en un contenedor de `height:
 Este módulo es **fijo e inamovible** en la Columna Derecha. Tiene dos pestañas internas de cambio instantáneo (`0ms`):
 
 #### Pestaña A: `[1. Cotización Bursátil (NYSE + BVL) y Múltiplos]`
-Cada fila tiene exactamente **`height: 36px`**, `font-family: var(--font-mono)` y `tabular-nums`:
+Cada fila tiene **`height: 38px`**, Source Sans 14px y `tabular-nums` (**[ERRATA v1.2]**: sin mono). Los logos son círculos de `22px`. Para que quepa en la columna de 3/12, la tabla se divide en **3 pestañas**: `Bolsa` (NYSE, BVL, Día) · `Múltiplos` (P/E, Dividendo, ROE) · `Tasas SBS`. La tabla de abajo muestra todas las columnas solo como referencia de datos:
 
 | Banco (Logo + Nombre) | NYSE (USD) | BVL Lima (S/) | Var. Día | P/E | Div. Yield |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -188,7 +190,7 @@ Muestra en la misma tabla de `36px/fila` el comparativo real extraído de la SBS
 
 ### 5.1 El Quiosco Visual de Portadas Impresas (`<PrintKioskModal />`)
 * En la Columna Izquierda muestra una grilla `2x2` con las imágenes reales de las primeras planas impresas del día (*Gestión, El Comercio, La República, Financial Times / El País*).
-* Al hacer clic en cualquier miniatura o en el botón **`[🔍 Abrir Quiosco de Portadas en Alta Resolución]`**, se abre un visor modal limpio (`border-radius: 0px`) que permite pasar con las flechas del teclado (`←` / `→`) por las portadas completas en papel del día con zoom óptico.
+* Al hacer clic en cualquier miniatura o en el botón **`[🔍 Abrir Quiosco de Portadas en Alta Resolución]`**, se abre un visor modal limpio (`border-radius: 10px` de superficie flotante; la portada dentro, a `0px`) que permite pasar con las flechas del teclado (`←` / `→`) por las portadas completas en papel del día con zoom óptico.
 
 ### 5.2 El Hub Deportivo y Esports (`<SportsAndEsportsHub />`)
 Diseñado con resultados **100% directos y visibles al instante** (cero filtros de blur anti-spoiler):
@@ -210,7 +212,7 @@ Lista editorial con miniatura vertical (`aspect-ratio: 2 / 3` para pósters de c
 ## 6. NAVEGACIÓN DE TECLADO ESTILO TERMINAL BLOOMBERG (`<KeyboardCommandManager />`)
 
 El periódico debe poder operarse al 100% sin tocar el mouse cuando estás en tu computadora:
-* **`J` / `K`:** Mueve el foco visual (borde azul marino de `2px solid var(--accent-navy)`) hacia el siguiente / anterior dossier de la portada en `0ms`.
+* **`J` / `K`:** Mueve el foco visual (barra vertical de `3px` en `--sec` a la izquierda de la noticia, **[ERRATA v1.2]**) hacia el siguiente / anterior dossier de la portada en `0ms`.
 * **`Enter`:** Abre el Drawer *Semaform* del dossier enfocado.
 * **`L`:** (Con el Drawer abierto) Alterna instantáneamente el idioma `[ES ⇄ EN Original]` en `0ms`.
 * **`Esc`:** Cierra el Drawer, el Quiosco de portadas o el modal de IA.

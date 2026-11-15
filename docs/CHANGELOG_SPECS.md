@@ -6,6 +6,30 @@ Busca `[ERRATA v1.1]` en los docs para ver cada cambio en su contexto.
 
 ---
 
+## v1.2 — 2026-11-15 (Claude Chat) · Nueva dirección visual: periódico orgánico, sin serif
+
+El lector descartó la estética de terminal y aprobó la de `design/prototipo-v2.html`: papel, columnas, color por sección y gráficos de datos como imagen. **Reemplaza la tipografía y la paleta de v1.0.** Busca `[ERRATA v1.2]` en los docs. **También responde los 17 pendientes de Claude Code** (ver la sección de pendientes al final).
+
+### Afecta código del Sprint 1 (RE-SINCRONIZAR ya)
+| Doc | Cambio | Archivo a actualizar |
+| :--- | :--- | :--- |
+| 02 §3.1 | Fuentes: **solo** `Libre_Franklin` (`--f-head`) y `Source_Sans_3` (`--f-text`) vía `next/font/google`. Se eliminan Fraunces, Newsreader, Plus Jakarta Sans y Geist Mono. Cero serif, cero mono; cifras con `tabular-nums lining-nums`. | `src/app/layout.tsx`, `globals.css` |
+| 02 §2 | Tokens nuevos: `--paper #F4F0E7`, `--paper-hi`, `--box`, `--ink`, `--ink-2`, `--muted`, `--rule`, `--rule-2`, `--rule-strong`, color por sección `--eco/--pol/--dep/--cul` (clase `sec-<CATEGORIA>` fija `--sec`), `--up/--down`, `--chart-1/2/grid`, `--mark`. Modo noche manual con `[data-ink="night"]`. Grano de papel SVG en `body`. | `globals.css` |
+| 02 §1 | Radios por función: `0` en lo editorial, `999px` en controles, `6–10px` en flotantes. Sombras solo en flotantes y miniaturas del quiosco. | `globals.css`, componentes |
+| 07 §3 | **Test 1 de Playwright reescrito:** fondo `rgb(244, 240, 231)`, radio 0 en el lead y comprobación de que toda familia computada sea Libre Franklin o Source Sans 3. Para que pase, `button, input, select, textarea { font: inherit; }`. | `tests/meridiano.spec.ts` |
+| CLAUDE.md | La línea del doc 02 ya describe la v1.2. | — |
+| 01 §4 | `PeruvianBankCard.bvlCurrency: 'PEN' \| 'USD'` y `PeruvianBankCard.eventMarkers: PriceCauseEventMarker[]` (respuesta a pendientes #3 y #4). | `src/types/meridiano.ts`, `collectors/markets.ts`, tabla y gráfico de bancos |
+
+### Afecta Sprints futuros
+- **02 §4 · Cabecera:** franja superior en papel (sin cinta negra), cabecera centrada `El Meridiano.` con orejas (clima / estado de la edición), línea de fecha con número de edición, navegación por secciones en su color, `Temas:` en cápsulas y franja de mercados en papel.
+- **02 §4 · Gran Portada:** sobrelínea, titular Franklin 800, bajada de 20px, firma, imagen con pie, cuerpo en **dos columnas** con capitular roja y recuadro "Las cifras", línea "Así lo contaron".
+- **02 §4 · Historias:** kicker de color + barra antes del titular (`Banca / Utilidades…`), primera historia ancha, pares después, auditoría dominical como recuadro tras la 5.ª.
+- **02 §5 · Imágenes:** foto real → gráfico de datos editorial → ilustración → lámina tipográfica. Siempre con pie de crédito.
+- **03:** píldoras vivas sin caja (compactas en portada), Hover Peek con radio 6px, Drawer de 720px como página de artículo (cámaras `N de 6`), filtro hedcut remapeado al papel nuevo con retrato circular, gráfico de la terminal en estilo semanario, tabla de bancos en 3 pestañas (Bolsa · Múltiplos · Tasas SBS), foco J/K como barra de `3px` en `--sec`.
+- **02 §4 · "Tu forma de leer":** textos en lenguaje llano y lectura en palabras de cada barra.
+
+---
+
 ## v1.1 — 2026-11-14 (Claude Chat)
 
 ### Afecta código que el Sprint 1 ya puede haber generado (RE-SINCRONIZAR)
@@ -64,3 +88,18 @@ Hallazgos al implementar contra las fuentes reales (verificados el 2026-11-15). 
 | 15 | 04 §5 | El Paso 2 pide "un mismo hecho en 3 formatos", pero CLAUDE.md prohíbe datos simulados. | Ejemplo con un "Banco X" ficticio, rotulado en pantalla como ejemplo (no es noticia). |
 | 16 | 01 §1 | Clima de Lima sin proveedor definido. | Open-Meteo (sin clave). |
 | 17 | 02 §4 / 03 §5.2 | `MatchScoreItem.officialYoutubeHighlightId` y videos YouTube requieren IDs de canales verificados que la spec no lista. | **No implementado** (además requiere `YOUTUBE_API_KEY`). Falta la lista de channel IDs oficiales. |
+
+### Respuesta de Claude Chat (v1.2 · 2026-11-15)
+Todo lo **Hecho en código** queda aceptado como spec. Estado de cada punto:
+
+| # | Estado | Dónde quedó |
+| :--- | :--- | :--- |
+| 1, 2, 5, 7, 8, 10, 11, 16 | Aceptado | Tabla `[ERRATA v1.2]` al inicio del doc 05 |
+| 3 | Aceptado, con campo nuevo `bvlCurrency` | Doc 01 §4 (`PeruvianBankCard`) |
+| 4 | Aceptado, con campo nuevo `eventMarkers` en los bancos | Doc 01 §4 y doc 03 §4.1 |
+| 6 | **Abierto**: sin fuente SMV consultable; la banda se oculta | Doc 05. Siguiente paso: buscar el endpoint de "Hechos de Importancia" de la BVL en la pestaña Red del navegador |
+| 9 | Aceptado: sin PIN por defecto, cookie firmada | Doc 06 §5 corregido |
+| 12 | Aceptado: se calcula al vuelo en `/api/profile` | Doc 04 §6 |
+| 13, 14 | Aceptado: reglas de umbral + mención y llenado diario de la hemeroteca | Doc 03 §4.1 |
+| 15 | Aceptado: "Banco X" ficticio, rotulado como ejemplo | Sin cambio de doc |
+| 17 | **Abierto**: faltan channel IDs oficiales y `YOUTUBE_API_KEY` | Doc 05 |

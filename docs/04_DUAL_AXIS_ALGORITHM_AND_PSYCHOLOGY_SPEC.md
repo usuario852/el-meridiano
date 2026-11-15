@@ -357,7 +357,7 @@ Cuando ingresas tu PIN de 4 dígitos por primera vez y `is_day_one_calibrated ==
 
 ## 6. LA AUDITORÍA DOMINICAL DEL LECTOR (DOMINGOS 06:45 AM)
 
-Todos los domingos a las 06:45 AM, el script maestro ejecuta la función `generateSundayCognitiveAudit()` e inserta en la parte superior de tu perfil (y como tarjeta especial de domingo) tu **Radiografía Semanal**:
+Todos los domingos, `generateSundayCognitiveAudit()` calcula tu **Radiografía Semanal** al pedir `/api/profile` (**[ERRATA v1.2 · pendiente #12]**: se calcula al vuelo, no se guarda; el esquema no necesita columna nueva). Se muestra como recuadro ancho en la portada del domingo (doc 02 §4) y arriba de tu perfil:
 
 * **Estructura del Reporte Dominical (`sundayAuditSummaryEs`):**
   1. **Volumen y Velocidad Mental:** *"Esta semana analizaste [N] dossiers con un tiempo activo promedio de [X]s por lectura. Los titulares que dispararon tu clic más rápido (<2.8s) fueron los de [Cifras Duras / Fricción Institucional]."*

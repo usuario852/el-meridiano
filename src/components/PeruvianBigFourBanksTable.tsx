@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { PeruvianBankCard } from '@/types/meridiano';
 import { useTerminal } from '@/components/TerminalContext';
-import { changeArrow, changeTone, fmtNumber, fmtSignedPercent } from '@/lib/format';
+import { changeTone, fmtNumber, fmtSignedPercent } from '@/lib/format';
 
 type Tab = 'COTIZACION' | 'SBS';
 
@@ -18,8 +18,8 @@ const SHORT_NAME: Record<PeruvianBankCard['bankCode'], string> = {
 
 function BankName({ bank }: { bank: PeruvianBankCard }) {
   return (
-    <span className="flex min-w-0 items-center gap-1.5" title={bank.displayName}>
-      <img src={bank.logoPath} alt="" className="h-3.5 w-5 shrink-0 object-contain" />
+    <span className="flex min-w-0 items-center gap-1" title={bank.displayName}>
+      <img src={bank.logoPath} alt="" className="h-3.5 w-4 shrink-0 object-contain" />
       <span className="truncate font-[family-name:var(--font-ui)] text-[11px] font-semibold tracking-tight text-ink">{SHORT_NAME[bank.bankCode]}</span>
     </span>
   );
@@ -67,15 +67,15 @@ export function PeruvianBigFourBanksTable({ banks, sbsAsOf }: { banks: PeruvianB
       </header>
 
       <div>
-        <table className="type-data w-full table-fixed border-collapse text-[11.5px]">
+        <table className="type-data w-full table-fixed border-collapse text-[10.5px] min-[360px]:text-[11px]">
           {tab === 'COTIZACION' ? (
             <colgroup>
-              <col className="w-[27%]" />
-              <col className="w-[15%]" />
+              <col className="w-[25%]" />
               <col className="w-[14%]" />
-              <col className="w-[18%]" />
+              <col className="w-[17%]" />
+              <col className="w-[17%]" />
+              <col className="w-[13%]" />
               <col className="w-[14%]" />
-              <col className="w-[12%]" />
             </colgroup>
           ) : (
             <colgroup>
@@ -89,20 +89,20 @@ export function PeruvianBigFourBanksTable({ banks, sbsAsOf }: { banks: PeruvianB
           <thead>
             {tab === 'COTIZACION' ? (
               <tr className="h-8 border-b border-rule-medium text-left text-[10.5px] text-ink-muted">
-                <th className="pl-2.5 font-medium">Banco</th>
-                <th className="px-1 text-right font-medium">NYSE $</th>
-                <th className="px-1 text-right font-medium">BVL S/</th>
-                <th className="px-1 text-right font-medium">Var.</th>
-                <th className="pr-1 pl-2 text-right font-medium">P/E</th>
-                <th className="pr-2.5 pl-1 text-right font-medium">Div.</th>
+                <th className="pl-2 font-medium">Banco</th>
+                <th className="px-[3px] text-right font-medium">NYSE $</th>
+                <th className="px-[3px] text-right font-medium">BVL S/</th>
+                <th className="px-[3px] text-right font-medium">Var.</th>
+                <th className="px-[3px] text-right font-medium">P/E</th>
+                <th className="pr-2 pl-[3px] text-right font-medium">Div.</th>
               </tr>
             ) : (
               <tr className="h-8 border-b border-rule-medium text-left text-[10.5px] text-ink-muted">
-                <th className="pl-2.5 font-medium">Banco</th>
-                <th className="px-1 text-right font-medium">DPF S/</th>
-                <th className="px-1 text-right font-medium">DPF US$</th>
-                <th className="px-1 text-right font-medium">Hipot.</th>
-                <th className="pr-2.5 pl-1 text-right font-medium">ROE</th>
+                <th className="pl-2 font-medium">Banco</th>
+                <th className="px-[3px] text-right font-medium">DPF S/</th>
+                <th className="px-[3px] text-right font-medium">DPF US$</th>
+                <th className="px-[3px] text-right font-medium">Hipot.</th>
+                <th className="pr-2 pl-[3px] text-right font-medium">ROE</th>
               </tr>
             )}
           </thead>
@@ -116,12 +116,12 @@ export function PeruvianBigFourBanksTable({ banks, sbsAsOf }: { banks: PeruvianB
                   aria-selected={selected}
                   className={`h-9 cursor-pointer border-b border-rule last:border-b-0 ${selected ? 'bg-surface-hover' : 'hover:bg-surface-hover'}`}
                 >
-                  <td className="pl-2.5">
+                  <td className="pl-2">
                     <BankName bank={bank} />
                   </td>
                   {tab === 'COTIZACION' ? (
                     <>
-                      <td className="px-1 text-right whitespace-nowrap">
+                      <td className="px-[3px] text-right whitespace-nowrap">
                         {bank.nyseIsParentCompany || bank.nysePriceUsd == null ? (
                           <span className="text-ink-muted" title={`Sin ADR propio en NYSE. Matriz: ${bank.nyseTicker ?? '—'}`}>
                             —
@@ -130,23 +130,26 @@ export function PeruvianBigFourBanksTable({ banks, sbsAsOf }: { banks: PeruvianB
                           fmtNumber(bank.nysePriceUsd)
                         )}
                       </td>
-                      <td className="px-1 text-right whitespace-nowrap">
-                        {fmtNumber(bank.bvlPricePen, bank.bvlPricePen >= 100 ? 1 : 2)}
-                        {bank.isStaleFallback ? <sup className="text-amber">†</sup> : null}
+                      <td className="px-[3px] text-right whitespace-nowrap">
+                        {/* La † va fuera del flujo para no sumar ancho a una columna de números. */}
+                        <span className="relative">
+                          {fmtNumber(bank.bvlPricePen, bank.bvlPricePen >= 100 ? 1 : 2)}
+                          {bank.isStaleFallback ? <sup className="absolute -top-1 -right-[3px] text-amber">†</sup> : null}
+                        </span>
                       </td>
                       <td className={`px-1 text-right whitespace-nowrap ${changeTone(bank.bvlChangePercent)}`}>
-                        {changeArrow(bank.bvlChangePercent)}
+                        {/* break-ui: con variaciones de dos dígitos la flecha no cabe; el signo y el color ya indican la dirección. */}
                         {fmtSignedPercent(bank.bvlChangePercent)}
                       </td>
-                      <td className="pr-1 pl-2 text-right">{bank.peRatio == null ? dash : `${fmtNumber(bank.peRatio, 1)}x`}</td>
-                      <td className="pr-2.5 pl-1 text-right">{pct(bank.dividendYieldPercent, 1)}</td>
+                      <td className="px-[3px] text-right">{bank.peRatio == null ? dash : `${fmtNumber(bank.peRatio, 1)}x`}</td>
+                      <td className="pr-2 pl-[3px] text-right">{pct(bank.dividendYieldPercent, 1)}</td>
                     </>
                   ) : (
                     <>
-                      <td className="px-1 text-right">{pct(bank.sbsRates.termDepositPen360d)}</td>
-                      <td className="px-1 text-right">{pct(bank.sbsRates.termDepositUsd360d)}</td>
-                      <td className="px-1 text-right">{pct(bank.sbsRates.mortgageAvgPen)}</td>
-                      <td className="pr-2.5 pl-1 text-right">{pct(bank.roePercent, 1)}</td>
+                      <td className="px-[3px] text-right">{pct(bank.sbsRates.termDepositPen360d)}</td>
+                      <td className="px-[3px] text-right">{pct(bank.sbsRates.termDepositUsd360d)}</td>
+                      <td className="px-[3px] text-right">{pct(bank.sbsRates.mortgageAvgPen)}</td>
+                      <td className="pr-2 pl-[3px] text-right">{pct(bank.roePercent, 1)}</td>
                     </>
                   )}
                 </tr>

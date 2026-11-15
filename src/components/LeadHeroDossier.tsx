@@ -5,6 +5,7 @@ import { DossierMedia } from '@/components/DossierMedia';
 import { SourceLogoBar } from '@/components/SourceLogoBar';
 import { TextWithPills } from '@/components/InlineTickerPill';
 import { kicker, sourcesLabel } from '@/lib/labels';
+import { keepFigureTogether } from '@/lib/format';
 
 const MEGA_TABS = ['1. Hechos Minuto a Minuto', '2. Reacción de Mercados/Bancos', '3. Voces y Citas', '4. Contexto Histórico'] as const;
 
@@ -101,11 +102,11 @@ export function LeadHeroDossier({ dossier, onOpen }: { dossier: DossierSemaform;
       </div>
 
       {dossier.keyFiguresGrid.length ? (
-        <dl className="mt-4 grid grid-cols-3 divide-x divide-rule border-y border-rule">
+        <dl className="mt-4 grid grid-cols-1 divide-y divide-rule border-y border-rule sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {dossier.keyFiguresGrid.slice(0, 3).map((k) => (
-            <div key={k.label} className="px-3 py-2.5 first:pl-0">
+            <div key={k.label} className="py-2.5 sm:px-3 sm:first:pl-0">
               <dt className="type-kicker text-ink-muted">{k.label}</dt>
-              <dd className="tabular mt-1 text-[18px] font-bold text-ink">{k.value}</dd>
+              <dd className="tabular mt-1 text-[18px] font-bold text-ink">{keepFigureTogether(k.value)}</dd>
               <dd className="type-meta mt-0.5">{k.deltaOrContext}</dd>
             </div>
           ))}
