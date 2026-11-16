@@ -23,6 +23,7 @@ jobs:
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
       GUARDIAN_API_KEY: ${{ secrets.GUARDIAN_API_KEY }}
       TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       PANDASCORE_API_KEY: ${{ secrets.PANDASCORE_API_KEY }}

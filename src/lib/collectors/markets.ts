@@ -20,6 +20,7 @@ import type {
 import { clockLima, daysAgoIsoLima, todayIsoLima } from '@/lib/lima-time';
 import { logoForSlug } from '@/lib/logos';
 import { fetchJson, fetchText, fetchViaJina, round, type RunLog } from '@/lib/net';
+import { fetchSmvFilings } from '@/lib/collectors/smv-filings';
 
 type History = MarketAssetQuote['history'];
 
@@ -557,7 +558,13 @@ export async function collectMarkets({ previous, eventMarkers = [], log, refresh
     log.warn('SBS tasas', sbsR.reason);
   }
 
-  const banks = await Promise.all(
+  // Hechos de importancia SMV (Apify, opcional): en paralelo, nunca bloquea las tarjetas.
+  const smvPromise = fetchSmvFilings(log).catch((err: unknown) => {
+    log.warn('SMV hechos de importancia', err);
+    return {} as Awaited<ReturnType<typeof fetchSmvFilings>>;
+  });
+
+  const builtBanks = await Promise.all(
     BANKS.map(async (spec) => {
       const prevCard = previous?.peruvianBigFourBanks.find((b) => b.bankCode === spec.bankCode);
       const sbs = sbsByBank[spec.bankCode] ?? prevCard?.sbsRates;
@@ -565,6 +572,8 @@ export async function collectMarkets({ previous, eventMarkers = [], log, refresh
       return buildBankCard(spec, bvlMarket, sbs, bcrpOfficialFx.sellPen, prevCard, eventMarkers, log);
     }),
   );
+  const smv = await smvPromise;
+  const banks = builtBanks.map((card) => (smv[card.bankCode] ? { ...card, latestSmvFiling: smv[card.bankCode] } : card));
 
   const penIntraday = penIntradayR.status === 'fulfilled' ? penIntradayR.value : [];
   const eurIntraday = eurIntradayR.status === 'fulfilled' ? eurIntradayR.value : [];
