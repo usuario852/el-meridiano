@@ -158,7 +158,7 @@ export function CausalMarketChart({ markets, onOpenDossier }: { markets: Markets
   );
 
   return (
-    <section aria-label="Mercados" className="sect sec-ECONOMIA">
+    <section id="mercados" aria-label="Mercados" className="sect sec-ECONOMIA">
       <SectionHead title="Mercados" note="Toca un activo para graficarlo" />
       <div className="chart-top">
         <div className="min-w-0">

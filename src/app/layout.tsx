@@ -6,6 +6,7 @@ import './portada.css';
 import './modulos.css';
 import './mercados.css';
 import './dossier.css';
+import './noche.css';
 
 // MD #2 v1.2 §3.1: solo dos sans de diario. Cero serif, cero mono.
 const franklin = Libre_Franklin({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--f-head', display: 'swap' });
@@ -26,9 +27,18 @@ export const viewport: Viewport = {
   ],
 };
 
+/**
+ * Fija la tinta antes del primer pintado (sin destello blanco de noche): la elección guardada o,
+ * si nunca se eligió, la del sistema operativo.
+ */
+const INK_SCRIPT = `try{var t=localStorage.getItem('meridiano:tinta');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'night':'day';document.documentElement.dataset.ink=t}catch(e){}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" data-ink="day" className={`${franklin.variable} ${sourceSans.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INK_SCRIPT }} />
+      </head>
       <body>
         <EditorialInkFilter />
         {children}

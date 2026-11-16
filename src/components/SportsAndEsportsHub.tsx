@@ -75,7 +75,7 @@ export function SportsAndEsportsHub({ hub }: { hub: Hub }) {
   const bannerNote = banner.summaryHeadlineEs.split(' · ').slice(1).join(' · ');
 
   return (
-    <section aria-label="Deportes" className="sect sec-DEPORTES">
+    <section id="deportes" aria-label="Deportes" className="sect sec-DEPORTES">
       <SectionHead title="Deportes" note="Resultados al día" />
 
       {/* Alianza Lima primero */}

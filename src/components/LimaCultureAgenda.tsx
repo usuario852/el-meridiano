@@ -33,7 +33,7 @@ function Poster({ event, aspect }: { event: LimaCultureEvent; aspect: string }) 
 /** Cartelera de Lima (MD #3 §5.3, prototipo v1.2 `.culture`). */
 export function LimaCultureAgenda({ events }: { events: LimaCultureEvent[] }) {
   return (
-    <section aria-label="Cartelera de Lima" className="sect sec-CULTURA">
+    <section id="cultura" aria-label="Cartelera de Lima" className="sect sec-CULTURA">
       <SectionHead title="Cartelera de Lima" note="Esta semana" />
       {events.length ? null : <p className="m-0 text-[15px] text-muted">Sin eventos culturales en las fuentes de hoy.</p>}
       {SECTIONS.map((section) => {

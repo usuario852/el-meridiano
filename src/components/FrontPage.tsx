@@ -7,6 +7,7 @@ import { TerminalProvider } from '@/components/TerminalContext';
 import { MastheadAndTicker, type FrontFilters } from '@/components/MastheadAndTicker';
 import { LeadHeroDossier } from '@/components/LeadHeroDossier';
 import { OneMinuteBrief } from '@/components/OneMinuteBrief';
+import { MobileSectionBar } from '@/components/MobileSectionBar';
 import { DossierCard } from '@/components/DossierCard';
 import { CausalMarketChart } from '@/components/CausalMarketChart';
 import { PeruvianBigFourBanksTable } from '@/components/PeruvianBigFourBanksTable';
@@ -242,7 +243,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
           </aside>
 
           {/* Columna central dominante: gran portada e historias */}
-          <section aria-label="Dossiers del día" className="col col-center">
+          <section id="portada" aria-label="Dossiers del día" className="col col-center">
             {lead ? (
               <>
                 {filters.timeMode === 'EDICION' && !filters.query && !filters.category && !filters.thread && filters.geo === 'TODO' ? (
@@ -311,6 +312,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
         telemetry={{ counterweightRef: telemetry.counterweightRef, thesisRefA, thesisRefB, markOutletOpened: telemetry.markOutletOpened }}
       />
       <AskAiConsole open={consoleState.open} initialMode={consoleState.mode} onClose={() => setConsoleState((s) => ({ ...s, open: false }))} />
+      <MobileSectionBar />
       <DayOneCalibrationModal />
       <PinDialog />
     </>

@@ -1,0 +1,71 @@
+/* -----------------------------------------------------------------------------
+   Tinta nocturna v1.3: papel carbón cálido, tinta marfil sin encandilar y controles activos
+   en gris cálido (antes eran píldoras blancas). Se carga después de todo lo demás.
+   ----------------------------------------------------------------------------- */
+[data-ink="night"] {
+  --paper: #141311;
+  --paper-hi: #1b1a17;
+  --box: #23211d;
+  --ink: #e8e2d5;
+  --ink-2: #c4bdb0;
+  --muted: #958f83;
+  --rule: #322f2a;
+  --rule-2: #4a463e;
+  /* Los filetes gruesos (cabecera, cierre de columnas) ya no van en marfil puro. */
+  --rule-strong: #77716a;
+  --eco: #f0715f;
+  --pol: #93b2ec;
+  --dep: #63bce6;
+  --cul: #d8b98e;
+  --up: #57c98f;
+  --down: #f2786c;
+  --mark: #4b4013;
+  --chart-1: #93b8de;
+  --chart-grid: #2f2c27;
+  --pressed-bg: #3a3630;
+}
+
+[data-ink="night"] ::selection {
+  background: #4b4013;
+  color: var(--ink);
+}
+
+@layer components {
+  /* Controles activos: gris cálido con borde marfil, no píldoras blancas. */
+  [data-ink="night"] .tab[aria-selected="true"],
+  [data-ink="night"] .tf button[aria-pressed="true"],
+  [data-ink="night"] .ibtn[aria-pressed="true"],
+  [data-ink="night"] .chips button[aria-pressed="true"],
+  [data-ink="night"] .bg-ink.text-paper,
+  [data-ink="night"] .bg-ink.text-paper-hi {
+    background: var(--pressed-bg);
+    color: var(--ink);
+    border-color: var(--ink-2);
+  }
+  [data-ink="night"] .ask-form button {
+    background: var(--pressed-bg);
+    color: var(--ink);
+  }
+
+  /* El amarillo de «actualización» y la hemeroteca es oscuro de noche: el texto pasa a marfil. */
+  [data-ink="night"] .update,
+  [data-ink="night"] .heme,
+  [data-ink="night"] .load.alta {
+    color: var(--ink);
+  }
+
+  /* Fotografías y portadas impresas: un punto más tenues para no encandilar en la oscuridad. */
+  [data-ink="night"] figure img,
+  [data-ink="night"] .kiosk-cover img,
+  [data-ink="night"] .culture img,
+  [data-ink="night"] .portrait img {
+    filter: brightness(0.86) contrast(1.04);
+  }
+  [data-ink="night"] .kiosk-cover {
+    background: var(--box);
+  }
+
+  [data-ink="night"] .brief {
+    border-top-color: var(--ink-2);
+  }
+}

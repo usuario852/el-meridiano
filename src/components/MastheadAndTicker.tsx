@@ -69,7 +69,7 @@ function WeatherIcon({ condition }: { condition: string }) {
 }
 
 const CAP_BTN =
-  'pressable-editorial inline-flex items-center gap-1.5 rounded-cap px-2.5 py-1 font-head text-[13px] font-semibold text-ink [@media(hover:hover)_and_(pointer:fine)]:hover:bg-box';
+  'pressable-editorial inline-flex items-center gap-1.5 rounded-cap px-2.5 py-1 font-head text-[13px] font-semibold text-ink max-[600px]:h-10 max-[600px]:w-10 max-[600px]:justify-center max-[600px]:px-0 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-box';
 
 /** Barra de progreso: fracción de dossiers principales abiertos hoy (los registra el Drawer). */
 function ProgressBar({ editionDate, totalMain }: { editionDate: string; totalMain: number }) {
@@ -104,15 +104,14 @@ function ProgressBar({ editionDate, totalMain }: { editionDate: string; totalMai
   );
 }
 
-/** Modo noche manual, recordado en localStorage (doc 02 v1.2 §2). */
+/**
+ * Modo noche (doc 02 v1.2 §2). El tema inicial lo fija antes de pintar el script de layout.tsx
+ * (elección guardada o, si no hay, la preferencia del sistema); aquí solo se lee y se alterna.
+ */
 function NightToggle() {
   const [night, setNight] = useState(false);
   useEffect(() => {
-    try {
-      setNight(localStorage.getItem('meridiano:tinta') === 'night');
-    } catch {
-      setNight(false);
-    }
+    setNight(document.documentElement.dataset.ink === 'night');
   }, []);
   useEffect(() => {
     document.documentElement.dataset.ink = night ? 'night' : 'day';
@@ -137,7 +136,7 @@ function NightToggle() {
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
         <path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" />
       </svg>
-      {night ? 'Modo día' : 'Modo noche'}
+      <span className="max-[600px]:sr-only">{night ? 'Modo día' : 'Modo noche'}</span>
     </button>
   );
 }
@@ -183,25 +182,26 @@ export function MastheadAndTicker({
       <ProgressBar editionDate={editionDate} totalMain={mainDossierCount} />
 
       {/* Franja superior en papel */}
-      <div className="flex flex-col gap-1.5 border-b border-rule py-2.5 text-[13.5px] text-ink-2 min-[861px]:flex-row min-[861px]:items-center min-[861px]:justify-between">
-        <div className="flex flex-wrap gap-x-3.5 gap-y-1">
-          <b className="font-semibold text-ink">{long}</b>
-          <span>Lima, Perú</span>
+      <div className="flex items-center justify-between gap-3 border-b border-rule py-2.5 text-[13.5px] text-ink-2 max-[600px]:py-1.5">
+        <div className="flex min-w-0 flex-wrap gap-x-3.5 gap-y-1">
+          <b className="truncate font-semibold text-ink first-letter:uppercase">{long}</b>
+          <span className="max-[600px]:hidden">Lima, Perú</span>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Link href="/hemeroteca" className={CAP_BTN}>
+        <div className="flex shrink-0 items-center gap-1.5 max-[600px]:gap-0.5">
+          <Link href="/hemeroteca" className={CAP_BTN} aria-label="Hemeroteca">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
               <rect x="2" y="3" width="12" height="11" rx="1.5" />
               <path d="M2 6.5h12M5 1.5v3M11 1.5v3" />
             </svg>
-            Hemeroteca
+            <span className="max-[600px]:sr-only">Hemeroteca</span>
           </Link>
-          <button type="button" className={CAP_BTN} onClick={() => onOpenConsole('GLOBAL_HEMEROTECA')}>
+          <button type="button" className={CAP_BTN} onClick={() => onOpenConsole('GLOBAL_HEMEROTECA')} aria-label="Preguntar al analista">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="h-3.5 w-3.5">
               <circle cx="7" cy="7" r="4.6" />
               <path d="m10.5 10.5 4 4" />
             </svg>
-            Preguntar a la IA <span className="rounded-[4px] border border-rule-2 px-1 font-text text-[11px] font-semibold text-muted">⌘K</span>
+            <span className="max-[600px]:sr-only">Preguntar al analista</span>{' '}
+            <span className="hidden rounded-[4px] border border-rule-2 px-1 font-text text-[11px] font-semibold text-muted [@media(pointer:fine)]:inline">Ctrl K</span>
           </button>
           <NightToggle />
         </div>
@@ -271,7 +271,7 @@ export function MastheadAndTicker({
         <span className="hidden font-medium text-muted min-[601px]:inline">
           {outletCount ? `Síntesis de ${outletCount} medios peruanos e internacionales` : 'Mercados, deportes y cultura del día'}
         </span>
-        <span className="num">Lima, {short}</span>
+        <span className="num max-[600px]:hidden">Lima, {short}</span>
       </div>
 
       {/* Navegación de secciones (0 ms) */}
@@ -328,7 +328,7 @@ export function MastheadAndTicker({
             onChange={(e) => set({ query: e.target.value })}
             placeholder="Buscar en la portada"
             autoComplete="off"
-            className="w-full border-0 bg-transparent text-[15px] outline-none placeholder:text-muted"
+            className="w-full border-0 bg-transparent text-[16px] outline-none placeholder:text-muted"
           />
         </label>
       </nav>

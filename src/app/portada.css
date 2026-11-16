@@ -587,3 +587,69 @@
     }
   }
 }
+
+/* Barra inferior de secciones en teléfonos (v1.3) + ajustes de app nativa. */
+@layer components {
+  .mobile-bar {
+    display: none;
+  }
+  @media (max-width: 860px) {
+    body {
+      padding-bottom: calc(58px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mobile-bar {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 60;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left));
+      background: color-mix(in srgb, var(--paper-hi) 92%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--rule-2);
+    }
+    .mobile-bar a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 56px;
+      font-family: var(--head);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 120ms var(--ease-out);
+    }
+    .mobile-bar a:active {
+      transform: scale(0.94);
+    }
+    .mobile-bar a[aria-current="true"] {
+      color: var(--ink);
+    }
+    .mobile-bar a[aria-current="true"] svg {
+      color: var(--eco);
+    }
+    .mobile-bar svg {
+      width: 20px;
+      height: 20px;
+    }
+    #portada,
+    #mercados,
+    #deportes,
+    #cultura,
+    #quiosco {
+      scroll-margin-top: 12px;
+    }
+  }
+  @media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+    .mobile-bar a:active {
+      transform: none;
+    }
+  }
+}

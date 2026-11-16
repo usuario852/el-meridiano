@@ -107,7 +107,7 @@ export function PrintKioskModal({ covers }: { covers: Cover[] }) {
   const shown = covers.slice(0, 4);
 
   return (
-    <section aria-label="El quiosco de hoy" className="sect">
+    <section id="quiosco" aria-label="El quiosco de hoy" className="sect">
       <SectionHead title="El quiosco de hoy" note={covers.length ? `${covers.length} ${covers.length === 1 ? 'portada' : 'portadas'}` : undefined} />
       {shown.length ? (
         <>
