@@ -44,12 +44,15 @@ function itemImage(item: FeedItem): string | undefined {
 
 function toRawArticle(feed: NewsFeedConfig, item: FeedItem): RawArticle | null {
   const url = item.link?.trim();
-  const title = item.title?.replace(/\s+/g, ' ').trim();
+  // Google News (medios sin RSS propio) añade « - Medio» al titular y no trae bajada útil.
+  const viaGoogleNews = feed.rssUrl.includes('news.google.com');
+  const rawTitle = item.title?.replace(/\s+/g, ' ').trim();
+  const title = viaGoogleNews ? rawTitle?.replace(/\s+-\s+[^-]+$/, '') : rawTitle;
   const published = item.isoDate ?? item.pubDate;
   if (!url || !title || !published || isBlacklistedUrl(url)) return null;
   const publishedAt = new Date(published);
   if (Number.isNaN(publishedAt.getTime())) return null;
-  const lead = item.contentSnippet?.trim() || stripHtml(item.content ?? item.summary ?? '');
+  const lead = viaGoogleNews ? '' : item.contentSnippet?.trim() || stripHtml(item.content ?? item.summary ?? '');
   return {
     outletName: feed.outletName,
     logoSlug: resolveLogoPath(feed.logoSlug) ?? feed.logoSlug,

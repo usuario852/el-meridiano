@@ -22,7 +22,7 @@ export const OFFICIAL_NEWS_FEEDS: NewsFeedConfig[] = [
   { outletName: 'La República (Política)', logoSlug: '/logos/la-republica.png', rssUrl: 'https://larepublica.pe/rss/politica.xml', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.5, isPaywall: false },
   { outletName: 'La República (Economía)', logoSlug: '/logos/la-republica.png', rssUrl: 'https://larepublica.pe/rss/economia.xml', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.5, isPaywall: false },
   { outletName: 'RPP Noticias', logoSlug: '/logos/rpp.png', rssUrl: 'https://rpp.pe/feed/economia', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
-  { outletName: 'OjoPúblico', logoSlug: '/logos/ojopublico.png', rssUrl: 'https://ojo-publico.com/rss.xml', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.4, isPaywall: false },
+  { outletName: 'OjoPúblico', logoSlug: '/logos/ojopublico.png', rssUrl: 'https://news.google.com/rss/search?q=site:ojo-publico.com+when:7d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.4, isPaywall: false },
   { outletName: 'Rumbo Minero', logoSlug: '/logos/rumbo-minero.png', rssUrl: 'https://www.rumbominero.com/feed/', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
 
   // PRENSA GLOBAL Y REGIONAL DE ÉLITE
