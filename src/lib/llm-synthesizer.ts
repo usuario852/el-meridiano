@@ -330,6 +330,11 @@ Escribe «En 1 minuto»: los 5 hechos más importantes del día, uno por línea.
 - Orden: de mayor a menor importancia. Mezcla secciones si los hechos lo justifican.
 - Copia el "id" del dossier del que sale cada línea en "dossierId".`;
 
+/** Normaliza espacios de una línea del resumen sin tocar las letras. */
+export function cleanBriefLine(line: string): string {
+  return line.trim().replace(/\s+/g, ' ');
+}
+
 /** Devuelve hasta 5 líneas; ante cualquier error devuelve [] y la portada simplemente no muestra el bloque. */
 export async function synthesizeOneMinuteBrief(dossiers: DossierSemaform[]): Promise<OneMinuteItem[]> {
   if (!dossiers.length) return [];
@@ -356,5 +361,5 @@ export async function synthesizeOneMinuteBrief(dossiers: DossierSemaform[]): Pro
   return parsed.items
     .filter((i) => ids.has(i.dossierId) && i.line.trim())
     .slice(0, 5)
-    .map((i) => ({ dossierId: i.dossierId, line: i.line.trim().replace(/s+/g, ' ') }));
+    .map((i) => ({ dossierId: i.dossierId, line: cleanBriefLine(i.line) }));
 }
