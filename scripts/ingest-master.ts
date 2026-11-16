@@ -72,14 +72,19 @@ function buildDailyAgenda(sports: EditionMasterPayload['sportsHub']): EditionMas
   return today.sort((a, b) => a.timeLima.localeCompare(b.timeLima)).slice(0, 8);
 }
 
+/** v1.4: cuánto texto íntegro de cada artículo llega al redactor y cuántos hechos se sintetizan. */
+const FULL_TEXT_CHARS = 6000;
+const MAX_CLUSTERS_TO_SYNTHESIS = 85;
+
 async function prepareClusters(clusters: ReturnType<typeof rankClustersForSynthesis>, log: RunLog): Promise<SynthesisCluster[]> {
-  // Extractor profundo solo donde hace falta (texto < 250 caracteres o sin imagen), máx. 3 artículos por clúster.
-  const targets = clusters.flatMap((c) => c.articles.slice(0, 3).filter((a) => a.leadParagraphs.length < 250 || !a.imageUrl));
+  // v1.4 (doc 08 §3): texto COMPLETO de los 3 mejores artículos de cada clúster, no solo el resumen del RSS.
+  // Antes solo se extraía si el RSS traía < 250 caracteres y se cortaba en 1,600: por eso las notas salían cortas.
+  const targets = clusters.flatMap((c) => [...c.articles].sort((a, b) => b.priorityWeight - a.priorityWeight).slice(0, 3));
   const enriched = await settleWithConcurrency(targets, 6, (a) => extractVerifiedArticleData(a.url));
   enriched.forEach((r, i) => {
     const article = targets[i]!;
     if (r.status === 'rejected') return log.warn(`Extractor ${article.outletName}`, r.reason);
-    if (r.value.bodyText.length > article.leadParagraphs.length) article.leadParagraphs = r.value.bodyText.slice(0, 1600);
+    if (r.value.bodyText.length > article.leadParagraphs.length) article.leadParagraphs = r.value.bodyText.slice(0, FULL_TEXT_CHARS);
     article.imageUrl ??= r.value.imageUrl;
   });
 
@@ -105,6 +110,16 @@ async function main() {
   const editionDate = todayIsoLima();
 
   console.log(`El Meridiano · Edición Maestra ${editionDate} ${PULSE_HOUR}${dryRun ? ' · DRY-RUN (sin escribir en Supabase)' : ''}`);
+
+  // v1.4 (doc 08 §6.2): el workflow tiene 3 disparos programados; si un disparo anterior ya publicó
+  // la edición de hoy con contenido, los siguientes salen sin hacer nada (idempotencia).
+  if (process.env.SKIP_IF_TODAY_EXISTS === '1' && store.canWrite) {
+    const { count } = await store.client!.from('dossiers').select('id', { count: 'exact', head: true }).eq('edition_date', editionDate);
+    if ((count ?? 0) >= 15) {
+      console.log(`La edición ${editionDate} ya está publicada (${count} notas): nada que hacer.`);
+      return;
+    }
+  }
   if (!store.canWrite) log.info('Sin SUPABASE_SERVICE_ROLE_KEY: modo dry-run');
   if (!isLlmConfigured()) log.info('Sin OPENAI_API_KEY: se recolecta y agrupa, pero no se sintetizan dossiers');
 
@@ -145,8 +160,8 @@ async function main() {
   });
   const allClusters = semantic.clusters;
   if (semantic.merges) console.log(`    agrupación semántica: ${semantic.merges} fusiones`);
-  // v1.3: 40 clústeres a síntesis (antes 30): tras el filtro de densidad quedan ~20–25 dossiers.
-  const selected = rankClustersForSynthesis(allClusters, 40);
+  // v1.4 (doc 08 §1): 85 clústeres a síntesis (antes 40, con tope real de 30): tras el filtro quedan ~60–70 notas.
+  const selected = rankClustersForSynthesis(allClusters, MAX_CLUSTERS_TO_SYNTHESIS);
   console.log(`    ${allClusters.length} clústeres · ${allClusters.filter((c) => distinctOutlets(c) >= 2).length} con 2+ medios · ${selected.length} a síntesis`);
 
   console.log('3/5 Extracción profunda y validación de fotografías…');

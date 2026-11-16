@@ -609,3 +609,14 @@
     }
   }
 }
+
+/* v1.4 · Nota primero: cámaras plegadas (doc 08 §2) */
+.chamber-fold details { border-top: 1px solid var(--ink); }
+.chamber-fold summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; font-family: var(--f-head); }
+.chamber-fold summary::-webkit-details-marker { display: none; }
+.chamber-fold .fold-title { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+.chamber-fold .fold-title::after { content: '  +'; color: var(--sec); font-weight: 700; }
+.chamber-fold details[open] .fold-title::after { content: '  −'; }
+.chamber-fold summary small { font-family: var(--f-text); font-size: 13.5px; color: var(--muted); text-align: right; }
+.chamber-fold .fold-body { padding-bottom: 8px; }
+.facts p { margin-bottom: 18px; }

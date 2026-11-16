@@ -1,9 +1,9 @@
 import { FrontPage } from '@/components/FrontPage';
 import { loadFrontPage } from '@/lib/edition-loader';
-import { formatMastheadDateLima } from '@/lib/lima-time';
+import { formatMastheadDateLima, hourMinuteLima, todayIsoLima } from '@/lib/lima-time';
 
-// ISR: el webhook /api/revalidate (Sprint 4) refresca al instante; este es el respaldo.
-export const revalidate = 300;
+// ISR: el webhook /api/revalidate refresca al instante; v1.4: respaldo cada 60 s (antes 300).
+export const revalidate = 60;
 
 const STATUS_COPY = {
   NOT_CONFIGURED: 'Conexión a Supabase pendiente: defina NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY.',
@@ -13,7 +13,15 @@ const STATUS_COPY = {
 
 export default async function HomePage() {
   const result = await loadFrontPage();
-  if (result.kind === 'READY') return <FrontPage edition={result.data.edition} dossiers={result.data.dossiers} editionNumber={result.data.editionNumber} />;
+  if (result.kind === 'READY') {
+    // v1.4 (doc 08 §6.2): aviso honesto si a partir de las 07:00 la edición mostrada no es la de hoy.
+    const today = todayIsoLima();
+    const stale = result.data.edition.edition_date !== today && hourMinuteLima() >= '07:00';
+    const notice = stale
+      ? `Estás viendo la edición del ${formatEditionDay(result.data.edition.edition_date)}. La de hoy se está preparando; última comprobación ${hourMinuteLima()}.`
+      : undefined;
+    return <FrontPage edition={result.data.edition} dossiers={result.data.dossiers} editionNumber={result.data.editionNumber} notice={notice} />;
+  }
 
   return (
     <main className="meridiano-shell">
@@ -34,4 +42,9 @@ export default async function HomePage() {
       </section>
     </main>
   );
+}
+
+function formatEditionDay(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y!, m! - 1, d!)));
 }

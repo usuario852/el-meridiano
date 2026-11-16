@@ -54,7 +54,22 @@ const AXIS_POLES: Record<NonNullable<DossierSemaform['steelmanDebate']>['ideolog
 
 const STAGES = ['Propuesta', 'Comisión', 'Pleno', 'Promulgada'];
 
-function Chamber({ index, total = 6, title, children, sectionRef }: { index: number; total?: number; title: string; children: ReactNode; sectionRef?: Ref<HTMLElement> }) {
+function Chamber({ index, total = 6, title, children, sectionRef, folded, hint }: { index: number; total?: number; title: string; children: ReactNode; sectionRef?: Ref<HTMLElement>; folded?: boolean; hint?: string }) {
+  // v1.4 (doc 08 §2): la nota va primero; comparaciones y posturas quedan plegadas al final.
+  if (folded) {
+    return (
+      <section aria-label={title} className="chamber chamber-fold">
+        <details>
+          <summary>
+            <span className="fold-title">{title}</span>
+            {hint ? <small>{hint}</small> : null}
+          </summary>
+          {/* El observador del contrapeso mira el cuerpo: cerrado no cuenta como leído. */}
+          <div ref={sectionRef as Ref<HTMLDivElement>} className="fold-body">{children}</div>
+        </details>
+      </section>
+    );
+  }
   return (
     <section ref={sectionRef} aria-label={title} className="chamber">
       <div className="ch-h">
@@ -354,7 +369,7 @@ export function DossierSemaformDrawer({
                   )}
                 </div>
 
-                <Chamber index={1} total={chambers} title="Los hechos duros verificados">
+                <Chamber index={1} total={chambers} title="La nota completa">
                   <div className="facts">
                     {dossier.keyFiguresGrid.length ? (
                       <div className="figrow">
@@ -402,11 +417,11 @@ export function DossierSemaformDrawer({
                   )}
                 </Chamber>
 
-                <Chamber index={3} total={chambers} title="La divergencia: cómo lo contó cada medio">
+                <Chamber index={3} total={chambers} title="La divergencia: cómo lo contó cada medio" folded hint={`${dossier.sourceMatrix.length} titulares originales`}>
                   <Divergence sources={dossier.sourceMatrix} telemetry={telemetry} />
                 </Chamber>
 
-                <Chamber index={4} total={chambers} title="El contrapeso empírico: las dos posturas" sectionRef={telemetry.counterweightRef}>
+                <Chamber index={4} total={chambers} title="El contrapeso empírico: las dos posturas" sectionRef={telemetry.counterweightRef} folded hint="El mejor argumento de cada lado">
                   {dossier.counterweightType === 'STEELMAN_DEBATE' && dossier.steelmanDebate ? (
                     <>
                       <p className="steel-note">El mejor argumento de cada lado, con su dato. Ninguna postura va siempre primero.</p>

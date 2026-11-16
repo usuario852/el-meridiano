@@ -9,6 +9,7 @@ Antes de escribir o modificar cualquier línea de código, estás OBLIGADO a con
 5. `./docs/05_DATA_INGESTION_AND_SCRAPING_PIPELINES.md` -> Conectores resilientes (`BCRP`, `FRED`, `Yahoo Finance`, `Finnhub`, `SBS`, `SMV`, `ESPN`, `OpenF1`, `PandaScore`, `TMDB`, `Kiosko.net`, 25 medios con *Bloomberg Línea* como eje y Blacklist estricta) + Deduplicación Jaccard/Coseno.
 6. `./docs/06_LLM_PROMPTS_AND_LIVE_ANALYST_SPEC.md` -> Síntesis paralela Map-Reduce en lotes de 5 clústeres, System Prompts literales, `json_schema` estricto y endpoint `/api/ask-ai` con Tavily Search + PIN de 4 dígitos.
 7. `./docs/07_CLAUDE_EXECUTION_PLAYBOOK_AND_QA.md` -> Orden de los 5 Sprints, Suite E2E de Playwright (`tests/meridiano.spec.ts`) y Workflows de GitHub Actions (`master-edition.yml` y `delta-pulse.yml`).
+8. `./docs/08_V1.3_EDICION_COMPLETA_Y_MOVIL.md` -> **Prevalece sobre 01–07.** 60–70 notas en tres niveles, nota completa primero (comparaciones plegadas), texto íntegro de las fuentes, más fuentes (Negocios Perú y América Latina), barra líquida y gestos en móvil, y edición puntual con vigilante. Referencia visual: `./design/prototipo-v3.html`.
 
 ## Reglas Inquebrantables de Ejecución:
 - CERO datos simulados (`mockData`) o `// TODO` en el código de producción.

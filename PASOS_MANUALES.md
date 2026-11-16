@@ -48,3 +48,15 @@ YouTube queda fuera de la v1 (lo decidiste así).
 Todo encendido. Llaves cargadas en GitHub Actions y Vercel; la Edición Maestra corre sola a las
 06:02 (lista a las 06:45) y el pulso cada 2 horas. Para cambiar una llave: edita `.env.local`
 y pídele a Claude que la vuelva a subir.
+
+## 6. Vigilante de la edición (v1.4, 16/11/2026) — 2 minutos
+
+El horario de GitHub no disparó la edición del lunes. Supabase ahora vigila a las 06:08 y 06:45 y la
+lanza si falta, pero necesita un token de GitHub que solo tú puedes crear:
+
+1. github.com → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → «Generate new token».
+2. Nombre `meridiano-vigilante`, expiración 1 año, **Repository access: Only select repositories → el-meridiano**.
+3. Permissions → Repository → **Actions: Read and write**. Generar y copiar (`github_pat_…`).
+4. supabase.com → proyecto **el-meridiano** → SQL Editor → pegar y ejecutar (con tu token):
+   `select vault.create_secret('github_pat_…', 'github_dispatch_token');`
+5. Listo. Para comprobar: `select * from edition_watchdog_log order by ran_at desc limit 5;`

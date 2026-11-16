@@ -6,14 +6,24 @@ on:
     # y puede saltarse ejecuciones. Se adelanta a 06:02 Lima (11:02 UTC, fuera del minuto :00)
     # para que la edición esté lista a las 06:45 incluso con retraso.
     - cron: '2 11 * * *'
+    # v1.4: el lunes 16 el disparo de las 06:02 no llegó. Dos disparos de respaldo (06:20 y 06:35 Lima);
+    # si la edición de hoy ya existe, salen al instante (SKIP_IF_TODAY_EXISTS). El vigilante externo
+    # en Supabase (pg_cron, doc 08 §6.2) cubre el caso en que GitHub no dispare ninguno.
+    - cron: '20 11 * * *'
+    - cron: '35 11 * * *'
   workflow_dispatch:
+
+concurrency:
+  group: master-edition
+  cancel-in-progress: false
 
 jobs:
   master-morning-edition:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       TZ: 'America/Lima'
+      SKIP_IF_TODAY_EXISTS: ${{ github.event_name == 'schedule' && '1' || '' }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

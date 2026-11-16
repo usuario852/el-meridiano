@@ -6,6 +6,22 @@ Busca `[ERRATA v1.1]` en los docs para ver cada cambio en su contexto.
 
 ---
 
+## v1.4 — 2026-11-16 (Claude Chat, desplegado directo a producción)
+
+El lector pidió más notas, notas completas, menos comparativa y que la edición salga a tiempo. Spec completa en **`docs/08_V1.3_EDICION_COMPLETA_Y_MOVIL.md`** (prevalece sobre 01–07). Ya implementado en `main`:
+
+| Problema | Causa encontrada | Arreglo en código |
+| :--- | :--- | :--- |
+| El lunes 16 seguía la edición del domingo | El cron de GitHub Actions **nunca disparó** (0 corridas programadas; solo manuales) | 3 disparos (06:02, 06:20, 06:35) con `SKIP_IF_TODAY_EXISTS` y `concurrency`; vigilante en Supabase (`pg_cron` + `pg_net`, migración `20261116_vigilante_edicion.sql`) que dispara el workflow si a las 06:08/06:45 falta la edición; aviso en portada si después de las 07:00 se muestra otra fecha; `revalidate = 60` |
+| Pocas noticias (29) | Tope fijo de 30 clústeres en `synthesizeAllClustersInBatches` | Hasta 85 clústeres, en lotes de 5 con concurrencia 6 |
+| Notas incompletas | El redactor recibía solo 1,400 caracteres del RSS por artículo; el extractor solo corría si el RSS traía < 250 y cortaba en 1,600 | Texto íntegro de los 3 mejores artículos por clúster (hasta 6,000 caracteres); prompt de "nota completa" de 7–10 párrafos cuando hay material |
+| La comparativa distrae | Cámaras 3 y 4 abiertas en medio de la lectura | "La nota completa" primero; divergencia y posturas plegadas (`<details>`); la telemetría del contrapeso solo cuenta con el pliegue abierto |
+
+**Pendiente del lector:** crear el token `github_dispatch_token` en Supabase Vault para activar el vigilante (ver `PASOS_MANUALES.md` §6).
+**Pendiente para Claude Code (doc 08):** contratos `tier`/`deskSection`/`whatsNextEs`, secciones de escritorio y breves, nuevas fuentes del §4 y tests 5–7.
+
+---
+
 ## v1.2 — 2026-11-15 (Claude Chat) · Nueva dirección visual: periódico orgánico, sin serif
 
 El lector descartó la estética de terminal y aprobó la de `design/prototipo-v2.html`: papel, columnas, color por sección y gráficos de datos como imagen. **Reemplaza la tipografía y la paleta de v1.0.** Busca `[ERRATA v1.2]` en los docs. **También responde los 17 pendientes de Claude Code** (ver la sección de pendientes al final).

@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="es" data-ink="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El Meridiano · Edición 06:45</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,300..900;1,400..700&family=Source+Sans+3:ital,wght@0,300..800;1,400..600&display=swap" rel="stylesheet">
+<style>
+/* El Meridiano, edición impresa: papel de diario, columnas con filetes, color por sección
+   (Economía rojo, Política azul tinta, Deportes azul, Cultura ocre) y gráficos de datos como imagen. */
+:root{
+  --paper:#F4F0E7;       /* papel de diario */
+  --paper-hi:#FBF9F4;    /* hoja del dossier */
+  --box:#EAE3D5;         /* recuadros */
+  --ink:#1A1917;
+  --ink-2:#3D3A35;
+  --muted:#67625A;
+  --rule:#D6CEBE;
+  --rule-2:#B9AF9C;
+  --rule-strong:#1A1917;
+  --eco:#C70000; --pol:#052962; --dep:#00618F; --cul:#735A3D;
+  --up:#146B41; --down:#B3261E;
+  --mark:#FCEB8C;        /* resaltador amarillo */
+  --chart-1:#2E5E8C; --chart-2:#9DB7CF; --chart-grid:#D6CEBE;
+  --scrim:rgba(26,25,23,.38);
+  --f-head:"Libre Franklin","Franklin Gothic Medium","Arial Narrow",system-ui,"Segoe UI",Arial,sans-serif;
+  --f-text:"Source Sans 3","Source Sans Pro",system-ui,"Segoe UI",Roboto,Arial,"Liberation Sans",sans-serif;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .09 0 0 0 0 .07 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme:light;
+}
+html[data-ink="night"]{
+  --paper:#171614; --paper-hi:#1E1C1A; --box:#26231F;
+  --ink:#ECE7DC; --ink-2:#C9C3B6; --muted:#9C968A;
+  --rule:#36322C; --rule-2:#4E4940; --rule-strong:#ECE7DC;
+  --eco:#FF6B5E; --pol:#8FB0F0; --dep:#5CB8E8; --cul:#D5B58A;
+  --up:#4CC98A; --down:#FF7B70; --mark:#5C4F12;
+  --chart-1:#8FB8E0; --chart-2:#3E5A75; --chart-grid:#36322C;
+  --scrim:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+*{-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font-family:var(--f-text);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background-image:var(--grain);background-attachment:fixed}
+html[data-ink="night"] body{background-image:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+input,select,textarea{font-size:16px}
+.num,.mono{font-variant-numeric:tabular-nums lining-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;left:0;top:0}
+.up{color:var(--up)} .down{color:var(--down)}
+.sec-ECONOMIA{--sec:var(--eco)} .sec-POLITICA{--sec:var(--pol)} .sec-DEPORTES{--sec:var(--dep)} .sec-CULTURA{--sec:var(--cul)}
+
+#progress{position:fixed;inset:0 0 auto 0;height:3px;background:var(--eco);transform-origin:left;transform:scaleX(0);z-index:60;transition:transform 380ms var(--ease-out)}
+
+.page{max-width:1480px;margin:0 auto;padding:0 32px}
+
+/* ---------- Franja superior ---------- */
+.topline{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 0;font-size:13.5px;color:var(--ink-2);border-bottom:1px solid var(--rule)}
+.topline-l{display:flex;flex-wrap:wrap;gap:4px 14px}
+.topline-l b{color:var(--ink);font-weight:600}
+.sample{font-family:var(--f-head);font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--eco);text-transform:uppercase}
+.topline-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.tbtn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;font-family:var(--f-head);font-size:13px;font-weight:600;border-radius:999px;transition:background-color 140ms ease}
+.tbtn svg{width:14px;height:14px}
+@media (hover:hover) and (pointer:fine){.tbtn:hover{background:var(--box)}}
+.tbtn .k{font-family:var(--f-text);font-weight:600;font-size:11px;color:var(--muted);border:1px solid var(--rule-2);border-radius:4px;padding:0 4px}
+
+/* ---------- Cabecera (masthead) ---------- */
+.mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;padding:22px 0 14px}
+.ear{font-size:13.5px;line-height:1.35;color:var(--ink-2);max-width:250px}
+.ear b{display:block;font-family:var(--f-head);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin-bottom:3px}
+.ear-r{justify-self:end;text-align:right}
+.ear .wx{display:flex;align-items:center;gap:10px}
+.ear .wx svg{width:34px;height:34px;flex:none}
+.wordmark{margin:0;text-align:center;font-family:var(--f-head);font-weight:850;font-size:clamp(2.6rem,1.2rem + 4.6vw,5.4rem);line-height:.9;letter-spacing:-.045em}
+.wordmark span{color:var(--eco)}
+.motto{margin:8px 0 0;text-align:center;font-size:14px;color:var(--muted);font-style:italic}
+.seg{display:inline-flex;margin-top:8px;border:1px solid var(--rule-2);border-radius:999px;padding:2px}
+.seg button{padding:4px 11px;font-family:var(--f-head);font-size:12.5px;font-weight:600;border-radius:999px;transition:none;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.dateline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:7px 0;border-top:3px solid var(--rule-strong);border-bottom:1px solid var(--rule-strong);font-family:var(--f-head);font-size:12.5px;font-weight:600;letter-spacing:.02em}
+.dateline span:nth-child(2){color:var(--muted);font-weight:500}
+
+/* ---------- Navegación de secciones ---------- */
+.nav{display:flex;align-items:center;gap:22px;padding:0;border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:none;position:relative}
+.nav::-webkit-scrollbar{display:none}
+.nav-g{display:flex;gap:2px;white-space:nowrap}
+.nbtn{padding:12px 9px 10px;font-family:var(--f-head);font-size:15px;font-weight:600;color:var(--ink-2);border-bottom:4px solid transparent;transition:none}
+.nbtn[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--sec,var(--ink))}
+.nbtn.sec{color:var(--sec)}
+.nbtn.sec[aria-pressed="true"]{color:var(--sec)}
+.topics{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px;color:var(--muted)}
+.topic{padding:4px 9px;border-radius:999px;border:1px solid var(--rule-2);font-weight:600;color:var(--ink-2);font-size:13.5px;transition:none}
+.topic[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.search{display:flex;align-items:center;gap:6px;margin-left:auto;padding:4px 10px;border:1px solid var(--rule-2);border-radius:999px;min-width:180px}
+.search input{border:0;background:transparent;outline:none;width:100%;font-size:15px}
+.search svg{width:14px;height:14px;color:var(--muted);flex:none}
+
+/* ---------- Franja de mercados ---------- */
+.markets{-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent);display:flex;gap:26px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:none;font-size:14px;white-space:nowrap}
+.markets::-webkit-scrollbar{display:none}
+.markets .lbl{font-family:var(--f-head);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.mk-i{display:inline-flex;gap:6px;align-items:baseline}
+.mk-i span:first-child{color:var(--muted)}
+.mk-i b{font-weight:600}
+.mk-i .ch{font-size:13px}
+
+/* ---------- Portada: grilla ---------- */
+.front{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,6fr) minmax(0,3fr);column-gap:0;align-items:start;padding-top:4px}
+.col{min-width:0;padding:18px 0 56px}
+.col-left{padding-right:24px}
+.col-center{padding:18px 26px 56px;border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+.col-right{padding-left:24px}
+.sect{margin-bottom:28px}
+.sect-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:3px solid var(--sec,var(--ink));padding-top:7px;margin-bottom:12px}
+.sect-h h2{margin:0;font-family:var(--f-head);font-size:17px;font-weight:800;letter-spacing:-.01em;color:var(--sec,var(--ink))}
+.sect-h span{font-size:13px;color:var(--muted)}
+
+/* ---------- Kicker al estilo diario ---------- */
+.kick{font-family:var(--f-head);font-weight:700;color:var(--sec)}
+.kick::after{content:" /";color:var(--rule-2);font-weight:400}
+.overline{font-family:var(--f-head);font-size:13px;font-weight:700;color:var(--sec);margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.overline .src-n{color:var(--muted);font-weight:500}
+.overline .blindtag{background:var(--ink);color:var(--paper);padding:1px 7px;border-radius:999px;font-size:11.5px;letter-spacing:.02em}
+
+/* ---------- Gran portada ---------- */
+.lead{padding-bottom:24px;border-bottom:1px solid var(--rule-strong);margin-bottom:6px}
+.lead h2{margin:0 0 12px;font-family:var(--f-head);font-size:clamp(2.1rem,1rem + 2.6vw,3.55rem);line-height:1.02;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+.lead h2 button,.card h3 button{font:inherit;letter-spacing:inherit;line-height:inherit;text-align:left}
+.standfirst{margin:0 0 16px;font-size:20px;line-height:1.4;color:var(--ink-2);text-wrap:pretty}
+.byline{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13.5px;color:var(--muted);padding:9px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:16px}
+.byline b{color:var(--ink);font-weight:600}
+.update{display:none;margin:0 0 12px;padding:9px 12px;background:var(--mark);color:#1A1917;font-size:14.5px;line-height:1.4;border-left:4px solid var(--sec)}
+.update b{font-family:var(--f-head);font-weight:800;margin-right:6px}
+body.mode-live .has-update > .update{display:block}
+figure{margin:0}
+.art{display:block;width:100%;height:auto;background:var(--box)}
+figcaption{font-size:13px;color:var(--muted);padding:6px 0 0;line-height:1.35}
+figcaption b{color:var(--ink-2);font-weight:600}
+.lead-cols{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:26px;margin-top:18px}
+.lead-text{columns:2;column-gap:24px;column-rule:1px solid var(--rule)}
+.lead-text p{margin:0 0 12px;font-size:16.5px;line-height:1.55;text-wrap:pretty;hyphens:auto;hyphenate-limit-chars:8 4 4}
+.lead-text p:first-child::first-letter{float:left;font-family:var(--f-head);font-weight:800;font-size:3.6em;line-height:.82;padding:4px 8px 0 0;color:var(--eco)}
+.more{display:inline-flex;align-items:center;gap:8px;margin-top:6px;font-family:var(--f-head);font-weight:700;font-size:15px;color:var(--ink);border-bottom:2px solid var(--sec);padding-bottom:2px}
+.figbox{background:var(--box);padding:14px 14px 6px;border-top:3px solid var(--sec);align-self:start}
+.figbox h4{margin:0 0 8px;font-family:var(--f-head);font-size:14px;font-weight:800}
+.figbox div{padding:8px 0;border-top:1px solid var(--rule-2)}
+.figbox .v{display:block;font-family:var(--f-head);font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.figbox .l{display:block;font-size:13.5px;color:var(--ink-2);line-height:1.3}
+.srcline{margin-top:14px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}
+.srcline button{font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+
+/* ---------- Historias ---------- */
+.stories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px}
+.card{position:relative;padding:16px 0 18px;border-top:1px solid var(--rule);min-width:0;scroll-margin-top:24px}
+.card.wide{grid-column:1 / -1}
+.card.wide.has-art{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px}
+.card figure{margin-bottom:10px}
+.card.wide.has-art figure{margin:0}
+.card h3{margin:0 0 7px;font-family:var(--f-head);font-size:22px;line-height:1.12;font-weight:700;letter-spacing:-.018em;text-wrap:balance}
+.card.wide h3{font-size:27px}
+.card p{margin:0;font-size:16px;line-height:1.5;color:var(--ink-2);text-wrap:pretty}
+.card .foot-l{margin-top:9px;font-size:13px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+.card .readmark{display:none;color:var(--up);font-weight:600}
+.card.read .readmark{display:inline}
+.card.read h3{color:var(--ink-2)}
+.card.is-focused::before,.lead.is-focused::before{content:"";position:absolute;left:-14px;top:16px;bottom:18px;width:3px;background:var(--sec)}
+.lead{position:relative}
+.lead.is-focused::before{top:0;bottom:24px}
+.qfig{display:flex;align-items:baseline;gap:8px;margin-top:10px}
+.qfig b{font-family:var(--f-head);font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--sec)}
+.qfig span{font-size:14px;color:var(--ink-2)}
+@media (hover:hover) and (pointer:fine){
+  .card:hover h3 button,.lead h2 button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--sec)}
+}
+.hidden-by-filter{display:none!important}
+.empty{display:none;padding:28px 0;color:var(--muted)}
+
+/* ---------- Auditoría dominical ---------- */
+.audit{grid-column:1 / -1;margin:8px 0 6px;background:var(--box);padding:20px 22px;border-top:4px solid var(--ink);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:26px}
+.audit .over{font-family:var(--f-head);font-size:13px;font-weight:700;color:var(--eco)}
+.audit h3{margin:4px 0 10px;font-family:var(--f-head);font-size:26px;line-height:1.08;font-weight:800;letter-spacing:-.02em}
+.audit .big{font-family:var(--f-head);font-size:52px;font-weight:300;letter-spacing:-.04em;line-height:1}
+.audit .big small{display:block;font-family:var(--f-text);font-size:14px;letter-spacing:0;color:var(--ink-2);margin-top:4px;font-weight:400}
+.audit p{margin:0 0 10px;font-size:15.5px;line-height:1.5}
+.audit p b{font-family:var(--f-head);font-weight:700}
+.audit .spots{border-top:1px solid var(--rule-2);margin-top:6px;padding-top:6px}
+.audit .spots h4{margin:6px 0 4px;font-family:var(--f-head);font-size:14px;font-weight:800}
+.audit .spots button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:7px 0;border-bottom:1px solid var(--rule-2);font-size:15px;font-weight:600}
+.audit .spots button span:last-child{font-weight:400;color:var(--muted);font-size:13px;white-space:nowrap}
+
+/* ---------- Columna izquierda ---------- */
+.kiosk{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cover{display:flex;flex-direction:column;gap:5px;background:var(--paper-hi);box-shadow:0 1px 0 var(--rule-2),0 3px 10px rgba(26,25,23,.08);padding:9px 8px 8px;aspect-ratio:3/4;overflow:hidden;transition:transform 160ms var(--ease-out)}
+html[data-ink="night"] .cover{box-shadow:none;border:1px solid var(--rule)}
+.cover:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.cover:hover{transform:translateY(-2px) rotate(-.4deg)}}
+.cover .cn{font-family:var(--f-head);font-size:13px;font-weight:900;letter-spacing:-.02em;text-align:center;border-bottom:2px solid var(--ink);padding-bottom:3px;line-height:1.1}
+.cover .ch{font-family:var(--f-head);font-size:11.5px;line-height:1.12;font-weight:800;letter-spacing:-.01em}
+.cover .ci{flex:1;min-height:30px;background:linear-gradient(var(--box),var(--box)) top/100% 52% no-repeat,repeating-linear-gradient(to bottom,var(--rule-2) 0 1px,transparent 1px 5px);opacity:.95}
+.kiosk-link{margin-top:10px;font-family:var(--f-head);font-size:14px;font-weight:700;border-bottom:2px solid var(--ink);padding-bottom:1px}
+.agenda{list-style:none;margin:0;padding:0}
+.agenda li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.agenda li:last-child{border-bottom:0}
+.agenda .t{font-family:var(--f-head);font-weight:800;font-size:15px}
+.agenda li.next .t{color:var(--eco)}
+.agenda .e{font-size:15px;line-height:1.3;font-weight:600}
+.agenda .e span{display:block;font-weight:400;font-size:13.5px;color:var(--muted)}
+.club{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;margin-bottom:12px}
+.club h3{margin:0;font-family:var(--f-head);font-size:19px;font-weight:800;letter-spacing:-.01em}
+.club p{margin:2px 0 0;font-size:14px;color:var(--ink-2)}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 12px;background:var(--box);margin-bottom:12px;font-family:var(--f-head)}
+.score .tm{font-weight:700;font-size:14px}
+.score .tm:last-child{text-align:right}
+.score .sc{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.score small{grid-column:1/-1;text-align:center;font-family:var(--f-text);font-size:12.5px;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.tab{padding:4px 10px;font-family:var(--f-head);font-size:13px;font-weight:600;color:var(--ink-2);border-radius:999px;border:1px solid var(--rule-2);transition:none}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
+.tbl td,.tbl th{padding:0 4px;height:34px;border-bottom:1px solid var(--rule);text-align:left;font-weight:400}
+.tbl th{font-family:var(--f-head);font-size:12px;font-weight:700;color:var(--muted);height:28px;border-bottom:1px solid var(--ink)}
+.tbl .r{text-align:right}
+.tbl tr.hl td{font-weight:700}
+.tbl td.num,.tbl th.num{font-variant-numeric:tabular-nums lining-nums}
+.culture{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.culture li{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}
+.culture svg{display:block;width:64px;height:auto}
+.culture .t{font-family:var(--f-head);font-size:15.5px;font-weight:700;line-height:1.2}
+.culture .s{font-size:14px;color:var(--ink-2);margin-top:2px}
+.culture .b{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--cul)}
+
+/* ---------- Columna derecha: mercados ---------- */
+.chart-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.chart-top h3{margin:0;font-family:var(--f-head);font-size:16px;font-weight:800}
+.chart-top .sub{font-size:13.5px;color:var(--ink-2)}
+.chart-top .px{font-family:var(--f-head);font-size:22px;font-weight:800;letter-spacing:-.02em}
+.tf{display:inline-flex;gap:2px}
+.tf button{font-family:var(--f-head);font-size:12.5px;font-weight:600;padding:3px 8px;border-radius:999px;transition:none;color:var(--ink-2)}
+.tf button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.chart{position:relative;height:190px}
+.chart svg{display:block;width:100%;height:100%}
+.chart .yl{font-family:var(--f-text);font-size:11.5px;fill:var(--muted)}
+.chart-src{font-size:12px;color:var(--muted);margin-top:2px}
+.chart-read{min-height:42px;margin-top:8px;font-size:14px;line-height:1.4;color:var(--ink-2)}
+.chart-read b{color:var(--ink)}
+.chart-read button{font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.banks{font-size:14px}
+.banks td,.banks th{height:38px;white-space:nowrap;padding:0 3px}
+.bank{display:flex;align-items:center;gap:8px;font-family:var(--f-head);font-weight:700;font-size:14px}
+.bmark{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-head);font-size:8.5px;font-weight:800;color:#fff;flex:none}
+.banks tbody tr{cursor:pointer}
+.banks tr.sel td{background:var(--box)}
+@media (hover:hover) and (pointer:fine){.banks tbody tr:hover td,.assets tbody tr:hover td{background:var(--box)}}
+.parent{color:var(--muted)}
+.parent small{font-size:11px;margin-left:3px}
+.note{font-size:13px;color:var(--muted);line-height:1.4;margin:8px 0 0}
+.smv{margin-top:10px;padding:10px 12px;background:var(--box);border-left:4px solid var(--eco);font-size:14px;line-height:1.45}
+.smv b{font-family:var(--f-head);font-weight:800}
+.assets tbody tr{cursor:pointer}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.calc label{display:flex;flex-direction:column;gap:2px;font-family:var(--f-head);font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.calc input{font-family:var(--f-head);font-weight:700;font-variant-numeric:tabular-nums;border:0;border-bottom:1px solid var(--ink);background:transparent;padding:5px 0;color:var(--ink);width:100%;outline:none}
+.calc input:focus{border-bottom-width:2px;padding-bottom:4px}
+.mirror p{margin:0 0 12px;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.axis{margin:0 0 14px}
+.axis-l{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px}
+.axis-l b{font-family:var(--f-head);font-weight:700;font-size:13.5px}
+.axis-t{position:relative;height:16px}
+.axis-t::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:var(--rule);border-radius:2px}
+.axis-t::after{content:"";position:absolute;left:50%;top:2px;width:1px;height:12px;background:var(--rule-2)}
+.axis-t .bar{position:absolute;top:7px;height:2px;background:var(--ink)}
+.axis-t i{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--paper);border:2px solid var(--ink);transition:left 420ms cubic-bezier(0.77,0,0.175,1)}
+.axis-v{font-size:12.5px;color:var(--muted);text-align:center}
+.rigor{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:4px 0 12px}
+.rigor b{font-family:var(--f-head);font-size:40px;font-weight:300;letter-spacing:-.04em;line-height:1}
+.rigor span{font-size:14px;color:var(--ink-2);line-height:1.35}
+.blind{padding:12px 14px;background:var(--box);border-top:3px solid var(--eco);font-size:15px;line-height:1.4}
+.blind b{display:block;font-family:var(--f-head);font-size:13px;font-weight:800;color:var(--eco);margin-bottom:3px}
+.blind button{margin-top:6px;font-family:var(--f-head);font-weight:700;border-bottom:2px solid var(--eco)}
+.session{margin-top:10px;font-size:13px;color:var(--muted)}
+
+/* ---------- Píldoras vivas y popovers ---------- */
+.pill{display:inline;font:inherit;color:var(--ink);border-bottom:1px dotted var(--ink-2);cursor:pointer;padding:0}
+.pill .num{font-size:.8em;font-weight:600;margin-left:3px;white-space:nowrap}
+.pop{position:fixed;z-index:80;width:240px;background:var(--paper-hi);border:1px solid var(--rule-2);border-radius:6px;box-shadow:0 10px 30px rgba(26,25,23,.16);padding:12px;transform-origin:var(--origin,bottom center);opacity:0;transform:scale(.96) translateY(4px);pointer-events:none;transition:opacity 150ms var(--ease-out),transform 150ms var(--ease-out)}
+.pop.open{opacity:1;transform:none;pointer-events:auto}
+.pop.instant{transition-duration:0ms}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:6px}
+.pop .ph b{font-family:var(--f-head);font-weight:800}
+.pop svg{display:block;width:100%;height:58px}
+.pop .cap{font-size:12px;color:var(--muted)}
+.pop .pbtn{margin-top:8px;font-family:var(--f-head);font-size:13.5px;font-weight:700;border-bottom:2px solid var(--ink)}
+.peek{width:330px}
+.peek .pk-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-family:var(--f-head);font-size:14px;font-weight:800;margin-bottom:6px}
+.peek .pk-top span{font-family:var(--f-text);font-weight:400;font-size:13px;color:var(--muted)}
+.peek h4{margin:0 0 6px;font-family:var(--f-head);font-size:16px;line-height:1.25;font-weight:700}
+.peek p{margin:0;font-size:14px;line-height:1.45;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+mark{background:var(--mark);color:inherit;padding:0 2px}
+
+/* ---------- El dossier (drawer) ---------- */
+.scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity 380ms var(--ease-drawer);z-index:69}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;width:720px;max-width:94vw;height:100dvh;background:var(--paper-hi);z-index:70;transform:translate3d(100%,0,0);transition:transform 380ms var(--ease-drawer);box-shadow:-1px 0 0 var(--rule-2),-20px 0 50px rgba(26,25,23,.18);display:flex;flex-direction:column;visibility:hidden}
+.drawer.open{transform:translate3d(0,0,0);visibility:visible}
+.drawer.closing{visibility:visible}
+.handle{display:none}
+.dr-head{display:flex;align-items:center;gap:8px;padding:12px 22px;border-bottom:1px solid var(--rule)}
+.dr-head .overline{flex:1;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;height:36px;padding:0 10px;border:1px solid var(--rule-2);border-radius:999px;font-family:var(--f-head);font-size:13px;font-weight:600;transition:transform 140ms var(--ease-out),background-color 140ms ease}
+.ibtn:active{transform:scale(.97)}
+.ibtn svg{width:14px;height:14px}
+.ibtn[aria-pressed="true"]{background:var(--ink);color:var(--paper-hi);border-color:var(--ink)}
+.dr-body{overflow-y:auto;overscroll-behavior:contain;flex:1;padding:0 40px 80px}
+.dr-intro{padding:26px 0 8px}
+.dr-intro h2{margin:0 0 12px;font-family:var(--f-head);font-size:clamp(1.9rem,1.3rem + 1.5vw,2.6rem);line-height:1.05;font-weight:800;letter-spacing:-.028em;text-wrap:balance}
+.dr-intro .standfirst{font-size:19px}
+.dr-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--muted);padding:9px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:18px}
+.dr-meta b{color:var(--ink);font-weight:600}
+.dr-intro figure{margin-bottom:6px}
+.chamber{padding:22px 0 8px}
+.ch-h{margin:0 0 14px;padding-top:10px;border-top:1px solid var(--ink)}
+.ch-h small{display:block;font-family:var(--f-head);font-size:12.5px;font-weight:700;color:var(--sec);margin-bottom:2px}
+.ch-h h3{margin:0;font-family:var(--f-head);font-size:22px;font-weight:800;letter-spacing:-.02em}
+.facts p{margin:0 0 16px;font-size:18.5px;line-height:1.62;max-width:64ch;text-wrap:pretty}
+.facts p:first-of-type::first-letter{float:left;font-family:var(--f-head);font-weight:800;font-size:3.5em;line-height:.8;padding:5px 9px 0 0;color:var(--sec)}
+.figrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 20px;border-top:3px solid var(--sec);background:var(--box)}
+.figrow div{padding:12px 14px}
+.figrow div + div{border-left:1px solid var(--rule-2)}
+.figrow .v{display:block;font-family:var(--f-head);font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.figrow .l{display:block;font-size:13.5px;font-weight:600;margin-top:2px}
+.figrow .c{display:block;font-size:13px;color:var(--ink-2)}
+.quote{display:grid;grid-template-columns:72px 1fr;gap:16px;margin-bottom:8px}
+.portrait{width:72px;height:72px;border-radius:50%;overflow:hidden;background:var(--box)}
+.portrait svg{display:block;width:100%;height:100%}
+blockquote{margin:0}
+blockquote p{margin:0 0 8px;font-family:var(--f-head);font-size:21px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+blockquote p::before{content:"“";color:var(--sec);font-weight:900;margin-right:2px}
+blockquote p::after{content:"”";color:var(--sec);font-weight:900}
+blockquote cite{font-style:normal;font-size:14px;color:var(--ink-2)}
+blockquote cite b{font-weight:700;color:var(--ink)}
+.heme{margin-top:12px;padding:10px 12px;background:var(--mark);color:#1A1917;font-size:15px;line-height:1.45}
+.heme b{font-family:var(--f-head);font-weight:800;margin-right:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{border:1px solid var(--rule-2);border-radius:999px;padding:6px 12px;font-family:var(--f-head);font-size:13.5px;font-weight:600;transition:transform 140ms var(--ease-out),background-color 140ms ease}
+.chips button:active{transform:scale(.97)}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--paper-hi);border-color:var(--ink)}
+.div-list{display:grid;gap:0}
+.div-item{display:grid;grid-template-columns:150px 1fr auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--rule);align-items:baseline;font-size:15.5px}
+.div-item b{font-family:var(--f-head);font-weight:800;font-size:15px}
+.load{font-size:12.5px;font-weight:600;white-space:nowrap;padding:2px 8px;border-radius:999px;border:1px solid var(--rule-2)}
+.load.alta{background:var(--mark);color:#1A1917;border-color:transparent}
+.f2f{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px}
+.f2f article{border-top:3px solid var(--ink);padding-top:8px}
+.f2f h4{margin:0 0 4px;font-family:var(--f-head);font-size:13.5px;font-weight:800}
+.f2f h5{margin:0 0 6px;font-family:var(--f-head);font-size:17px;line-height:1.2;font-weight:700}
+.f2f p{margin:0;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.steel{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.thesis{padding:4px 22px 6px 0;min-width:0}
+.thesis + .thesis{padding:4px 0 6px 22px;border-left:1px solid var(--rule)}
+.thesis .pole{font-family:var(--f-head);font-size:12.5px;font-weight:800;color:var(--muted)}
+.thesis h4{margin:4px 0 8px;font-family:var(--f-head);font-size:19px;line-height:1.2;font-weight:800;letter-spacing:-.01em}
+.thesis p{margin:0 0 12px;font-size:16.5px;line-height:1.55}
+.thesis .emp{background:var(--box);padding:10px 12px;font-size:15px;line-height:1.45;border-top:2px solid var(--ink)}
+.thesis .emp b{display:block;font-family:var(--f-head);font-size:12.5px;font-weight:800;margin-bottom:2px}
+.thesis .ref{margin-top:8px;font-size:13.5px;color:var(--muted);font-style:italic}
+.steel-note{margin:0 0 14px;font-size:15px;color:var(--ink-2)}
+.prec{margin-top:18px;padding:12px 14px;background:var(--box);font-size:15.5px;line-height:1.5}
+.prec b{display:block;font-family:var(--f-head);font-size:14px;font-weight:800;margin-bottom:2px}
+.legal{margin-top:20px}
+.legal h4{margin:0 0 2px;font-family:var(--f-head);font-size:16px;font-weight:800}
+.legal .sub{font-size:14px;color:var(--ink-2)}
+.legal-steps{display:grid;grid-template-columns:repeat(4,1fr);position:relative;margin:14px 0 16px}
+.legal-steps::before{content:"";position:absolute;left:8px;right:8px;top:8px;height:2px;background:var(--rule)}
+.lstep{position:relative;padding-top:24px;font-size:13.5px;color:var(--muted);line-height:1.25}
+.lstep::before{content:"";position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:var(--paper-hi);border:2px solid var(--rule-2)}
+.lstep.done::before{background:var(--ink);border-color:var(--ink)}
+.lstep.cur{color:var(--ink);font-weight:700}
+.lstep.cur::before{background:var(--eco);border-color:var(--eco);box-shadow:0 0 0 4px color-mix(in srgb,var(--eco) 22%,transparent)}
+.votebar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 6px}
+.votebar i{display:block;height:100%}
+.votebar .y{background:var(--ink)} .votebar .n{background:var(--rule-2)} .votebar .a{background:var(--box)}
+.votes-legend{display:flex;gap:16px;font-size:14px;color:var(--ink-2)}
+.votes-legend b{font-family:var(--f-head);font-weight:800;color:var(--ink)}
+.party{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:10px}
+.party th{font-family:var(--f-head);font-size:12px;font-weight:700;color:var(--muted);text-align:right;border-bottom:1px solid var(--ink);padding:4px 0}
+.party th:first-child{text-align:left}
+.party td{padding:6px 0;border-bottom:1px solid var(--rule)}
+.party td.num{text-align:right;width:52px}
+.ask-form{position:relative;display:flex;border:1px solid var(--rule-2);border-radius:999px;overflow:hidden;background:var(--paper)}
+.ask-form input{flex:1;border:0;background:transparent;padding:10px 16px;outline:none;min-width:0}
+.ask-form button{padding:0 16px;background:var(--ink);color:var(--paper-hi);font-family:var(--f-head);font-size:14px;font-weight:700}
+.answer{margin-top:12px;font-size:16px;line-height:1.55;display:none}
+.answer.show{display:block}
+.answer small{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.sources a{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid var(--rule);text-decoration:none}
+.sources a span:first-child{font-family:var(--f-head);font-size:16px;font-weight:700}
+.sources a span:last-child{font-size:13.5px;color:var(--muted);white-space:nowrap}
+
+/* ---------- Modales ---------- */
+.modal{position:fixed;inset:0;z-index:90;display:none;align-items:flex-start;justify-content:center;padding:10vh 16px 16px;background:var(--scrim)}
+.modal.open{display:flex}
+.modal-box{width:min(660px,100%);background:var(--paper-hi);border-radius:10px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.cmd-in{position:relative;display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--rule)}
+.cmd-in svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.cmd-in input{flex:1;border:0;background:transparent;outline:none;font-size:18px;min-width:0}
+.cmd-list{max-height:52vh;overflow:auto}
+.cmd-item{display:grid;grid-template-columns:1fr auto;gap:12px;width:100%;text-align:left;padding:11px 18px;border-bottom:1px solid var(--rule);font-family:var(--f-head);font-size:15.5px;font-weight:600}
+.cmd-item .s{font-family:var(--f-text);font-size:13px;font-weight:600;color:var(--sec)}
+.cmd-item[aria-selected="true"]{background:var(--box)}
+.cmd-ask{padding:12px 18px;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.45;background:var(--mark);color:#1A1917}
+.cmd-foot{padding:10px 18px;font-size:13px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+.kiosk-box{width:min(760px,100%)}
+.kiosk-view{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:18px}
+.kiosk-page{background:var(--paper);background-image:var(--grain);box-shadow:0 2px 14px rgba(0,0,0,.18);aspect-ratio:3/4;max-height:66vh;margin:0 auto;width:100%;max-width:440px;padding:22px;display:flex;flex-direction:column;gap:12px;overflow:hidden;color:#1A1917}
+.kiosk-page .kn{font-family:var(--f-head);font-size:34px;font-weight:900;letter-spacing:-.035em;text-align:center;border-bottom:3px solid #1A1917;padding-bottom:6px;line-height:1}
+.kiosk-page .kd{font-size:12.5px;text-align:center;color:#67625A;border-bottom:1px solid #1A1917;padding-bottom:6px}
+.kiosk-page .kh{font-family:var(--f-head);font-size:26px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.kiosk-page .ki{flex:1;background:linear-gradient(#DDD4C3,#DDD4C3) top/100% 55% no-repeat,repeating-linear-gradient(to bottom,#C9BFAC 0 1px,transparent 1px 7px)}
+.kiosk-foot{display:flex;justify-content:space-between;gap:12px;padding:10px 18px;border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+
+.toast{position:fixed;left:24px;bottom:24px;z-index:95;max-width:min(440px,calc(100vw - 48px));background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:8px;font-size:14.5px;line-height:1.45;opacity:0;transform:translateY(8px);transition:opacity 220ms var(--ease-out),transform 220ms var(--ease-out);pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.toast.show{opacity:1;transform:none}
+.toast b{display:block;font-family:var(--f-head);font-weight:800;font-size:13px;margin-bottom:1px}
+
+.colophon{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:16px 0 30px;border-top:3px solid var(--rule-strong);font-size:13.5px;color:var(--muted)}
+.colophon kbd{font-family:var(--f-text);font-size:12px;border:1px solid var(--rule-2);border-radius:4px;padding:0 5px;color:var(--ink-2)}
+.pressable{transition:transform 140ms var(--ease-out),background-color 140ms ease}
+.pressable:active{transform:scale(.97)}
+
+/* ---------- v3: nota completa ---------- */
+.article p{margin:0 0 18px;font-size:19px;line-height:1.65;max-width:64ch;text-wrap:pretty}
+.article p:first-child::first-letter{float:left;font-family:var(--f-head);font-weight:800;font-size:3.5em;line-height:.8;padding:5px 9px 0 0;color:var(--sec)}
+.article .figrow{margin:6px 0 24px}
+.pull{display:grid;grid-template-columns:72px 1fr;gap:16px;margin:8px 0 26px;padding:18px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.pull .heme{grid-column:1/-1}
+.whatsnext{margin:6px 0 10px;padding:16px 18px;background:var(--box);border-top:3px solid var(--sec)}
+.whatsnext h4{margin:0 0 8px;font-family:var(--f-head);font-size:17px;font-weight:800}
+.whatsnext ul{margin:0;padding-left:18px;font-size:16.5px;line-height:1.5}
+.whatsnext li{margin-bottom:4px}
+.fold{margin:18px 0 0;border-top:1px solid var(--ink)}
+.fold summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 0;font-family:var(--f-head)}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary span{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.fold summary span::after{content:"  +";color:var(--sec);font-weight:700}
+.fold[open] summary span::after{content:"  −"}
+.fold summary small{font-family:var(--f-text);font-size:13.5px;color:var(--muted);text-align:right}
+.fold > *:not(summary){margin-bottom:16px}
+.nextprev{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:28px;padding-top:14px;border-top:3px solid var(--ink)}
+.nextprev button{text-align:left;font-family:var(--f-head);font-weight:700;font-size:16px;line-height:1.25;padding:6px 0}
+.nextprev button.nx{text-align:right}
+.nextprev small{display:block;font-size:12.5px;color:var(--sec);margin-bottom:3px}
+.swipehint{display:none;text-align:center;font-size:13px;color:var(--muted);margin:16px 0 0}
+.dr-body{touch-action:pan-y}
+.dr-body.swiping{transition:none}
+.dr-body:not(.swiping){transition:transform 260ms var(--ease-out),opacity 260ms var(--ease-out)}
+/* ---------- v3: secciones y breves ---------- */
+.desk{margin-top:30px}
+.desk > .sect-h{border-top-width:4px}
+.breves{list-style:none;margin:0;padding:0;columns:2;column-gap:26px;column-rule:1px solid var(--rule)}
+.breves li{break-inside:avoid;display:block;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.45}
+.breves b{font-family:var(--f-head);font-size:13px;font-weight:800;color:var(--sec);margin-right:6px}
+/* ---------- v3: barra líquida (solo celular) ---------- */
+.tabbar{display:none}
+@media (max-width:860px){
+  body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  .breves{columns:1}
+  .swipehint{display:block}
+  .nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 82%,transparent);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);scroll-snap-type:x proximity;margin:0 -18px;padding:0 18px}
+  .nav .nbtn,.nav .topic{scroll-snap-align:start}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:65;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:64px;padding:5px;border-radius:26px;
+    background:color-mix(in srgb,var(--paper-hi) 55%,transparent);
+    -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+    border:1px solid rgba(255,255,255,.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(26,25,23,.06),0 14px 34px rgba(26,25,23,.20),0 2px 6px rgba(26,25,23,.08);
+    transition:transform 380ms var(--ease-drawer);touch-action:none;user-select:none;-webkit-user-select:none}
+  .tabbar.hide{transform:translateY(calc(100% + 30px))}
+  .tabbar button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:var(--f-head);font-size:10.5px;font-weight:700;color:var(--ink-2);border-radius:21px;transition:color 160ms ease}
+  .tabbar button svg{width:22px;height:22px}
+  .tabbar button[aria-current="page"]{color:var(--eco)}
+  .lens{position:absolute;z-index:0;top:5px;bottom:5px;left:5px;border-radius:21px;background:rgba(255,255,255,.72);
+    box-shadow:inset 0 1px 0 #fff,inset 0 -1px 2px rgba(26,25,23,.06),0 3px 10px rgba(26,25,23,.12);
+    transition:transform 480ms cubic-bezier(.3,1.35,.45,1),width 300ms var(--ease-out);will-change:transform}
+  .tabbar.dragging .lens{transition:transform 60ms linear}
+  html[data-ink="night"] .tabbar{border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px rgba(0,0,0,.5)}
+  html[data-ink="night"] .lens{background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ .tabbar,.nav{background:var(--paper-hi)} }
+  .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+  .nextprev{grid-template-columns:1fr}
+  .nextprev button.nx{text-align:left}
+}
+@media (hover:none){ .card{transition:transform 140ms var(--ease-out)} .card:active{transform:scale(.985)} }
+@media (prefers-reduced-motion:reduce){ .lens,.tabbar,.dr-body:not(.swiping){transition-duration:0ms!important} .card:active{transform:none} }
+
+/* ---------- Responsive ---------- */
+@media (max-width:1240px){
+  .front{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .col-center{grid-column:1;grid-row:1;border-left:0;padding-left:0}
+  .col-right{grid-column:2;grid-row:1 / span 2}
+  .col-left{grid-column:1;grid-row:2;padding:18px 26px 0 0;border-right:1px solid var(--rule);border-top:1px solid var(--rule-strong);display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+  .lead-cols{grid-template-columns:1fr}
+  .figbox{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px}
+  .figbox h4{grid-column:1/-1}
+}
+@media (max-width:1023px){
+  .drawer{width:100%;max-width:100%;height:94dvh;top:auto;bottom:0;border-radius:14px 14px 0 0;transform:translate3d(0,100%,0);box-shadow:0 -14px 40px rgba(0,0,0,.22)}
+  .drawer.open{transform:translate3d(0,0,0)}
+  .drawer.dragging{transition:none}
+  .handle{display:block;padding:9px 0 3px;touch-action:none;cursor:grab}
+  .handle i{display:block;width:40px;height:4px;border-radius:2px;margin:0 auto;background:var(--rule-2)}
+  .dr-head{padding:8px 16px 10px}
+  .ibtn{min-width:40px;height:40px}
+  .ibtn .lbl{display:none}
+  .dr-body{padding:0 20px 70px}
+}
+@media (max-width:860px){
+  .page{padding:0 18px}
+  .mast{grid-template-columns:1fr;gap:10px;padding:16px 0 12px}
+  .ear{display:none}
+  .ear-r{display:block;justify-self:center;text-align:center;max-width:none}
+  .ear-r b,.ear-r .nx{display:none}
+  .front{grid-template-columns:1fr}
+  .col-center,.col-right,.col-left{grid-column:1;grid-row:auto;border:0;padding-left:0;padding-right:0}
+  .col-center{order:1} .col-right{order:2;border-top:3px solid var(--rule-strong)} .col-left{order:3;display:block;border-top:3px solid var(--rule-strong)}
+  .lead-text{columns:1}
+  .audit{grid-template-columns:1fr}
+  .card.wide.has-art{grid-template-columns:1fr}
+  .topline{flex-direction:column;align-items:flex-start;gap:6px}
+}
+@media (max-width:600px){
+  .stories{grid-template-columns:1fr}
+  .standfirst{font-size:18px}
+  .figbox{grid-template-columns:1fr}
+  .figrow{grid-template-columns:1fr}
+  .figrow div + div{border-left:0;border-top:1px solid var(--rule-2)}
+  .steel{grid-template-columns:1fr}
+  .thesis + .thesis{padding:16px 0 6px;border-left:0;border-top:1px solid var(--rule)}
+  .div-item{grid-template-columns:1fr auto}
+  .div-item span:nth-child(2){grid-column:1/-1;grid-row:2}
+  .search{min-width:150px}
+  .dateline span:nth-child(2){display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+  .pressable:active,.ibtn:active,.cover:active,.chips button:active,.cover:hover{transform:none}
+  .pop,.toast{transform:none}
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<div class="page">
+  <div class="topline">
+    <div class="topline-l"><b>Domingo 15 de noviembre de 2026</b><span>Lima, Perú</span><span class="sample">Prototipo · contenido de ejemplo</span></div>
+    <div class="topline-r">
+      <button class="tbtn" type="button" id="hemerotecaBtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg>Hemeroteca</button>
+      <button class="tbtn" type="button" id="askBtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 4 4"/></svg>Preguntar a la IA <span class="k">⌘K</span></button>
+      <button class="tbtn" type="button" id="themeBtn" aria-label="Cambiar entre modo día y modo noche"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg><span id="themeLabel">Modo noche</span></button>
+    </div>
+  </div>
+
+  <header class="mast">
+    <div class="ear">
+      <b>El tiempo en Lima</b>
+      <div class="wx">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="15" cy="15" r="7" fill="#E8A33D"/><path d="M12 30h17a6 6 0 0 0 0-12 8 8 0 0 0-15.4 2.2A5 5 0 0 0 12 30z" fill="var(--box)" stroke="var(--ink-2)" stroke-width="1.4"/></svg>
+        <span>19 °C, nublado parcial.<br>Índice UV 6, alto al mediodía.</span>
+      </div>
+    </div>
+    <div>
+      <h1 class="wordmark">El Meridiano<span>.</span></h1>
+      <p class="motto">Lo que pasó, lo que dicen todos los lados y lo que viene</p>
+    </div>
+    <div class="ear ear-r">
+      <b>Esta edición</b>
+      <span class="nx">Cerrada a las 06:45. Próxima actualización: <strong id="nextPulse">09:00</strong></span>
+      <div><div class="seg" role="group" aria-label="Momento de la edición">
+        <button type="button" id="modeEd" aria-pressed="true">Edición 06:45</button>
+        <button type="button" id="modeLive" aria-pressed="false">En vivo c/2h</button>
+      </div></div>
+    </div>
+  </header>
+  <div class="dateline"><span>Año I · Número 47 · Edición dominical</span><span>Síntesis de 25 medios peruanos e internacionales</span><span>Lima, 15.11.2026</span></div>
+
+  <nav class="nav" aria-label="Secciones y filtros">
+    <div class="nav-g" role="group" aria-label="Geografía">
+      <button class="nbtn" type="button" data-geo="ALL" aria-pressed="true">Portada</button>
+      <button class="nbtn" type="button" data-geo="PERU" aria-pressed="false">Perú</button>
+      <button class="nbtn" type="button" data-geo="MUNDO" aria-pressed="false">Mundo</button>
+    </div>
+    <div class="nav-g" role="group" aria-label="Sección">
+      <button class="nbtn sec sec-ECONOMIA" type="button" data-cat="ECONOMIA" aria-pressed="false">Economía</button>
+      <button class="nbtn sec sec-POLITICA" type="button" data-cat="POLITICA" aria-pressed="false">Política</button>
+      <button class="nbtn sec sec-DEPORTES" type="button" data-cat="DEPORTES" aria-pressed="false">Deportes</button>
+      <button class="nbtn sec sec-CULTURA" type="button" data-cat="CULTURA" aria-pressed="false">Cultura</button>
+    </div>
+    <div class="topics" role="group" aria-label="Temas que seguimos"><span>Temas:</span><span id="threads" style="display:flex;gap:4px"></span></div>
+    <label class="search">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 4 4"/></svg>
+      <span class="sr">Filtrar noticias</span>
+      <input id="fsearch" type="search" placeholder="Buscar en la portada" autocomplete="off">
+    </label>
+  </nav>
+  <div class="markets" id="marketStrip" aria-label="Mercados al cierre"></div>
+
+  <main class="front">
+    <aside class="col col-left" aria-label="Quiosco, agenda, deportes y cultura">
+      <section class="sect">
+        <div class="sect-h"><h2>El quiosco de hoy</h2><span>4 portadas</span></div>
+        <div class="kiosk" id="kioskGrid"></div>
+        <button class="kiosk-link" type="button" id="kioskOpen">Ver las portadas completas</button>
+      </section>
+      <section class="sect">
+        <div class="sect-h"><h2>Agenda del domingo</h2><span>Hora de Lima</span></div>
+        <ol class="agenda" id="agenda"></ol>
+      </section>
+      <section class="sect sec-DEPORTES">
+        <div class="sect-h"><h2>Deportes</h2><span>Resultados al día</span></div>
+        <div id="club"></div>
+        <div class="tabs" role="tablist" aria-label="Competiciones" id="sportTabs"></div>
+        <div id="sportPanel" role="tabpanel"></div>
+      </section>
+      <section class="sect sec-CULTURA">
+        <div class="sect-h"><h2>Cartelera de Lima</h2><span>Esta semana</span></div>
+        <ul class="culture" id="culture"></ul>
+      </section>
+    </aside>
+
+    <section class="col col-center" aria-label="Portada">
+      <div id="leadSlot"></div>
+      <div class="stories" id="stories"></div>
+      <div id="desks"></div>
+      <p class="empty" id="emptyFilter">Ninguna noticia coincide con estos filtros. Vuelve a la portada completa.</p>
+    </section>
+
+    <aside class="col col-right" aria-label="Mercados y tu lectura">
+      <section class="sect sec-ECONOMIA">
+        <div class="sect-h"><h2>Mercados</h2><span>Cierre del viernes</span></div>
+        <div class="chart-top">
+          <div><h3 id="chSym">Dólar BCRP</h3><div class="sub" id="chSub"></div></div>
+          <div style="text-align:right"><div class="px num" id="chPx">3.749</div>
+            <div class="tf" role="group" aria-label="Periodo" id="tf">
+              <button type="button" data-tf="1D" aria-pressed="false">1D</button><button type="button" data-tf="1W" aria-pressed="false">1S</button><button type="button" data-tf="1M" aria-pressed="true">1M</button><button type="button" data-tf="1Y" aria-pressed="false">1A</button>
+            </div></div>
+        </div>
+        <div class="chart" id="chart"></div>
+        <div class="chart-src">Los puntos rojos marcan la noticia que movió el precio.</div>
+        <div class="chart-read" id="chartRead" aria-live="polite"></div>
+      </section>
+      <section class="sect sec-ECONOMIA">
+        <div class="sect-h"><h2>Los cuatro grandes bancos</h2><span>NYSE · BVL · SBS</span></div>
+        <div class="tabs" role="tablist" aria-label="Vista de bancos">
+          <button class="tab" role="tab" type="button" aria-selected="true" id="bankTabA">Bolsa</button>
+          <button class="tab" role="tab" type="button" aria-selected="false" id="bankTabM">Múltiplos</button>
+          <button class="tab" role="tab" type="button" aria-selected="false" id="bankTabB">Tasas SBS</button>
+        </div>
+        <div id="banks" style="overflow-x:auto"></div>
+        <p class="note">BBVA Perú y Scotiabank Perú no cotizan en Nueva York; su variación y múltiplos salen de la Bolsa de Lima.</p>
+        <div class="smv" id="smv"></div>
+      </section>
+      <section class="sect sec-ECONOMIA">
+        <div class="sect-h"><h2>Divisas, metales y cripto</h2><span>Toca para graficar</span></div>
+        <div style="overflow-x:auto"><table class="tbl assets" id="assets"></table></div>
+      </section>
+      <section class="sect">
+        <div class="sect-h"><h2>Calculadora de cambio</h2><span>Tipo BCRP</span></div>
+        <div class="calc" id="calc">
+          <label for="cPEN">Soles<input id="cPEN" inputmode="decimal" value="1000.00"></label>
+          <label for="cUSD">Dólares<input id="cUSD" inputmode="decimal"></label>
+          <label for="cEUR">Euros<input id="cEUR" inputmode="decimal"></label>
+          <label for="cBTC">Bitcoin<input id="cBTC" inputmode="decimal"></label>
+        </div>
+        <p class="note">Dólar 3.749 · Euro 4.020 · Bitcoin US$ 89,420</p>
+      </section>
+      <section class="sect mirror" id="mirror"></section>
+    </aside>
+  </main>
+
+  <footer class="colophon">
+    <span>El Meridiano · prototipo visual v3 · todo el contenido es de ejemplo</span>
+    <span>Teclado: <kbd>J</kbd> <kbd>K</kbd> moverse · <kbd>↵</kbd> abrir · <kbd>L</kbd> idioma · <kbd>Esc</kbd> cerrar · <kbd>/</kbd> buscar · <kbd>1</kbd>–<kbd>4</kbd> periodo</span>
+  </footer>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Navegación principal">
+  <span class="lens" id="lens" aria-hidden="true"></span>
+  <button type="button" data-tab="top" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="1.5"/><path d="M7 8h10M7 12h4M7 16h4M14 12h3v4h-3z"/></svg>Portada</button>
+  <button type="button" data-tab="desks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Secciones</button>
+  <button type="button" data-tab="markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg>Mercados</button>
+  <button type="button" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Buscar</button>
+  <button type="button" data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5"/></svg>Tú</button>
+</nav>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drTitle" data-testid="semaform-drawer">
+  <div class="handle" id="handle" aria-hidden="true"><i></i></div>
+  <div class="dr-head">
+    <span class="overline" id="drKicker"></span>
+    <button class="ibtn" type="button" id="voteUp" aria-pressed="false" aria-label="Más de este tema"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3.5 13.5 11h-11z"/></svg></button>
+    <button class="ibtn" type="button" id="voteDown" aria-pressed="false" aria-label="Menos de este tema"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 12.5 2.5 5h11z"/></svg></button>
+    <button class="ibtn" type="button" id="langBtn" data-testid="bilingual-toggle" aria-label="Alternar español e inglés original">ES ⇄ EN</button>
+    <button class="ibtn" type="button" id="fichaBtn" aria-label="Copiar ficha"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="4" cy="12" r="2"/><circle cx="4" cy="4" r="2"/><path d="M5.6 5.2 14 13M5.6 10.8 14 3"/></svg><span class="lbl">Ficha</span></button>
+    <button class="ibtn" type="button" id="closeBtn" aria-label="Cerrar"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg></button>
+  </div>
+  <div class="dr-body" id="drBody"></div>
+</aside>
+
+<div class="modal" id="cmd" role="dialog" aria-modal="true" aria-label="Preguntar a la IA o buscar en la hemeroteca">
+  <div class="modal-box">
+    <div class="cmd-in">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 4 4"/></svg>
+      <label for="cmdInput" class="sr">Buscar o preguntar</label>
+      <input id="cmdInput" placeholder="Busca en la hemeroteca o pregunta algo" autocomplete="off">
+    </div>
+    <div class="cmd-list" id="cmdList" role="listbox" aria-label="Resultados"></div>
+    <div class="cmd-foot"><span>↑ ↓ elegir · ↵ abrir · Esc cerrar</span><span>En producción busca con Tavily y en la hemeroteca de Supabase</span></div>
+  </div>
+</div>
+
+<div class="modal" id="kiosk" role="dialog" aria-modal="true" aria-label="Quiosco de portadas">
+  <div class="modal-box kiosk-box">
+    <div class="kiosk-view">
+      <button class="ibtn" type="button" id="kPrev" aria-label="Portada anterior">←</button>
+      <div class="kiosk-page" id="kPage"></div>
+      <button class="ibtn" type="button" id="kNext" aria-label="Portada siguiente">→</button>
+    </div>
+    <div class="kiosk-foot"><span id="kCount"></span><span>Vista previa: la ingesta real trae la foto de cada portada impresa</span></div>
+  </div>
+</div>
+
+<div class="pop" id="pop" role="tooltip"></div>
+<div class="pop peek" id="peek" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   DATOS DE EJEMPLO (contrato: docs/01 · DossierSemaform, MarketsSnapshot)
+   ===================================================================== */
+const PILLS = {
+  'BCRP':       { sym:'USD/PEN',  asset:'USD/PEN',  price:'3.749',    chg: 0.12 },
+  'Credicorp':  { sym:'BAP',      asset:'BAP',      price:'$182.40',  chg: 1.42 },
+  'BCP':        { sym:'BAP',      asset:'BAP',      price:'$182.40',  chg: 1.42 },
+  'BBVA':       { sym:'BBVAC1',   asset:'BBVAC1',   price:'S/ 1.68',  chg:-0.35 },
+  'Interbank':  { sym:'IFS',      asset:'IFS',      price:'$28.90',   chg: 0.88 },
+  'Scotiabank': { sym:'SCOTIAC1', asset:'SCOTIAC1', price:'S/ 21.50', chg: 0.15 },
+  'Cobre':      { sym:'HG=F',     asset:'HG=F',     price:'$4.21',    chg: 1.90 },
+  'Oro':        { sym:'GC=F',     asset:'GC=F',     price:'$2,648',   chg: 0.40 },
+  'S&P 500':    { sym:'^GSPC',    asset:'^GSPC',    price:'6,412',    chg: 0.68 }
+};
+
+const ASSETS = [
+  { key:'USD/PEN',  name:'Dólar BCRP',      unit:'S/',  price:3.749,  chg: 0.12, dec:3, vol:0.0016, table:true },
+  { key:'HG=F',     name:'Cobre',           unit:'USD/lb', price:4.21, chg: 1.90, dec:2, vol:0.011, table:true },
+  { key:'GC=F',     name:'Oro',             unit:'USD/oz', price:2648, chg: 0.40, dec:0, vol:0.007, table:true },
+  { key:'CL=F',     name:'Petróleo WTI',    unit:'USD',  price:71.40, chg:-0.60, dec:2, vol:0.014, table:true },
+  { key:'^GSPC',    name:'S&P 500',         unit:'pts',  price:6412.3,chg: 0.68, dec:1, vol:0.007, table:true },
+  { key:'^SPBLPGPT',name:'BVL General',     unit:'pts',  price:31240, chg: 0.45, dec:0, vol:0.006, table:true },
+  { key:'BTC-USD',  name:'Bitcoin',         unit:'USD',  price:89420, chg: 1.10, dec:0, vol:0.025, table:true },
+  { key:'ETH-USD',  name:'Ether',           unit:'USD',  price:3180,  chg:-0.40, dec:0, vol:0.03,  table:true },
+  { key:'BAP',      name:'Credicorp (NYSE)',unit:'USD',  price:182.40,chg: 1.42, dec:2, vol:0.012 },
+  { key:'CREDITC1', name:'BCP (BVL)',       unit:'S/',   price:683.5, chg: 1.10, dec:1, vol:0.01 },
+  { key:'BBVAC1',   name:'BBVA Perú (BVL)', unit:'S/',   price:1.68,  chg:-0.35, dec:2, vol:0.012 },
+  { key:'IFS',      name:'Interbank · IFS (NYSE)', unit:'USD', price:28.90, chg:0.88, dec:2, vol:0.013 },
+  { key:'SCOTIAC1', name:'Scotiabank Perú (BVL)', unit:'S/', price:21.50, chg:0.15, dec:2, vol:0.01 }
+];
+
+const MARKERS = {
+  'USD/PEN': [ { back:7,  move:-0.31, dossier:'d1', head:'MEF presenta el Marco Macroeconómico revisado' },
+               { back:1,  move: 0.42, dossier:'d1', head:'BCRP mantiene la tasa de referencia en 4.25%' } ],
+  'HG=F':    [ { back:1,  move: 1.80, dossier:'d3', head:'Recortes de oferta en Chile y la RDC' },
+               { back:9,  move:-1.20, dossier:'d10', head:'La FED enfría expectativas de recorte' } ],
+  'BAP':     [ { back:1,  move: 2.10, dossier:'d6', head:'Directorio de BCP aprueba dividendo en efectivo' } ],
+  'CREDITC1':[ { back:1,  move: 1.60, dossier:'d6', head:'Directorio de BCP aprueba dividendo en efectivo' } ],
+  '^GSPC':   [ { back:3,  move: 0.90, dossier:'d10', head:'Actas de la FED abren la puerta a diciembre' } ]
+};
+
+const BANKS = [
+  { code:'BCP', name:'BCP · Credicorp', mark:'BCP', color:'#0B3C8C', nyse:'BAP', nysePx:182.40, nyseChg:1.42, parent:false, bvl:'CREDITC1', bvlPx:683.5, bvlChg:1.10, pe:9.8, dy:5.1, roe:21.4, asset:'BAP',
+    sbs:{ pen:4.10, usd:2.10, mort:8.45 }, smv:{ date:'13 nov', text:'Acuerdo de Directorio sobre distribución de dividendos en efectivo' } },
+  { code:'BBVA', name:'BBVA Perú', mark:'BBVA', color:'#0A4FA8', nyse:'BBVA', nysePx:10.45, nyseChg:-0.20, parent:true, bvl:'BBVAC1', bvlPx:1.68, bvlChg:-0.35, pe:7.4, dy:6.8, roe:17.8, asset:'BBVAC1',
+    sbs:{ pen:4.25, usd:2.30, mort:8.20 } },
+  { code:'INTERBANK', name:'Interbank · IFS', mark:'IBK', color:'#0A7A4F', nyse:'IFS', nysePx:28.90, nyseChg:0.88, parent:false, bvl:'IFS', bvlPx:108.2, bvlChg:0.70, pe:8.2, dy:4.9, roe:18.9, asset:'IFS',
+    sbs:{ pen:4.60, usd:2.55, mort:8.90 } },
+  { code:'SCOTIABANK', name:'Scotiabank Perú', mark:'SBP', color:'#B21D35', nyse:'BNS', nysePx:52.10, nyseChg:0.30, parent:true, bvl:'SCOTIAC1', bvlPx:21.50, bvlChg:0.15, pe:10.1, dy:5.4, roe:13.2, asset:'SCOTIAC1',
+    sbs:{ pen:4.35, usd:2.20, mort:8.60 } }
+];
+
+const THREADS = [
+  { slug:'banca-bcrp', label:'Banca y BCRP' },
+  { slug:'politica-congreso', label:'Congreso y Política' },
+  { slug:'geopolitica-ia-mercados', label:'Geopolítica, IA y Mercados' },
+  { slug:'alianza-deportes-elite', label:'Alianza Lima y Élite' }
+];
+
+const SRC = {
+  bl:  { outletName:'Bloomberg Línea', url:'https://www.bloomberglinea.com/', originalLanguage:'ES', isPaywall:false },
+  ge:  { outletName:'Gestión', url:'https://gestion.pe/', originalLanguage:'ES', isPaywall:false },
+  ec:  { outletName:'El Comercio', url:'https://elcomercio.pe/', originalLanguage:'ES', isPaywall:true },
+  lr:  { outletName:'La República', url:'https://larepublica.pe/', originalLanguage:'ES', isPaywall:false },
+  rt:  { outletName:'Reuters', url:'https://www.reuters.com/', originalLanguage:'EN', isPaywall:false },
+  te:  { outletName:'The Economist', url:'https://www.economist.com/', originalLanguage:'EN', isPaywall:true },
+  ep:  { outletName:'El País', url:'https://elpais.com/', originalLanguage:'ES', isPaywall:false },
+  rpp: { outletName:'RPP Noticias', url:'https://rpp.pe/', originalLanguage:'ES', isPaywall:false },
+  op:  { outletName:'OjoPúblico', url:'https://ojo-publico.com/', originalLanguage:'ES', isPaywall:false },
+  ft:  { outletName:'Financial Times', url:'https://www.ft.com/', originalLanguage:'EN', isPaywall:true },
+  espn:{ outletName:'ESPN', url:'https://www.espn.com/', originalLanguage:'ES', isPaywall:false },
+  dep: { outletName:'Depor', url:'https://depor.com/', originalLanguage:'ES', isPaywall:false }
+};
+const S = (k, o) => Object.assign({}, SRC[k], o);
+
+const DOSSIERS = [
+{
+  id:'d1', category:'ECONOMIA', geography:'PERU', objectiveMagnitudeScore:96, affinity:71, informationDensityScore:9,
+  macroThreadSlug:'politica-congreso', headlineFormat:'CONFLICT_DRIVEN', temporalHorizon:0.4,
+  headlineEs:'MEF baja a 2.9% su proyección 2027 y pide frenar 14 leyes de gasto',
+  headlineOriginalEn:"Peru cuts 2027 growth forecast to 2.9%, urges Congress to halt 14 spending bills",
+  deckSummaryEs:'El Marco Macroeconómico revisado estima en S/ 9,800 millones anuales el costo de las 14 iniciativas. El [[BCRP]] mantuvo su tasa en 4.25% y las acciones de [[Credicorp]] cerraron el viernes al alza.',
+  whatChangedTodayBanner:'El Consejo Fiscal pidió archivar 9 de las 14 iniciativas y estimó un déficit de 3.1% si se aprueban todas.', updateHour:'11:00',
+  keyFiguresGrid:[ {label:'Crecimiento 2027', value:'2.9%', deltaOrContext:'antes 3.2%'}, {label:'Costo de las 14 leyes', value:'S/ 9,800 M', deltaOrContext:'0.8% del PBI al año'}, {label:'Déficit fiscal 2026', value:'2.8%', deltaOrContext:'meta legal 2.2%'} ],
+  verifiedFactsParagraphsEs:[
+    'El Ministerio de Economía y Finanzas redujo de 3.2% a 2.9% su proyección de crecimiento para 2027 en el Marco Macroeconómico Multianual revisado, publicado el viernes por la noche. La revisión atribuye 0.2 puntos a menor inversión pública regional y 0.1 a un entorno externo más débil.',
+    'El documento identifica 14 proyectos de ley con impacto fiscal directo, aprobados o en agenda del Pleno, cuyo costo conjunto calcula en S/ 9,800 millones por año. El ministerio pidió al Congreso suspender su trámite hasta contar con dictámenes de costo-beneficio.',
+    'Cuatro de los medios revisados coinciden en las cifras. Difieren en el énfasis: los económicos destacan la regla fiscal; la prensa general, el impacto en las regiones. El [[BCRP]] no modificó su tasa de referencia en su última sesión.'
+  ],
+  verifiedFactsParagraphsEn:[
+    "Peru's Ministry of Economy and Finance cut its 2027 growth forecast to 2.9% from 3.2% in its revised Multiannual Macroeconomic Framework, published late on Friday. The revision attributes 0.2 points to weaker regional public investment and 0.1 to a softer external backdrop.",
+    "The document lists 14 bills with a direct fiscal impact, either approved or on the floor agenda, with a combined cost estimated at 9.8 billion soles per year. The ministry asked Congress to pause them until cost-benefit reports are available.",
+    "Four of the outlets reviewed agree on the figures. They differ in emphasis: business press focuses on the fiscal rule, general press on the regional impact. The central bank left its reference rate unchanged at its last meeting."
+  ],
+  quotes:[ { speakerName:'Titular del MEF', speakerRole:'Ministerio de Economía y Finanzas', sourceOutlet:'Gestión', initials:'MEF',
+    quoteEs:'Sin una pausa en estas iniciativas, el déficit de 2027 se alejaría de la senda que nos permite conservar el grado de inversión.',
+    quoteOriginalEn:'Without a pause on these bills, the 2027 deficit would drift away from the path that lets us keep our investment grade.',
+    hemerotecaContradiction:{ pastDate:'14 ago 2026', pastQuote:'El crecimiento de 2027 superará con holgura el 3%.', contextNote:'Hace tres meses proyectaba más de 3%; hoy lo baja a 2.9%.' } } ],
+  sourceMatrix:[
+    S('bl', { publishedAtLima:'05:58 AM', angleSummaryEs:'Flujo de bonos soberanos y riesgo de rebaja de calificación.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'MEF recorta crecimiento de 2027 a 2.9% y alerta sobre 14 leyes con impacto fiscal', originalLeadParagraph:'El ministerio publicó el viernes su marco revisado, con un recorte de 0.3 puntos en la proyección de 2027 y una lista de iniciativas cuyo costo estima en S/ 9,800 millones anuales.' }),
+    S('ge', { publishedAtLima:'06:12 AM', angleSummaryEs:'Costo de cada ley y efecto en la regla fiscal.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Las 14 leyes que el MEF pide frenar: costo, estado y bancadas que las impulsan', originalLeadParagraph:'El Marco Macroeconómico revisado detalla el impacto de cada iniciativa. La de mayor costo es la nivelación de pensiones regionales, con S/ 2,400 millones al año.' }),
+    S('lr', { publishedAtLima:'06:30 AM', angleSummaryEs:'Impacto del ajuste en regiones y programas sociales.', emotionalLoadScore:'ALTA_CARGA_ADJETIVA', detectedLoadedWords:['golpe','frenazo'], originalHeadline:'Golpe a las regiones: el MEF pide un frenazo a las leyes de gasto social', originalLeadParagraph:'Gobernadores regionales cuestionaron el pedido del ministerio, que afectaría obras y programas aprobados en el Congreso durante el último año.' }),
+    S('rt', { publishedAtLima:'04:41 AM', angleSummaryEs:'Credibilidad fiscal y calificación crediticia.', emotionalLoadScore:'MODERADO', detectedLoadedWords:['slashes'], originalHeadline:"Peru slashes 2027 growth outlook, warns lawmakers over spending bills", originalLeadParagraph:"Peru's finance ministry trimmed its 2027 growth forecast and urged Congress to pause 14 bills it says would cost nearly 0.8% of GDP a year." })
+  ],
+  counterweightType:'STEELMAN_DEBATE',
+  steelmanDebate:{ ideologicalAxisTag:'MARKET_VS_STATE',
+    thesisA:{ axisPole:-1, thesisTitle:'Gasto contracíclico (bancadas proponentes)', coreArgumentEs:'Con el crecimiento a la baja, recortar gasto regional profundiza la desaceleración justo donde la inversión privada no llega. La deuda peruana sigue entre las más bajas de la región y deja margen para sostener obras ya comprometidas.', empiricalBackingData:'Deuda pública cercana al 33% del PBI, frente a más de 50% en el promedio de la región (dato de ejemplo).', referenceSchoolOrSource:'Economía keynesiana · gobiernos regionales' },
+    thesisB:{ axisPole: 1, thesisTitle:'Consolidación fiscal (MEF y Consejo Fiscal)', coreArgumentEs:'Incumplir la regla fiscal por tercer año erosiona la credibilidad que sostiene el grado de inversión. Una rebaja encarece la deuda de todo el país, incluidas las regiones, y el costo supera el beneficio de las obras financiadas.', empiricalBackingData:'Cada 100 pb adicionales de spread encarecen en unos S/ 1,200 millones al año el servicio de la deuda (dato de ejemplo).', referenceSchoolOrSource:'Reglas fiscales · Consejo Fiscal del Perú' } },
+  historicalPrecedent:{ eventTriggerName:'Incumplimiento de la meta de déficit fiscal', pastOccurrencesCount:3, pastDates:['2009','2020','2023'], observedOutcomeSummary:'En las 3 ocasiones, el riesgo país subió en promedio 22 pb el mes siguiente y el sol se depreció 0.8% (dato de ejemplo).' },
+  congressionalVote:{ billNumber:'PL 08412/2026-CR', legalStage:3, legalStageLabel:'Aprobado en primera votación', totalYes:71, totalNo:32, totalAbstain:9,
+    partyBreakdown:[ {partyName:'Bancada oficialista', yes:8, no:18, abstain:2}, {partyName:'Primera fuerza de oposición', yes:24, no:4, abstain:1}, {partyName:'Segunda fuerza de oposición', yes:19, no:3, abstain:2}, {partyName:'Bloque de centro', yes:12, no:5, abstain:3}, {partyName:'No agrupados', yes:8, no:2, abstain:1} ] },
+  media:{ big:'2.9%', sub:'Crecimiento proyectado para 2027, antes 3.2%' },
+  tags:['MEF','Congreso','Regla fiscal','BCRP','Credicorp']
+},
+{
+  id:'d2', category:'DEPORTES', geography:'PERU', objectiveMagnitudeScore:91, affinity:92, informationDensityScore:8,
+  macroThreadSlug:'alianza-deportes-elite', headlineFormat:'CONFLICT_DRIVEN', temporalHorizon:-0.8,
+  headlineEs:'Alianza Lima recibe a Sporting Cristal en Matute por el título del Clausura',
+  deckSummaryEs:'Con dos puntos de ventaja y seis partidos sin perder, a Alianza le basta un empate para asegurar el torneo. El partido empieza a las 15:30.',
+  whatChangedTodayBanner:'Final en Matute: Alianza Lima 1–1 Sporting Cristal. Alianza gana el Clausura.', updateHour:'17:00',
+  keyFiguresGrid:[ {label:'Puntos', value:'38 – 36', deltaOrContext:'Alianza aventaja a Cristal'}, {label:'Racha de Alianza', value:'6', deltaOrContext:'partidos sin perder'}, {label:'Inicio', value:'15:30', deltaOrContext:'Estadio Alejandro Villanueva'} ],
+  verifiedFactsParagraphsEs:[
+    'Alianza Lima llega a la última fecha del Clausura con 38 puntos, dos más que Sporting Cristal, su rival de hoy en el Estadio Alejandro Villanueva. Un empate le da el título del torneo.',
+    'El equipo blanquiazul suma seis partidos sin perder y la defensa menos vencida del Clausura, con 9 goles en contra. Cristal llega con el ataque más productivo, 31 goles.',
+    'La programación confirma el inicio a las 15:30. La transmisión y el resumen oficial estarán disponibles en el canal del club al terminar el partido.'
+  ],
+  quotes:[ { speakerName:'Director técnico de Alianza Lima', speakerRole:'Conferencia previa', sourceOutlet:'Depor', initials:'AL', quoteEs:'Jugamos para ganar. El empate no entra en la charla del vestuario.' } ],
+  sourceMatrix:[
+    S('espn', { publishedAtLima:'06:05 AM', angleSummaryEs:'Escenarios matemáticos del título.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Alianza vs. Cristal: qué necesita cada uno para ser campeón del Clausura', originalLeadParagraph:'La última fecha define el torneo en Matute. Alianza depende de sí mismo y le alcanza un empate.' }),
+    S('dep', { publishedAtLima:'06:20 AM', angleSummaryEs:'Alineaciones probables y bajas.', emotionalLoadScore:'MODERADO', detectedLoadedWords:['duelo de titanes'], originalHeadline:'Duelo de titanes en Matute: las alineaciones probables', originalLeadParagraph:'Ambos técnicos guardan dudas en el mediocampo. Cristal recupera a su goleador tras una lesión muscular.' })
+  ],
+  counterweightType:'OFFICIAL_FACT_CHECK_ONLY',
+  media:{ big:'15:30', sub:'Alianza Lima vs. Sporting Cristal, Matute' },
+  tags:['Alianza Lima','Liga 1','Sporting Cristal']
+},
+{
+  id:'d6', category:'ECONOMIA', geography:'PERU', objectiveMagnitudeScore:82, affinity:83, informationDensityScore:9,
+  macroThreadSlug:'banca-bcrp', headlineFormat:'DATA_DRIVEN', temporalHorizon:0.1,
+  headlineEs:'Utilidades de la banca suben 11.4% a setiembre, según la SBS',
+  deckSummaryEs:'El [[BCP]] concentra el 38% de las ganancias del sistema; [[BBVA]] e [[Interbank]] crecen por encima del promedio y [[Scotiabank]] reduce su provisión por riesgo.',
+  keyFiguresGrid:[ {label:'Utilidad del sistema', value:'S/ 8,940 M', deltaOrContext:'+11.4% interanual'}, {label:'ROE promedio', value:'18.2%', deltaOrContext:'+1.1 pts'}, {label:'Morosidad', value:'3.9%', deltaOrContext:'−0.2 pts'} ],
+  verifiedFactsParagraphsEs:[
+    'Las utilidades acumuladas de la banca múltiple llegaron a S/ 8,940 millones entre enero y setiembre, 11.4% más que en el mismo periodo de 2025, según el reporte mensual de la SBS.',
+    'El [[BCP]] explica el 38% del total. [[BBVA]] e [[Interbank]] crecieron 14% y 13%, mientras que [[Scotiabank]] mejoró su resultado por menores provisiones.',
+    'La morosidad bajó a 3.9%, su menor nivel en 18 meses. El margen financiero se mantuvo estable pese a la reducción de tasas de los últimos trimestres.'
+  ],
+  quotes:[], sourceMatrix:[
+    S('ge', { publishedAtLima:'06:02 AM', angleSummaryEs:'Ranking de rentabilidad por banco.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Banca gana S/ 8,940 millones a setiembre: el ranking por entidad', originalLeadParagraph:'Las utilidades del sistema crecieron 11.4% interanual. El BCP lidera, seguido por BBVA e Interbank.' }),
+    S('bl', { publishedAtLima:'05:40 AM', angleSummaryEs:'Calidad de cartera y provisiones.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Morosidad bancaria cae a mínimos de 18 meses en Perú', originalLeadParagraph:'La mejora en la calidad de cartera permitió liberar provisiones en tres de los cuatro principales bancos.' })
+  ],
+  counterweightType:'OFFICIAL_FACT_CHECK_ONLY',
+  media:{ big:'+11.4%', sub:'Utilidades de la banca, ene–set 2026' },
+  tags:['BCP','BBVA','Interbank','Scotiabank','SBS']
+},
+{
+  id:'d3', category:'ECONOMIA', geography:'MUNDO', objectiveMagnitudeScore:89, affinity:64, informationDensityScore:8,
+  macroThreadSlug:'geopolitica-ia-mercados', headlineFormat:'DATA_DRIVEN', temporalHorizon:-0.3,
+  headlineEs:'Cobre sube 3.1% en la semana y toca su máximo desde mayo',
+  headlineOriginalEn:'Copper climbs 3.1% on the week to highest since May',
+  deckSummaryEs:'Los recortes de producción en Chile y la RDC empujaron al [[Cobre]], que arrastró al [[Oro]] y a las mineras de la BVL. Perú es el tercer productor mundial.',
+  whatChangedTodayBanner:'Los futuros del cobre abrieron en Globex con +0.6% tras los datos industriales de China.', updateHour:'19:00',
+  keyFiguresGrid:[ {label:'Cobre', value:'$4.21/lb', deltaOrContext:'+3.1% semanal'}, {label:'Inventarios LME', value:'148 mil t', deltaOrContext:'−9% en el mes'}, {label:'Exportaciones de cobre de Perú', value:'US$ 24.6 mil M', deltaOrContext:'ene–set'} ],
+  verifiedFactsParagraphsEs:[
+    'El [[Cobre]] cerró la semana en US$ 4.21 por libra, con un alza de 3.1%, su mejor nivel desde mayo. Dos minas en Chile y una en la República Democrática del Congo anunciaron recortes de producción por mantenimiento.',
+    'Los inventarios en la Bolsa de Metales de Londres cayeron 9% en el mes. El [[Oro]] subió 0.4% en la semana.',
+    'Para Perú, cada 10 centavos en el precio del cobre equivalen a cerca de US$ 600 millones anuales en exportaciones, según estimaciones del sector (dato de ejemplo).'
+  ],
+  verifiedFactsParagraphsEn:[
+    'Copper ended the week at $4.21 a pound, up 3.1%, its highest since May. Two mines in Chile and one in the Democratic Republic of Congo announced maintenance-related output cuts.',
+    'Inventories at the London Metal Exchange fell 9% over the month. Gold rose 0.4% on the week.',
+    'For Peru, every 10 cents on the copper price is worth around $600 million a year in exports, according to industry estimates (sample figure).'
+  ],
+  quotes:[], sourceMatrix:[
+    S('ft', { publishedAtLima:'03:15 AM', angleSummaryEs:'Oferta global y transición energética.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Copper hits six-month high on supply cuts', originalLeadParagraph:'Maintenance outages in Chile and Congo have tightened an already thin market just as demand from grid investment picks up.' }),
+    S('bl', { publishedAtLima:'05:20 AM', angleSummaryEs:'Efecto en exportaciones y sol peruano.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Cobre en máximos de seis meses: qué significa para Perú', originalLeadParagraph:'El alza del metal mejora los términos de intercambio y suele apreciar al sol en las semanas siguientes.' }),
+    S('rt', { publishedAtLima:'02:58 AM', angleSummaryEs:'Inventarios y demanda china.', emotionalLoadScore:'MODERADO', detectedLoadedWords:['soars'], originalHeadline:'Copper soars as LME stocks slide', originalLeadParagraph:'Copper rose for a third week as inventories in London warehouses dropped to their lowest since spring.' })
+  ],
+  counterweightType:'OFFICIAL_FACT_CHECK_ONLY',
+  media:{ big:'$4.21', sub:'Cobre por libra, máximo desde mayo' },
+  tags:['Cobre','Oro','Minería','China']
+},
+{
+  id:'d4', category:'POLITICA', geography:'MUNDO', objectiveMagnitudeScore:88, affinity:31, informationDensityScore:8,
+  macroThreadSlug:'geopolitica-ia-mercados', headlineFormat:'STRATEGIC_ACTOR', temporalHorizon:0.6,
+  headlineEs:'EE. UU. y China extienden 90 días la tregua arancelaria sobre semiconductores',
+  headlineOriginalEn:'US and China extend chip tariff truce by 90 days',
+  deckSummaryEs:'La prórroga congela aranceles sobre chips y tierras raras hasta febrero. El [[S&P 500]] reaccionó al alza y las tecnológicas lideraron.',
+  keyFiguresGrid:[ {label:'Prórroga', value:'90 días', deltaOrContext:'hasta el 13 feb 2027'}, {label:'Comercio cubierto', value:'US$ 112 mil M', deltaOrContext:'chips y tierras raras'}, {label:'Arancel suspendido', value:'25%', deltaOrContext:'sobre semiconductores'} ],
+  verifiedFactsParagraphsEs:[
+    'Los gobiernos de Estados Unidos y China acordaron extender por 90 días la suspensión de aranceles sobre semiconductores y tierras raras, según comunicados de ambos ministerios de comercio.',
+    'La medida cubre un comercio estimado en US$ 112 mil millones anuales (dato de ejemplo). Las negociaciones de fondo sobre controles de exportación siguen abiertas.',
+    'El [[S&P 500]] subió 0.68% el viernes, impulsado por fabricantes de chips.'
+  ],
+  verifiedFactsParagraphsEn:[
+    'The United States and China agreed to extend by 90 days the suspension of tariffs on semiconductors and rare earths, according to statements from both commerce ministries.',
+    'The measure covers trade estimated at $112 billion a year (sample figure). Talks on export controls remain open.',
+    'The S&P 500 rose 0.68% on Friday, led by chipmakers.'
+  ],
+  quotes:[ { speakerName:'Ministerio de Comercio de China', speakerRole:'Comunicado oficial', sourceOutlet:'Reuters', initials:'MOFCOM', quoteEs:'La extensión crea condiciones para un acuerdo duradero basado en el respeto mutuo.', quoteOriginalEn:'The extension creates conditions for a lasting agreement based on mutual respect.' } ],
+  sourceMatrix:[
+    S('rt', { publishedAtLima:'01:10 AM', angleSummaryEs:'Detalles técnicos del acuerdo.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'US, China extend tariff truce on chips by 90 days', originalLeadParagraph:'The two countries agreed to keep tariffs on semiconductors and rare earths suspended while talks continue.' }),
+    S('te', { publishedAtLima:'Sáb 10:00 PM', angleSummaryEs:'Rivalidad tecnológica de largo plazo.', emotionalLoadScore:'MODERADO', detectedLoadedWords:['uneasy'], originalHeadline:'An uneasy truce in the chip war', originalLeadParagraph:'Neither side has given up its leverage; the extension buys time rather than settling anything.' }),
+    S('ep', { publishedAtLima:'03:30 AM', angleSummaryEs:'Impacto en cadenas de suministro de Europa y América Latina.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Washington y Pekín prorrogan la tregua de los chips', originalLeadParagraph:'La decisión alivia a fabricantes que dependen de tierras raras chinas para su producción.' })
+  ],
+  counterweightType:'STEELMAN_DEBATE',
+  steelmanDebate:{ ideologicalAxisTag:'ATLANTIC_VS_MULTIPOLAR',
+    thesisA:{ axisPole:-1, thesisTitle:'Contención tecnológica (enfoque atlantista)', coreArgumentEs:'Los controles sobre chips avanzados protegen una ventaja estratégica que tardó décadas en construirse. Prorrogar sin concesiones verificables premia la presión y debilita la coordinación con aliados.', empiricalBackingData:'Más del 85% de la capacidad de chips de última generación está en economías aliadas de EE. UU. (dato de ejemplo).', referenceSchoolOrSource:'Realismo estratégico · think tanks de seguridad' },
+    thesisB:{ axisPole: 1, thesisTitle:'Interdependencia y mundo multipolar', coreArgumentEs:'Las cadenas de suministro integradas hacen que los aranceles encarezcan a ambos lados. La tregua reconoce que ningún bloque puede aislar al otro y abre espacio a economías medianas como Perú para comerciar con los dos.', empiricalBackingData:'China procesa cerca del 90% de las tierras raras refinadas del mundo (dato de ejemplo).', referenceSchoolOrSource:'Economía del desarrollo · bloque BRICS' } },
+  historicalPrecedent:{ eventTriggerName:'Prórrogas de treguas arancelarias EE. UU.–China', pastOccurrencesCount:4, pastDates:['2019','2020','2025','2026'], observedOutcomeSummary:'Tras las 4 prórrogas anteriores, el cobre subió en promedio 1.2% en la semana siguiente (dato de ejemplo).' },
+  media:{ big:'90 días', sub:'Tregua arancelaria sobre chips' },
+  tags:['EE. UU.','China','Semiconductores','Geopolítica']
+},
+{
+  id:'d10', category:'ECONOMIA', geography:'MUNDO', objectiveMagnitudeScore:86, affinity:58, informationDensityScore:8,
+  macroThreadSlug:'geopolitica-ia-mercados', headlineFormat:'STRATEGIC_ACTOR', temporalHorizon:0.2,
+  headlineEs:'La FED deja abierta la puerta a un recorte en diciembre, según sus actas',
+  deckSummaryEs:'La mayoría de miembros considera apropiado un recorte adicional si la inflación núcleo sigue cediendo. El [[S&P 500]] cerró la semana en máximos.',
+  keyFiguresGrid:[ {label:'Tasa FED', value:'3.75–4.00%', deltaOrContext:'sin cambios'}, {label:'Probabilidad de recorte', value:'64%', deltaOrContext:'según futuros'}, {label:'Inflación núcleo EE. UU.', value:'2.7%', deltaOrContext:'interanual'} ],
+  verifiedFactsParagraphsEs:[
+    'Las actas de la última reunión de la Reserva Federal muestran que la mayoría de sus miembros ve apropiado un recorte adicional en diciembre si la inflación núcleo mantiene su tendencia.',
+    'Los futuros asignan una probabilidad de 64% a un recorte de 25 puntos básicos (dato de ejemplo).',
+    'Una FED más flexible suele presionar a la baja al dólar frente a monedas emergentes como el sol.'
+  ],
+  quotes:[], sourceMatrix:[
+    S('rt', { publishedAtLima:'Jue 01:05 PM', angleSummaryEs:'Divisiones internas en la FED.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Fed minutes show most officials open to December cut', originalLeadParagraph:'Most policymakers saw a further cut as likely appropriate if inflation keeps easing, the minutes showed.' }),
+    S('bl', { publishedAtLima:'Jue 02:00 PM', angleSummaryEs:'Efecto en monedas de la región.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Actas de la FED: qué significan para el dólar en América Latina', originalLeadParagraph:'Un recorte en diciembre reforzaría el flujo hacia bonos de mercados emergentes.' })
+  ],
+  counterweightType:'OFFICIAL_FACT_CHECK_ONLY',
+  media:{ big:'64%', sub:'Probabilidad de recorte en diciembre' },
+  tags:['FED','S&P 500','Tasas']
+},
+{
+  id:'d5', category:'POLITICA', geography:'PERU', objectiveMagnitudeScore:84, affinity:48, informationDensityScore:9,
+  macroThreadSlug:'politica-congreso', headlineFormat:'DATA_DRIVEN', temporalHorizon:0.5,
+  headlineEs:'Contraloría observa obras por S/ 1,200 millones en cinco regiones',
+  deckSummaryEs:'El informe identifica 37 obras con sobrecostos o paralizadas. Tres gobiernos regionales responden que las observaciones son administrativas.',
+  keyFiguresGrid:[ {label:'Monto observado', value:'S/ 1,200 M', deltaOrContext:'37 obras'}, {label:'Obras paralizadas', value:'14', deltaOrContext:'más de 12 meses'}, {label:'Regiones', value:'5', deltaOrContext:'sur y centro'} ],
+  verifiedFactsParagraphsEs:[
+    'La Contraloría General publicó un informe que observa 37 obras públicas por S/ 1,200 millones en cinco regiones del sur y el centro del país.',
+    'Catorce de esas obras llevan más de un año paralizadas. El informe recomienda procesos administrativos contra funcionarios de dos gobiernos regionales.',
+    'Tres gobernadores respondieron que las observaciones son de carácter formal y que las obras se reanudarán en el primer trimestre.'
+  ],
+  quotes:[], sourceMatrix:[
+    S('op', { publishedAtLima:'06:00 AM', angleSummaryEs:'Responsables y patrones de sobrecosto.', emotionalLoadScore:'MODERADO', detectedLoadedWords:['millonario'], originalHeadline:'El millonario mapa de obras observadas por la Contraloría', originalLeadParagraph:'El informe revela patrones repetidos de adendas y ampliaciones de plazo en obras de agua y carreteras.' }),
+    S('rpp', { publishedAtLima:'06:25 AM', angleSummaryEs:'Respuesta de los gobiernos regionales.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Gobernadores responden al informe de la Contraloría', originalLeadParagraph:'Tres autoridades regionales aseguraron que las obras observadas continuarán el próximo año.' })
+  ],
+  counterweightType:'STEELMAN_DEBATE',
+  steelmanDebate:{ ideologicalAxisTag:'INSTITUTIONAL_VS_DISRUPTIVE',
+    thesisA:{ axisPole:-1, thesisTitle:'Corregir dentro del sistema', coreArgumentEs:'La mayoría de observaciones se resuelve con procedimientos administrativos. Paralizar más obras por control previo encarece el costo final y castiga a la población que espera el servicio.', empiricalBackingData:'El 60% de las observaciones de años anteriores se levantó sin sanción penal (dato de ejemplo).', referenceSchoolOrSource:'Gestión pública · gobiernos regionales' },
+    thesisB:{ axisPole: 1, thesisTitle:'Fiscalización y reforma de fondo', coreArgumentEs:'Los mismos patrones de adendas se repiten cada año: el problema es estructural. Sin cambios en la contratación regional, el control posterior solo documenta pérdidas que ya ocurrieron.', empiricalBackingData:'Las obras con más de tres adendas tienen sobrecostos promedio de 41% (dato de ejemplo).', referenceSchoolOrSource:'Periodismo de investigación · sociedad civil' } },
+  media:{ big:'S/ 1,200 M', sub:'En obras observadas' },
+  tags:['Contraloría','Regiones','Congreso']
+},
+{
+  id:'d7', category:'DEPORTES', geography:'MUNDO', objectiveMagnitudeScore:78, affinity:55, informationDensityScore:7,
+  macroThreadSlug:'alianza-deportes-elite', headlineFormat:'STRATEGIC_ACTOR', temporalHorizon:-0.6,
+  headlineEs:'Las ATP Finals arrancan en Turín con los ocho mejores tenistas del año',
+  deckSummaryEs:'El torneo de cierre reparte los últimos puntos del ranking. Las sesiones empiezan a las 07:00 y 13:00, hora de Lima.',
+  keyFiguresGrid:[ {label:'Jugadores', value:'8', deltaOrContext:'dos grupos de cuatro'}, {label:'Sesión de día', value:'07:00', deltaOrContext:'hora Lima'}, {label:'Final', value:'Dom 22', deltaOrContext:'noviembre'} ],
+  verifiedFactsParagraphsEs:['Las ATP Finals empiezan hoy en Turín con los ocho mejores jugadores de la temporada, divididos en dos grupos.','Las sesiones arrancan a las 07:00 y a las 13:00, hora de Lima. La final se juega el domingo 22.'],
+  quotes:[], sourceMatrix:[ S('espn', { publishedAtLima:'05:00 AM', angleSummaryEs:'Grupos y horarios.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'ATP Finals: grupos, horarios y dónde verlas', originalLeadParagraph:'El torneo de maestros vuelve a Turín con ocho jugadores y dos grupos.' }) ],
+  counterweightType:'OFFICIAL_FACT_CHECK_ONLY',
+  media:{ big:'07:00', sub:'Primera sesión en Turín' },
+  tags:['Tenis','ATP']
+},
+{
+  id:'d8', category:'CULTURA', geography:'PERU', objectiveMagnitudeScore:74, affinity:40, informationDensityScore:7,
+  macroThreadSlug:null, headlineFormat:'DATA_DRIVEN', temporalHorizon:0.9,
+  headlineEs:'El MALI reúne 120 piezas de textil Paracas en su nueva muestra',
+  deckSummaryEs:'La exposición incluye mantos que no se exhibían desde hace más de una década. Abre hoy y va hasta febrero.',
+  keyFiguresGrid:[ {label:'Piezas', value:'120', deltaOrContext:'textiles y cerámica'}, {label:'Antigüedad', value:'2,000+ años', deltaOrContext:'cultura Paracas'}, {label:'Hasta', value:'28 feb', deltaOrContext:'2027'} ],
+  verifiedFactsParagraphsEs:['El Museo de Arte de Lima inaugura una muestra con 120 piezas de la cultura Paracas, entre mantos, tocados y cerámica.','Algunos mantos no se exhibían desde hace más de una década por razones de conservación. La muestra va hasta el 28 de febrero.'],
+  quotes:[], sourceMatrix:[ S('ec', { publishedAtLima:'06:10 AM', angleSummaryEs:'Valor histórico de las piezas.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'Paracas vuelve al MALI: 120 piezas en una muestra excepcional', originalLeadParagraph:'La exposición reúne mantos de la necrópolis de Wari Kayan.' }) ],
+  counterweightType:'OFFICIAL_FACT_CHECK_ONLY',
+  media:{ big:'120', sub:'Piezas Paracas en el MALI' },
+  tags:['MALI','Arte','Lima']
+},
+{
+  id:'d9', category:'CULTURA', geography:'MUNDO', objectiveMagnitudeScore:70, affinity:35, informationDensityScore:6,
+  macroThreadSlug:null, headlineFormat:'DATA_DRIVEN', temporalHorizon:-0.2,
+  headlineEs:'El cine de animación encadena su quinto fin de semana al alza en taquilla',
+  deckSummaryEs:'La animación suma 4 de las 10 películas más vistas del año. En Lima, dos de los estrenos de la semana son animados.',
+  keyFiguresGrid:[ {label:'Semanas al alza', value:'5', deltaOrContext:'consecutivas'}, {label:'Top 10 del año', value:'4', deltaOrContext:'son animadas'}, {label:'Estrenos en Lima', value:'2', deltaOrContext:'esta semana'} ],
+  verifiedFactsParagraphsEs:['La animación encadena cinco fines de semana con alzas en la taquilla global y ocupa 4 de los 10 títulos más vistos del año.','En la cartelera peruana, dos de los estrenos de la semana son películas animadas.'],
+  quotes:[], sourceMatrix:[ S('ep', { publishedAtLima:'04:00 AM', angleSummaryEs:'Tendencias de taquilla.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:'La animación sostiene la taquilla de otoño', originalLeadParagraph:'Los estudios apuestan por la animación ante el buen desempeño del año.' }) ],
+  counterweightType:'OFFICIAL_FACT_CHECK_ONLY',
+  media:{ big:'5', sub:'Fines de semana al alza' },
+  tags:['Cine','Taquilla']
+}
+];
+/* =====================================================================
+   v3 · MÁS EDICIÓN: notas completas, Negocios Perú, América Latina, Breves
+   ===================================================================== */
+Object.assign(SRC, {
+  andina:{ outletName:'Andina', url:'https://andina.pe/', originalLanguage:'ES', isPaywall:false },
+  se:{ outletName:'Semana Económica', url:'https://semanaeconomica.com/', originalLanguage:'ES', isPaywall:true },
+  df:{ outletName:'Diario Financiero', url:'https://www.df.cl/', originalLanguage:'ES', isPaywall:true },
+  lt:{ outletName:'La Tercera', url:'https://www.latercera.com/', originalLanguage:'ES', isPaywall:false },
+  port:{ outletName:'Portafolio', url:'https://www.portafolio.co/', originalLanguage:'ES', isPaywall:false },
+  valor:{ outletName:'Valor Econômico', url:'https://valor.globo.com/', originalLanguage:'PT', isPaywall:true },
+  ambito:{ outletName:'Ámbito', url:'https://www.ambito.com/', originalLanguage:'ES', isPaywall:false },
+  efin:{ outletName:'El Financiero', url:'https://www.elfinanciero.com.mx/', originalLanguage:'ES', isPaywall:false },
+  bbcm:{ outletName:'BBC Mundo', url:'https://www.bbc.com/mundo', originalLanguage:'ES', isPaywall:false }
+});
+const KICK_EXTRA = {};
+const mk = o => Object.assign({ geography:'PERU', informationDensityScore:7, macroThreadSlug:null, headlineFormat:'DATA_DRIVEN', temporalHorizon:0, quotes:[], counterweightType:'OFFICIAL_FACT_CHECK_ONLY', tags:[], affinity:50, objectiveMagnitudeScore:72 }, o, {
+  verifiedFactsParagraphsEs: o.articleEs, keyFiguresGrid: o.figs, media:{ big:o.figs[0].value, sub:o.figs[0].label },
+  sourceMatrix: o.src.map((k, i) => S(k, { publishedAtLima:['05:40 AM','06:05 AM','06:20 AM'][i % 3], angleSummaryEs:'Cobertura de la noticia.', emotionalLoadScore:'CLÍNICO_TÉCNICO', detectedLoadedWords:[], originalHeadline:o.headlineEs, originalLeadParagraph:o.articleEs[0] }))
+});
+const F = (label, value, deltaOrContext) => ({ label, value, deltaOrContext });
+DOSSIERS.push(
+  mk({ id:'n1', desk:'NEGOCIOS', category:'ECONOMIA', kick:'Agro', headlineEs:'Agroexportaciones suman US$ 9,800 millones a octubre y apuntan a otro récord',
+    deckSummaryEs:'El arándano sigue como primer producto y Estados Unidos compra cerca de 4 de cada 10 dólares exportados por el sector.',
+    figs:[F('Agroexportaciones ene–oct','US$ 9,800 M','+14% interanual'), F('Arándano','US$ 1,900 M','primer producto'), F('Destino principal','EE. UU. 38%','Europa 31%')],
+    articleEs:['Las agroexportaciones peruanas sumaron US$ 9,800 millones entre enero y octubre, 14% más que en el mismo periodo del año pasado, según cifras del gremio exportador. Al ritmo actual, el año cerraría por encima del récord de 2025.','El arándano se mantiene como el primer producto, con US$ 1,900 millones, seguido por la uva y la palta. La campaña de arándano empezó antes por un clima más templado en la costa norte.','Estados Unidos concentra el 38% de los envíos y Europa el 31%. China gana peso en uva y mandarina gracias a nuevos protocolos fitosanitarios.','El gremio advierte que el costo del flete marítimo subió 9% en el trimestre y que la ampliación de los puertos del norte será clave para sostener el crecimiento.'], src:['ge','andina'] }),
+  mk({ id:'n2', desk:'NEGOCIOS', category:'ECONOMIA', kick:'Retail', headlineEs:'Las ventas de supermercados crecen 6% en octubre, con Lima Norte a la cabeza',
+    deckSummaryEs:'El consumo masivo acelera por tercer mes; los formatos de descuento ganan participación frente a los hipermercados.',
+    figs:[F('Ventas de supermercados','+6%','octubre, interanual'), F('Formato descuento','+19%','crece tres veces más'), F('Lima Norte','+9%','la zona que más crece')],
+    articleEs:['Las ventas de supermercados crecieron 6% en octubre frente al mismo mes de 2025, su mejor resultado del año, según el reporte mensual del sector.','Los formatos de descuento crecieron 19% y ya explican uno de cada cinco soles vendidos. Los hipermercados se mantuvieron casi sin cambios.','Lima Norte fue la zona con mayor alza, 9%, seguida por el sur de Lima y Arequipa.'], src:['ge','se'] }),
+  mk({ id:'n3', desk:'NEGOCIOS', category:'ECONOMIA', kick:'Startups', headlineFormat:'STRATEGIC_ACTOR', headlineEs:'Startups peruanas levantan US$ 85 millones en 2026, el doble que el año pasado',
+    deckSummaryEs:'Las fintech captan más de la mitad del capital; tres rondas superaron los US$ 10 millones.',
+    figs:[F('Capital levantado','US$ 85 M','2026 a la fecha'), F('Fintech','54%','del total'), F('Rondas > US$ 10 M','3','récord local')],
+    articleEs:['Las startups peruanas captaron US$ 85 millones en lo que va del año, el doble que en todo 2025, según el registro de la asociación local de capital de riesgo.','Las fintech concentran el 54% del capital, sobre todo en pagos y crédito a pequeñas empresas. Tres rondas superaron los US$ 10 millones, algo que no ocurría desde 2022.','Los fondos regionales explican la mayor parte de la inversión; la participación de fondos locales sigue por debajo del 15%.'], src:['se','bl'] }),
+  mk({ id:'n4', desk:'NEGOCIOS', category:'ECONOMIA', kick:'Minería', headlineEs:'Cinco proyectos mineros concentran US$ 7,400 millones de inversión prevista para 2027',
+    deckSummaryEs:'Cobre y oro dominan la cartera; dos de los proyectos esperan aún permisos de agua.',
+    figs:[F('Inversión prevista','US$ 7,400 M','cinco proyectos'), F('Cobre','68%','de la cartera'), F('Permisos pendientes','2','licencias de agua')],
+    articleEs:['Cinco proyectos concentran US$ 7,400 millones de la inversión minera prevista para 2027, según la cartera actualizada del sector.','El cobre explica el 68% del monto. Dos de los cinco proyectos aún esperan sus licencias de uso de agua, el trámite que más retrasa el inicio de obras.','El gremio minero estima que la cartera completa generaría 18 mil empleos directos durante la construcción.'], src:['bl','ge'] }),
+  mk({ id:'n5', desk:'NEGOCIOS', category:'ECONOMIA', kick:'Crédito', headlineEs:'El crédito a las mypes vuelve a crecer por primera vez en dos años',
+    deckSummaryEs:'La cartera sube 2.1% interanual; las cajas municipales lideran la recuperación.',
+    figs:[F('Crédito a mypes','+2.1%','interanual'), F('Cajas municipales','+5.4%','lideran'), F('Morosidad mype','6.8%','−0.4 pts')],
+    articleEs:['El crédito a micro y pequeñas empresas creció 2.1% interanual en setiembre, la primera alza en dos años, según la SBS.','Las cajas municipales lideraron con 5.4%, mientras la banca múltiple se mantuvo estable. La morosidad del segmento bajó a 6.8%.'], src:['ge','andina'] }),
+  mk({ id:'l1', desk:'LATAM', geography:'MUNDO', category:'ECONOMIA', kick:'Chile', headlineEs:'El Banco Central de Chile recorta su tasa a 4.25% y anticipa una pausa',
+    deckSummaryEs:'La decisión fue unánime; el comunicado sugiere que el ciclo de recortes está cerca de su fin.',
+    figs:[F('Tasa de política','4.25%','−25 pb'), F('Inflación Chile','3.6%','interanual'), F('Peso chileno','+0.8%','tras el anuncio')],
+    articleEs:['El Banco Central de Chile recortó su tasa de política monetaria en 25 puntos básicos, a 4.25%, en una decisión unánime.','El comunicado indica que la tasa está cerca de su nivel neutral y que el consejo evaluará una pausa en las próximas reuniones.','Para Perú, una tasa chilena estable reduce la presión sobre los flujos de inversión entre ambos mercados.'], src:['df','lt'] }),
+  mk({ id:'l2', desk:'LATAM', geography:'MUNDO', category:'ECONOMIA', kick:'Colombia', headlineEs:'Colombia: la inflación baja a 4.6% y el peso se aprecia',
+    deckSummaryEs:'Es el menor nivel en cuatro años; el mercado espera un recorte del banco central en diciembre.',
+    figs:[F('Inflación','4.6%','menor en 4 años'), F('Peso colombiano','+1.2%','en la semana'), F('Recorte esperado','50 pb','diciembre')],
+    articleEs:['La inflación de Colombia bajó a 4.6% interanual en octubre, su menor nivel en cuatro años.','El peso se apreció 1.2% en la semana ante la expectativa de un recorte de 50 puntos básicos en diciembre.'], src:['port'] }),
+  mk({ id:'l3', desk:'LATAM', geography:'MUNDO', category:'ECONOMIA', kick:'Brasil', headlineEs:'El real toca su mejor nivel del año tras un dato fiscal mejor de lo esperado',
+    deckSummaryEs:'El superávit primario de octubre sorprendió al mercado; la bolsa de São Paulo subió 1.4%.',
+    figs:[F('Real por dólar','5.21','mejor del año'), F('Bovespa','+1.4%','en el día'), F('Superávit primario','R$ 18 mil M','octubre')],
+    articleEs:['El real brasileño cerró en su mejor nivel del año frente al dólar, luego de que el gobierno reportara un superávit primario mayor al esperado en octubre.','La bolsa de São Paulo subió 1.4%, impulsada por bancos y empresas estatales.'], src:['valor'] }),
+  mk({ id:'l4', desk:'LATAM', geography:'MUNDO', category:'ECONOMIA', kick:'Argentina', headlineEs:'Argentina registra una inflación mensual de 1.8% en octubre',
+    deckSummaryEs:'La cifra interanual sigue bajando; los alimentos subieron menos que el promedio.',
+    figs:[F('Inflación mensual','1.8%','octubre'), F('Interanual','31%','sigue bajando'), F('Alimentos','1.3%','debajo del promedio')],
+    articleEs:['La inflación de Argentina fue de 1.8% en octubre, según el instituto de estadística, y la tasa interanual siguió bajando.','Los alimentos subieron 1.3%, por debajo del promedio, mientras los servicios regulados empujaron el índice.'], src:['ambito'] }),
+  mk({ id:'l5', desk:'LATAM', geography:'MUNDO', category:'ECONOMIA', kick:'México', headlineEs:'Las remesas a México caen por tercer mes consecutivo',
+    deckSummaryEs:'La baja se concentra en los estados del centro; el peso no reaccionó al dato.',
+    figs:[F('Remesas octubre','US$ 5,200 M','−3.1% interanual'), F('Meses a la baja','3','consecutivos'), F('Peso mexicano','±0.0%','sin reacción')],
+    articleEs:['Las remesas recibidas por México cayeron 3.1% interanual en octubre, el tercer mes consecutivo de baja, según el banco central.','La caída se concentra en los estados del centro del país. El peso mexicano no reaccionó al dato.'], src:['efin','bbcm'] })
+);
+DOSSIERS.forEach(d => { if (d.kick) KICK_EXTRA[d.id] = d.kick; });
+const BREVES = [
+  ['ECONOMIA','El BCRP subasta S/ 500 millones en certificados de depósito a seis meses este martes.'],
+  ['ECONOMIA','El INEI publica el martes el avance de la producción nacional de setiembre.'],
+  ['ECONOMIA','Una aerolínea de bajo costo suma dos rutas nacionales desde diciembre: Lima–Tumbes y Lima–Juliaca.'],
+  ['ECONOMIA','Una cadena de farmacias abrirá 40 locales en provincias durante 2027.'],
+  ['POLITICA','La OPEP+ se reúne el 30 de noviembre para revisar sus cuotas de producción.'],
+  ['POLITICA','La Unión Europea aprueba nuevas reglas para los modelos de IA de propósito general.'],
+  ['POLITICA','Ecuador anuncia una nueva subasta de bloques petroleros en la Amazonía.'],
+  ['ECONOMIA','Japón crece 0.3% en el tercer trimestre, por encima de lo esperado.'],
+  ['DEPORTES','La selección peruana convoca a 26 jugadores para los amistosos de noviembre.'],
+  ['CULTURA','El Gran Teatro Nacional abre la venta de su temporada 2027.']
+];
+/* Notas completas de ejemplo (en producción: 700–1,000 palabras, doc 06 v1.3) */
+const BY_ID_ARTICLE = {
+  d1: { articleEs:[
+    'El Ministerio de Economía y Finanzas redujo de 3.2% a 2.9% su proyección de crecimiento para 2027. Lo hizo en el Marco Macroeconómico Multianual revisado, publicado el viernes por la noche, y acompañó el recorte con un pedido poco habitual: que el Congreso suspenda el trámite de 14 proyectos de ley con impacto fiscal.',
+    'Según el documento, 0.2 puntos del recorte se explican por una menor inversión pública regional, que acumula tres trimestres de caída, y 0.1 por un entorno externo más débil, en especial por la desaceleración de la demanda china de minerales.',
+    'El ministerio calcula que las 14 iniciativas costarían S/ 9,800 millones por año, el equivalente a 0.8% del PBI. La más cara es la nivelación de pensiones de trabajadores regionales, con S/ 2,400 millones anuales; le siguen la ampliación de bonos para docentes y un fondo de obras para municipios rurales.',
+    'Con esas leyes aprobadas, el déficit fiscal de 2027 llegaría a 3.1% del PBI, lejos de la meta legal de 2.2%. Sería el tercer año seguido de incumplimiento, algo que las calificadoras han señalado como el principal riesgo para el grado de inversión del país.',
+    'El MEF pidió al Congreso que cada iniciativa cuente con un dictamen de costo-beneficio antes de su segunda votación. Tres de ellas ya fueron aprobadas en primera votación; una, el proyecto PL 08412, obtuvo 71 votos a favor, 32 en contra y 9 abstenciones.',
+    'Los gobiernos regionales respondieron que las leyes financian obras y pagos ya comprometidos y que el recorte de la inversión pública es, precisamente, consecuencia de la falta de recursos. Dos gobernadores anunciaron que pedirán una reunión con la comisión de presupuesto esta semana.',
+    'En el mercado, la reacción fue moderada. El sol cerró el viernes en 3.749 por dólar, con una leve depreciación, y los bonos soberanos a diez años subieron 6 puntos básicos. El Banco Central había mantenido su tasa en 4.25% en su sesión previa.',
+    'El Consejo Fiscal, un órgano técnico independiente, tiene previsto pronunciarse esta semana sobre el marco revisado. Su opinión no es vinculante, pero suele marcar el tono del debate en la comisión de presupuesto.'],
+    whatsNextEs:['Lunes y martes: el Consejo Fiscal publica su opinión sobre el marco revisado.','Miércoles: la comisión de presupuesto recibe a los gobernadores regionales.','Antes del 30 de noviembre: segunda votación del PL 08412 en el Pleno.'] },
+  d3: { articleEs:[
+    'El cobre cerró la semana en US$ 4.21 por libra, con un alza de 3.1%, y tocó su nivel más alto desde mayo. El movimiento responde sobre todo a recortes de oferta: dos minas en Chile y una en la República Democrática del Congo anunciaron paradas por mantenimiento.',
+    'Los inventarios en la Bolsa de Metales de Londres cayeron 9% en el mes, a 148 mil toneladas, un nivel bajo para esta época del año. Con menos metal disponible, cualquier recorte de producción tiene un efecto mayor en el precio.',
+    'Para Perú, tercer productor mundial, el alza es una buena noticia. Cada 10 centavos adicionales en el precio equivalen a unos US$ 600 millones al año en exportaciones, según estimaciones del sector, y mejoran los ingresos fiscales por impuesto a la renta minero.',
+    'Las acciones mineras de la Bolsa de Lima subieron en promedio 2.4% en la semana. El oro, refugio habitual, también ganó 0.4%.',
+    'Los analistas advierten que la demanda china sigue siendo la variable clave: el dato de producción industrial de octubre, que China publica esta noche, dirá si el alza tiene sustento o es solo un efecto de la oferta.'],
+    whatsNextEs:['Esta noche, 21:00: China publica su producción industrial de octubre.','Fin de mes: reporte de inventarios de la Bolsa de Metales de Londres.'] },
+  d6: { articleEs:[
+    'Las utilidades de la banca múltiple llegaron a S/ 8,940 millones entre enero y setiembre, 11.4% más que en el mismo periodo de 2025, según el reporte mensual de la Superintendencia de Banca, Seguros y AFP.',
+    'El BCP explica el 38% del total. BBVA e Interbank crecieron 14% y 13%, respectivamente, mientras Scotiabank mejoró su resultado gracias a menores provisiones por créditos en riesgo.',
+    'La morosidad bajó a 3.9%, su menor nivel en 18 meses, después de dos años en que los bancos tuvieron que reservar más dinero para cubrir préstamos impagos de consumo y de pequeñas empresas.',
+    'El margen financiero se mantuvo estable pese a la reducción de la tasa de referencia del BCRP en los últimos trimestres: los bancos bajaron también lo que pagan por depósitos.',
+    'Para los clientes, la consecuencia más visible es la tasa de los depósitos a plazo, que siguió a la baja: hoy rondan entre 4.1% y 4.6% a un año en soles, según la tabla de la SBS.'] }
+};
+Object.entries(BY_ID_ARTICLE).forEach(([id, a]) => Object.assign(DOSSIERS.find(d => d.id === id), a));
+
+const BY_ID = Object.fromEntries(DOSSIERS.map(d => [d.id, d]));
+
+/* =====================================================================
+   MOTOR DE DOBLE EJE (doc 04 v1.1): Layout_Score sin coordenadas
+   ===================================================================== */
+const layoutScore = d => 0.60 * d.objectiveMagnitudeScore + 0.40 * d.affinity;
+DOSSIERS.forEach(d => { d.computedLayoutScore = Math.round(layoutScore(d) * 10) / 10; });
+const LEAD = DOSSIERS.reduce((a, b) => (b.objectiveMagnitudeScore > a.objectiveMagnitudeScore ? b : a));
+LEAD.isLeadStory = true;
+let rest = DOSSIERS.filter(d => d !== LEAD && !d.desk).sort((a, b) => b.computedLayoutScore - a.computedLayoutScore);
+const blindCandidate = rest.filter(d => d.objectiveMagnitudeScore >= 88 && d.affinity < 40).sort((a, b) => b.objectiveMagnitudeScore - a.objectiveMagnitudeScore)[0];
+if (blindCandidate && rest.indexOf(blindCandidate) > 3) { rest.splice(rest.indexOf(blindCandidate), 1); rest.splice(3, 0, blindCandidate); }
+if (blindCandidate) blindCandidate.blindSpot = true;
+const ORDER = [LEAD, ...rest];
+
+/* Perfil del lector: historial sembrado + sesión en vivo */
+const PROFILE = {
+  axes: { MARKET_VS_STATE:{W:6.2,S:1.66,label:['Estado','Mercado'],key:'marketVsState'},
+          INSTITUTIONAL_VS_DISRUPTIVE:{W:4.0,S:-0.84,label:['Continuidad','Ruptura'],key:'institutionalVsDisruptive'},
+          ATLANTIC_VS_MULTIPOLAR:{W:2.0,S:-0.25,label:['Atlantista','Multipolar'],key:'atlanticVsMultipolar'} },
+  temporal: { D:1800, DH:577 },
+  debateReads:22, bilateral:18, sessionReads:0, sessionDebate:0, sessionBilateral:0, read:new Set()
+};
+const coord = a => a.S / (a.W + 3);
+const coordTemporal = () => PROFILE.temporal.DH / (PROFILE.temporal.D + 60);
+
+/* =====================================================================
+   UTILIDADES
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toFixed(2) + '%';
+const arrow = n => (n > 0 ? '▲' : n < 0 ? '▼' : '■');
+const cls = n => (n > 0 ? 'up' : n < 0 ? 'down' : '');
+const fmt = (n, dec) => n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const CAT = { ECONOMIA:'Economía', POLITICA:'Política', DEPORTES:'Deportes', CULTURA:'Cultura' };
+const GEO = { PERU:'Perú', MUNDO:'Mundo', AMBOS:'Perú y mundo' };
+const FMT = { DATA_DRIVEN:'Cifra dura', CONFLICT_DRIVEN:'Fricción institucional', STRATEGIC_ACTOR:'Actor estratégico' };
+const LOAD = { 'CLÍNICO_TÉCNICO':['Clínico','cli'], 'MODERADO':['Carga media','mod'], 'ALTA_CARGA_ADJETIVA':['Alta carga','alta'] };
+const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function pillify(text, compact) {
+  return esc(text).replace(/\[\[(.+?)\]\]/g, (m, name) => {
+    const p = PILLS[name.replace(/&amp;/g, '&')];
+    if (!p) return name;
+    const badge = compact ? `${arrow(p.chg)}${sign(p.chg)}` : `${esc(p.sym)} ${esc(p.price)} ${arrow(p.chg)}${sign(p.chg)}`;
+    return `<button type="button" class="pill ${compact ? 'compact' : ''}" data-pill="${name}" aria-label="${name}: ${esc(p.sym)} ${esc(p.price)}, ${sign(p.chg)}">${name}<span class="num ${cls(p.chg)}" aria-hidden="true">${badge}</span></button>`;
+  });
+}
+const plain = t => String(t).replace(/\[\[(.+?)\]\]/g, '$1');
+function markLoaded(text, words) {
+  let out = esc(text);
+  (words || []).forEach(w => { const re = new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'); out = out.replace(re, '<mark>$1</mark>'); });
+  return out;
+}
+
+let toastTimer;
+function toast(title, body) {
+  const t = $('#toast');
+  t.innerHTML = (title ? `<b>${esc(title)}</b>` : '') + esc(body);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 4200);
+}
+
+/* =====================================================================
+   SERIES DE PRECIOS (deterministas) + FECHAS HÁBILES
+   ===================================================================== */
+const MES = ['ene','feb','mar','abr','may','jun','jul','ago','set','oct','nov','dic'];
+function businessDays(n, end = new Date(2026, 10, 13)) {
+  const out = []; const d = new Date(end);
+  while (out.length < n) { const wd = d.getDay(); if (wd !== 0 && wd !== 6) out.unshift(new Date(d)); d.setDate(d.getDate() - 1); }
+  return out;
+}
+const SPEC = { '1D':{n:40,label:i=>{const m=9*60+30+i*10;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');},volMul:.25},
+               '1W':{n:35,label:(i,days)=>{const d=days[Math.floor(i/7)];return d.getDate()+' '+MES[d.getMonth()];},volMul:.45},
+               '1M':{n:22,volMul:1},
+               '1Y':{n:52,label:i=>{const d=new Date(2026,10,13);d.setDate(d.getDate()-(51-i)*7);return d.getDate()+' '+MES[d.getMonth()]+(i===0?' 25':'');},volMul:2.1} };
+const SERIES = {};
+function series(key, tf) {
+  const id = key + '|' + tf; if (SERIES[id]) return SERIES[id];
+  const a = ASSETS.find(x => x.key === key); const spec = SPEC[tf]; const r = rng(hash(id));
+  const n = spec.n; const vals = new Array(n); vals[n - 1] = a.price;
+  const marks = tf === '1M' ? (MARKERS[key] || []) : [];
+  for (let i = n - 1; i > 0; i--) {
+    let step = (r() - 0.48) * a.vol * spec.volMul;
+    const mk = marks.find(m => n - 1 - m.back === i);
+    if (mk) step = mk.move / 100;
+    vals[i - 1] = vals[i] / (1 + step);
+  }
+  const days = businessDays(tf === '1W' ? 5 : 22);
+  const labels = vals.map((_, i) => tf === '1M' ? (d => d.getDate() + ' ' + MES[d.getMonth()])(days[i]) : spec.label(i, days));
+  const markers = marks.map(m => ({ ...m, i: n - 1 - m.back }));
+  return (SERIES[id] = { vals, labels, markers });
+}
+
+/* =====================================================================
+   ILUSTRACIONES Y GRÁFICOS DE DIARIO (SVG/canvas, sin fotos inventadas)
+   ===================================================================== */
+const SECVAR = { ECONOMIA:'var(--eco)', POLITICA:'var(--pol)', DEPORTES:'var(--dep)', CULTURA:'var(--cul)' };
+function econChart(o) {
+  // Gráfico estilo semanario: título, subtítulo, rejilla horizontal, etiquetas a la derecha, fuente al pie.
+  const W = o.w || 600, H = o.h || 300, pad = { l: 8, r: 46, t: 64, b: 30 };
+  const vals = o.values; const max = o.max ?? Math.max(...vals) * 1.12; const min = o.min ?? 0;
+  const X0 = pad.l, X1 = W - pad.r, Y0 = pad.t, Y1 = H - pad.b;
+  const Y = v => Y1 - (v - min) / (max - min) * (Y1 - Y0);
+  const ticks = o.ticks || [min, (min + max) / 2, max].map(v => +v.toFixed(1));
+  let marks = '';
+  if (o.type === 'bar') {
+    const n = vals.length; const bw = (X1 - X0) / n * 0.56; const step = (X1 - X0) / n;
+    vals.forEach((v, i) => {
+      const x = X0 + step * i + (step - bw) / 2; const hl = i === o.highlight;
+      const base = Y(Math.max(min, 0)); const top = v >= 0 ? Y(v) : base; const hgt = Math.abs(Y(v) - base);
+      if (o.prev != null && hl) marks += `<rect x="${x}" y="${Y(o.prev)}" width="${bw}" height="${base - Y(o.prev)}" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      marks += `<rect x="${x}" y="${top}" width="${bw}" height="${hgt}" fill="${hl ? o.color : 'var(--chart-1)'}"/>`;
+      const inside = hl && o.prev != null && hgt > 30;
+      marks += `<text x="${x + bw / 2}" y="${inside ? Y(v) + 21 : v >= 0 ? Y(v) - 7 : Y(v) + 17}" text-anchor="middle" font-family="Libre Franklin, sans-serif" font-weight="800" font-size="15" fill="${inside ? 'var(--paper-hi)' : hl ? o.color : 'var(--ink)'}">${o.fmt ? o.fmt(v) : v}</text>`;
+      marks += `<text x="${x + bw / 2}" y="${H - 9}" text-anchor="middle" font-size="13" fill="var(--ink-2)" font-family="Source Sans 3, sans-serif">${esc(o.labels[i])}</text>`;
+    });
+    if (o.prevLabel) marks += `<text x="${X0 + step * o.highlight + step / 2}" y="${Y(o.prev) - 8}" text-anchor="middle" font-size="12.5" fill="var(--ink-2)" font-family="Source Sans 3, sans-serif" font-style="italic">${esc(o.prevLabel)}</text>`;
+  } else {
+    const n = vals.length; const Xf = i => X0 + i / (n - 1) * (X1 - X0);
+    const d = vals.map((v, i) => (i ? 'L' : 'M') + Xf(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+    marks += `<path d="${d}" fill="none" stroke="${o.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    marks += `<circle cx="${Xf(n - 1)}" cy="${Y(vals[n - 1])}" r="5" fill="${o.color}"/>`;
+    (o.xlabels || []).forEach(([i, t]) => { marks += `<text x="${Xf(i)}" y="${H - 9}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" font-size="13" fill="var(--ink-2)" font-family="Source Sans 3, sans-serif">${esc(t)}</text>`; });
+    if (o.note) marks += `<text x="${Xf(n - 1) - 8}" y="${Y(vals[n - 1]) - 12}" text-anchor="end" font-family="Libre Franklin, sans-serif" font-weight="800" font-size="15" fill="${o.color}">${esc(o.note)}</text>`;
+  }
+  const grid = ticks.map(v => `<line x1="${X0}" x2="${X1 + 38}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--chart-grid)" stroke-width="1"/><text x="${W - 4}" y="${Y(v) - 5}" text-anchor="end" font-size="12.5" fill="var(--muted)" font-family="Source Sans 3, sans-serif">${v}</text>`).join('');
+  return `<svg class="art" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.title)}. ${esc(o.sub)}" style="background:var(--paper-hi)">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="var(--paper-hi)"/>
+    <rect x="${X0}" y="10" width="44" height="5" fill="${o.color}"/>
+    <text x="${X0}" y="36" font-family="Libre Franklin, sans-serif" font-weight="800" font-size="18" fill="var(--ink)">${esc(o.title)}</text>
+    <text x="${X0}" y="54" font-family="Source Sans 3, sans-serif" font-size="14" fill="var(--ink-2)">${esc(o.sub)}</text>
+    ${grid}<line x1="${X0}" x2="${X1}" y1="${Y1}" y2="${Y1}" stroke="var(--ink)" stroke-width="1.2"/>${marks}</svg>`;
+}
+function paracas(w = 600, h = 340) {
+  // Manto Paracas reinterpretado: retícula de figuras escalonadas en rojo granza, ocre, índigo y crudo.
+  const C = ['#8E2B1F', '#C8962E', '#2F3E62', '#EBDDBF', '#5E6B3A']; const cell = 68; let s = '';
+  const cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1; const r = rng(7);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const ox = x * cell, oy = y * cell; const flip = (x + y) % 2; const a = C[(x + 2 * y) % 3 === 0 ? 1 : (x + y) % 2 ? 2 : 4]; const b = C[3];
+    s += `<rect x="${ox}" y="${oy}" width="${cell}" height="${cell}" fill="${C[0]}"/>`;
+    const t = flip ? `translate(${ox + cell},${oy}) scale(-1,1)` : `translate(${ox},${oy})`;
+    s += `<g transform="${t}"><path d="M8 60V20h12V8h28v12h12v12H48v12H36v16z" fill="${a}"/><path d="M20 52V28h12V16h12v8H40v12H28v16z" fill="${b}"/><rect x="34" y="38" width="6" height="6" fill="${C[0]}"/><path d="M48 60h12V48" fill="none" stroke="${b}" stroke-width="3"/></g>`;
+    if (r() > 0.7) s += `<rect x="${ox + 4}" y="${oy + 4}" width="4" height="4" fill="${b}" opacity=".7"/>`;
+  }
+  return `<svg class="art" viewBox="0 0 ${w} ${h}" role="img" aria-label="Ilustración inspirada en un manto Paracas" preserveAspectRatio="xMidYMid slice">${s}<rect width="${w}" height="${h}" fill="url(#weave)" opacity=".18"/><defs><pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h2v2H0zM2 2h2v2H2z" fill="#000"/></pattern></defs></svg>`;
+}
+function chipArt() {
+  // Un chip partido en dos: mitad azul tinta, mitad roja; las patas son el comercio que sigue fluyendo.
+  let pins = '';
+  for (let i = 0; i < 9; i++) { const p = 150 + i * 33; pins += `<rect x="${p}" y="52" width="10" height="34" fill="var(--ink-2)"/><rect x="${p}" y="254" width="10" height="34" fill="var(--ink-2)"/>`; }
+  for (let i = 0; i < 5; i++) { const p = 108 + i * 31; pins += `<rect x="96" y="${p}" width="34" height="10" fill="var(--ink-2)"/><rect x="470" y="${p}" width="34" height="10" fill="var(--ink-2)"/>`; }
+  return `<svg class="art" viewBox="0 0 600 340" role="img" aria-label="Ilustración: un chip dividido entre dos bloques">
+    <rect width="600" height="340" fill="var(--box)"/>${pins}
+    <rect x="130" y="86" width="170" height="168" fill="var(--pol)"/><rect x="300" y="86" width="170" height="168" fill="var(--eco)"/>
+    <rect x="182" y="132" width="236" height="76" fill="var(--paper-hi)"/>
+    <path d="M300 70v200" stroke="var(--paper-hi)" stroke-width="5" stroke-dasharray="10 8"/>
+    <text x="300" y="166" text-anchor="middle" font-family="Libre Franklin, sans-serif" font-weight="900" font-size="34" fill="var(--ink)">90</text>
+    <text x="300" y="192" text-anchor="middle" font-family="Libre Franklin, sans-serif" font-weight="700" font-size="14" fill="var(--ink-2)">DÍAS DE TREGUA</text></svg>`;
+}
+function portrait(seed) {
+  // Retrato genérico grabado con trama (sin rostro real): cabeza y hombros con líneas de sombra.
+  const r = rng(hash(seed)); let hatch = '';
+  for (let i = -80; i < 80; i += 5) hatch += `<path d="M${i} 0l80 80" stroke="var(--ink)" stroke-width="${0.6 + r() * 0.5}" opacity=".55"/>`;
+  return `<svg viewBox="0 0 80 80" aria-hidden="true"><defs><clipPath id="pc${seed}"><circle cx="40" cy="30" r="15"/><path d="M12 80c2-20 14-30 28-30s26 10 28 30z"/></clipPath></defs>
+    <rect width="80" height="80" fill="var(--box)"/><g clip-path="url(#pc${seed})"><rect width="80" height="80" fill="var(--paper-hi)"/>${hatch}</g>
+    <circle cx="40" cy="30" r="15" fill="none" stroke="var(--ink)" stroke-width="1.2"/><path d="M12 80c2-20 14-30 28-30s26 10 28 30" fill="none" stroke="var(--ink)" stroke-width="1.2"/></svg>`;
+}
+const POSTERS = {
+  osn: `<svg viewBox="0 0 64 96" role="img" aria-label="Afiche: Orquesta Sinfónica Nacional"><rect width="64" height="96" fill="#2F3E62"/>${[44, 36, 28, 20, 12].map((r, i) => `<circle cx="32" cy="40" r="${r}" fill="none" stroke="${i % 2 ? '#EBDDBF' : '#C8962E'}" stroke-width="3"/>`).join('')}<rect x="6" y="80" width="52" height="3" fill="#EBDDBF"/></svg>`,
+  doc: `<svg viewBox="0 0 64 96" role="img" aria-label="Afiche: cine documental"><rect width="64" height="96" fill="#C8962E"/><rect x="10" y="18" width="44" height="60" fill="#1A1917"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="12" y="${21 + i * 10}" width="4" height="5" fill="#EBDDBF"/><rect x="48" y="${21 + i * 10}" width="4" height="5" fill="#EBDDBF"/>`).join('')}<rect x="20" y="30" width="24" height="16" fill="#8E2B1F"/><rect x="20" y="50" width="24" height="16" fill="#EBDDBF"/></svg>`,
+  mali: `<svg viewBox="0 0 64 96" role="img" aria-label="Afiche: muestra Paracas"><rect width="64" height="96" fill="#8E2B1F"/><g transform="translate(4,14)"><path d="M8 60V20h12V8h28v12h12v12H48v12H36v16z" fill="#C8962E"/><path d="M20 52V28h12V16h12v8H40v12H28v16z" fill="#EBDDBF"/></g></svg>`
+};
+const ART = {
+  d1: (sm) => econChart({ w: sm ? 380 : 600, h: sm ? 270 : 300, type:'bar', title:'Perú: crecimiento del PBI', sub:'% anual · 2026 y 2027 son proyecciones del MEF', labels:['2023','2024','2025','2026p','2027p'], values:[-0.4, 3.3, 3.1, 3.0, 2.9], min:-1, max:4, ticks:[-1, 0, 1, 2, 3, 4], highlight:4, prev:3.2, prevLabel:'antes: 3.2', color:'var(--eco)', fmt:v => v.toFixed(1) }),
+  d3: (sm) => econChart({ w: sm ? 380 : 600, h: sm ? 270 : 300, type:'line', title:'Cobre en Londres y Nueva York', sub:'US$ por libra, cierre semanal', values:[3.98, 4.05, 3.92, 3.88, 3.95, 4.02, 3.97, 3.9, 3.86, 3.94, 4.01, 4.08, 4.0, 3.96, 4.03, 4.09, 4.06, 4.12, 4.08, 4.1, 4.04, 4.0, 4.07, 4.08, 4.21], min:3.8, max:4.3, ticks:[3.8, 3.9, 4.0, 4.1, 4.2, 4.3], color:'var(--eco)', xlabels:[[0, 'may'], [12, 'ago'], [24, 'nov']], note:'4.21' }),
+  d6: (sm) => econChart({ w: sm ? 380 : 600, h: sm ? 270 : 300, type:'bar', title:'Utilidades de la banca, ene–set 2026', sub:'Millones de soles', labels:['BCP','BBVA','IBK','Scotia'], values:[3397, 1520, 1290, 980], min:0, max:4000, ticks:[0, 1000, 2000, 3000, 4000], highlight:0, color:'var(--eco)', fmt:v => v.toLocaleString('en-US') }),
+  d4: () => chipArt(),
+  d8: () => paracas(),
+  d2: () => `<canvas class="art crowd" data-art="crowd" style="aspect-ratio:600/340" role="img" aria-label="Ilustración: la tribuna blanquiazul de Matute"></canvas>`
+};
+const CREDIT = {
+  d1:'<b>Gráfico:</b> El Meridiano con datos del MEF (valores de ejemplo)',
+  d3:'<b>Gráfico:</b> El Meridiano con datos de LME y Comex (valores de ejemplo)',
+  d6:'<b>Gráfico:</b> El Meridiano con datos de la SBS (valores de ejemplo)',
+  d4:'<b>Ilustración:</b> El Meridiano',
+  d8:'<b>Ilustración:</b> El Meridiano, a partir de motivos de mantos Paracas',
+  d2:'<b>Ilustración:</b> El Meridiano · la tribuna de Matute'
+};
+function drawArts() {
+  $$('canvas[data-art="crowd"]').forEach(c => {
+    const r = c.getBoundingClientRect(); if (!r.width) return; const dpr = Math.min(2, devicePixelRatio || 1);
+    c.width = r.width * dpr; c.height = r.width * 340 / 600 * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
+    const W = r.width, H = r.width * 340 / 600; const rnd = rng(11);
+    g.fillStyle = '#1F3A6E'; g.fillRect(0, 0, W, H);
+    for (let row = 0; row < 15; row++) {
+      const y = 8 + row * (H * 0.62 / 15); const n = Math.floor(W / 9);
+      for (let i = 0; i < n; i++) {
+        const x = i * 9 + (row % 2) * 4.5 + rnd() * 2; const stripe = Math.floor((x / W) * 14) % 2 === 0;
+        g.fillStyle = rnd() < 0.08 ? '#E8A33D' : stripe ? '#F4F0E7' : '#2E5E8C';
+        g.beginPath(); g.arc(x, y + rnd() * 2, 3 + rnd() * 1.2, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.fillStyle = '#3F7A47'; g.fillRect(0, H * 0.68, W, H * 0.32);
+    g.fillStyle = '#4A8752'; for (let i = 0; i < 8; i++) if (i % 2) g.fillRect(i * W / 8, H * 0.68, W / 8, H * 0.32);
+    g.strokeStyle = 'rgba(244,240,231,.9)'; g.lineWidth = 2; g.strokeRect(W * 0.08, H * 0.74, W * 0.84, H * 0.4);
+    g.beginPath(); g.arc(W / 2, H * 1.05, H * 0.16, Math.PI, 2 * Math.PI); g.stroke();
+  });
+}
+
+/* =====================================================================
+   RENDER: FRANJAS, TEMAS
+   ===================================================================== */
+function renderMarketStrip() {
+  const items = [['Dólar BCRP', '3.749', 0.12], ['Euro', '4.020', -0.08], ['BVL General', '31,240', 0.45], ['S&P 500', '6,412', 0.68], ['Nasdaq', '20,884', 0.92],
+    ['Cobre', 'US$ 4.21/lb', 1.90], ['Oro', 'US$ 2,648/oz', 0.40], ['Petróleo', 'US$ 71.40', -0.60], ['Bitcoin', 'US$ 89,420', 1.10]];
+  $('#marketStrip').innerHTML = `<span class="lbl">Mercados</span>` + items.map(([k, v, c]) => `<span class="mk-i num"><span>${esc(k)}</span><b>${esc(v)}</b><span class="ch ${cls(c)}">${arrow(c)} ${sign(c).replace('+', '')}</span></span>`).join('');
+}
+const PULSES = ['06:45','09:00','11:00','13:00','15:00','17:00','19:00','21:00'];
+const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+function limaNow() {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone:'America/Lima', hour:'2-digit', minute:'2-digit', hour12:false }).formatToParts(new Date());
+  const h = +parts.find(p => p.type === 'hour').value, m = +parts.find(p => p.type === 'minute').value;
+  return { h, m, min: h * 60 + m };
+}
+function renderPulse() { const now = limaNow().min; $('#nextPulse').textContent = PULSES.find(p => toMin(p) > now) || 'mañana, 06:45'; }
+function renderThreads() {
+  $('#threads').innerHTML = THREADS.map(t => `<button class="topic" type="button" data-thread="${t.slug}" aria-pressed="false">${esc(({ 'banca-bcrp':'Banca y BCRP', 'politica-congreso':'Congreso', 'geopolitica-ia-mercados':'Geopolítica e IA', 'alianza-deportes-elite':'Alianza Lima' })[t.slug])}</button>`).join('');
+}
+
+/* =====================================================================
+   RENDER: PORTADA
+   ===================================================================== */
+const KICK = Object.assign({ d1:'Regla fiscal', d2:'Liga 1', d6:'Banca', d3:'Minería', d4:'Geopolítica', d10:'Tasas', d5:'Obras públicas', d7:'Tenis', d8:'Arte', d9:'Cine' }, KICK_EXTRA);
+function overline(d, extra = '') {
+  const n = d.sourceMatrix.length;
+  return `<div class="overline">${extra}<span>${CAT[d.category]} · ${GEO[d.geography]}</span><span class="src-n">${n > 1 ? 'Síntesis de ' + n + ' medios' : 'Una fuente'}</span></div>`;
+}
+function renderLead() {
+  const d = LEAD; const paras = d.verifiedFactsParagraphsEs.slice(0, 2);
+  $('#leadSlot').innerHTML = `
+  <article class="lead sec-${d.category} has-update" data-dossier="${d.id}" data-testid="lead-hero-dossier" tabindex="-1">
+    <div class="update"><b>Actualización ${d.updateHour}.</b>${esc(d.whatChangedTodayBanner)}</div>
+    ${overline(d)}
+    <h2><button type="button" data-open="${d.id}">${esc(d.headlineEs)}</button></h2>
+    <p class="standfirst">${pillify(d.deckSummaryEs, true)}</p>
+    <div class="byline"><span>Por <b>la redacción de El Meridiano</b></span><span>Con información de ${d.sourceMatrix.map(s => esc(s.outletName)).join(', ')}</span><span>Lima, 06:45</span></div>
+    <figure>${ART[d.id]()}<figcaption>${CREDIT[d.id]}</figcaption></figure>
+    <div class="lead-cols">
+      <div><div class="lead-text">${paras.map(p => `<p>${pillify(p, true)}</p>`).join('')}</div>
+        <button type="button" class="more" data-open="${d.id}">Leer el dossier completo, con las dos posturas →</button></div>
+      <aside class="figbox"><h4>Las cifras</h4>${d.keyFiguresGrid.map(f => `<div><span class="v num">${esc(f.value)}</span><span class="l">${esc(f.label)}, ${esc(f.deltaOrContext)}</span></div>`).join('')}</aside>
+    </div>
+    <div class="srcline"><span>Así lo contaron:</span>${d.sourceMatrix.map((s, i) => `<button type="button" data-peek="${d.id}:${i}">${esc(s.outletName)}</button>`).join('<span aria-hidden="true">·</span>')}</div>
+  </article>`;
+}
+function cardHTML(d, wide) {
+  const art = ART[d.id]; const fig = d.keyFiguresGrid[0];
+  const blind = d.blindSpot ? '<span class="blindtag">Punto ciego</span>' : '';
+  const figure = art ? `<figure>${art(!wide)}<figcaption>${CREDIT[d.id]}</figcaption></figure>` : '';
+  const body = `<div>${d.whatChangedTodayBanner ? `<div class="update"><b>${esc(d.updateHour)}.</b>${esc(d.whatChangedTodayBanner)}</div>` : ''}
+    ${overline(d, blind)}
+    <h3><button type="button" data-open="${d.id}"><span class="kick">${esc(KICK[d.id] || CAT[d.category])}</span> ${esc(d.headlineEs)}</button></h3>
+    <p>${pillify(d.deckSummaryEs, true)}</p>
+    ${!art && d.headlineFormat === 'DATA_DRIVEN' ? `<div class="qfig"><b class="num">${esc(fig.value)}</b><span>${esc(fig.label)}, ${esc(fig.deltaOrContext)}</span></div>` : ''}
+    <div class="foot-l"><span>${d.counterweightType === 'STEELMAN_DEBATE' ? 'Incluye las dos posturas' : 'Datos verificados'}</span><span class="readmark">✓ Leído</span></div></div>`;
+  return `<article class="card sec-${d.category} ${wide ? 'wide' : ''} ${art && wide ? 'has-art' : ''} ${d.whatChangedTodayBanner ? 'has-update' : ''}" data-dossier="${d.id}" data-testid="dossier-card" tabindex="-1">
+    ${wide && art ? figure + body : figure + body}</article>`;
+}
+function renderCenter() {
+  renderLead();
+  const sub = ORDER.slice(1); let html = ''; let col = 0;
+  sub.forEach((d, i) => {
+    const forceWide = i === 0 || d.id === 'd8';
+    const lastAlone = i === sub.length - 1 && col === 0;
+    const wide = forceWide || lastAlone;
+    html += cardHTML(d, wide);
+    col = wide ? 0 : (col + 1) % 2;
+    if (i === 4) { html += auditHTML(); col = 0; }
+  });
+  $('#stories').innerHTML = html;
+  // CSS columnas se acomodan solas; las lecturas previas quedan marcadas
+  PROFILE.read.forEach(id => $$(`[data-dossier="${id}"]`).forEach(el => el.classList.add('read')));
+}
+function auditHTML() {
+  return `<section class="audit" aria-label="Tu semana como lector" data-audit>
+    <div>
+      <div class="over">Domingo · tu radiografía semanal</div>
+      <h3>Leíste 47 dossiers esta semana, 64 segundos cada uno</h3>
+      <div class="big">82%<small>de los debates los leíste por los dos lados</small></div>
+    </div>
+    <div>
+      <p><b>Lo que te atrae.</b> Los titulares con una cifra dura te hicieron clic en menos de 3 segundos.</p>
+      <p><b>Dónde estuvo tu atención.</b> En economía te inclinaste algo hacia la tesis de mercado; en geopolítica pasaste más tiempo con la tesis multipolar.</p>
+      <p><b>Tu deuda pendiente.</b> En las noticias sobre el Congreso cerraste 7 de cada 10 sin leer la otra postura.</p>
+      <div class="spots"><h4>Tres noticias grandes que te saltaste</h4>
+        <button type="button" data-archived="Moody's revisa la perspectiva de Perú"><span>Moody's revisa la perspectiva de Perú</span><span>2 min</span></button>
+        <button type="button" data-archived="Congreso aprueba la ley de APP en segunda votación"><span>Congreso aprueba la ley de APP en segunda votación</span><span>2 min</span></button>
+        <button type="button" data-archived="China recorta el encaje bancario en 50 pb"><span>China recorta el encaje bancario en 50 pb</span><span>2 min</span></button>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* =====================================================================
+   RENDER: COLUMNA IZQUIERDA
+   ===================================================================== */
+const COVERS = [
+  { outletName:'Gestión', country:'Perú', mainHeadline:'MEF recorta la proyección de crecimiento de 2027' },
+  { outletName:'El Comercio', country:'Perú', mainHeadline:'Congreso y MEF chocan por 14 leyes de gasto' },
+  { outletName:'La República', country:'Perú', mainHeadline:'El ajuste fiscal golpea a las regiones' },
+  { outletName:'Financial Times', country:'Reino Unido', mainHeadline:'Copper hits six-month high on supply cuts' }
+];
+function renderLeft() {
+  $('#kioskGrid').innerHTML = COVERS.map((c, i) => `<button type="button" class="cover" data-cover="${i}" aria-label="Portada de ${esc(c.outletName)}: ${esc(c.mainHeadline)}">
+    <span class="cn">${esc(c.outletName)}</span><span class="ch">${esc(c.mainHeadline)}</span><span class="ci" aria-hidden="true"></span></button>`).join('');
+  const AG = [
+    ['07:00','DEPORTES','ATP Finals: primera sesión en Turín','Tenis'],
+    ['11:00','POLITICA','El Consejo Fiscal se pronuncia sobre las leyes de gasto','Tras el recorte del MEF'],
+    ['15:30','DEPORTES','Alianza Lima vs. Sporting Cristal','Matute · se define el Clausura'],
+    ['18:00','ECONOMIA','Abren los futuros de Wall Street','Primera señal de la semana'],
+    ['21:00','ECONOMIA','China publica su producción industrial','Clave para el cobre']
+  ];
+  const now = limaNow().min; const nx = AG.findIndex(a => toMin(a[0]) > now);
+  $('#agenda').innerHTML = AG.map((a, i) => `<li class="${i === nx ? 'next' : ''}"><span class="t num">${a[0]}</span><span class="e">${esc(a[2])}<span>${esc(a[3])}</span></span></li>`).join('');
+  $('#club').innerHTML = `<div class="club">
+      <svg viewBox="0 0 52 52" aria-hidden="true"><defs><clipPath id="crest"><circle cx="26" cy="26" r="24"/></clipPath></defs><g clip-path="url(#crest)">${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="${i * 8}" y="0" width="8" height="52" fill="${i % 2 ? '#F4F0E7' : '#1F3A6E'}"/>`).join('')}</g><circle cx="26" cy="26" r="24" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>
+      <div><h3>Alianza Lima</h3><p>Primero en el Clausura, 38 puntos y seis partidos sin perder.</p></div></div>
+    <div class="score"><span class="tm">Alianza</span><span class="sc num">2 – 1</span><span class="tm">Melgar</span><small>Último partido · hoy a las 15:30 recibe a Sporting Cristal</small></div>`;
+  const tabs = ['Liga 1','Europa','NBA y tenis','F1 y UFC','Esports'];
+  $('#sportTabs').innerHTML = tabs.map((t, i) => `<button class="tab" role="tab" type="button" aria-selected="${i === 0}" data-sport="${i}">${t}</button>`).join('');
+  renderSport(0);
+  const CU = [['osn','Orquesta Sinfónica Nacional: la Segunda de Mahler','Gran Teatro Nacional · viernes 20 y sábado 21','Entradas en Joinnus'],
+    ['doc','Semana de cine documental peruano','Centro Cultural PUCP · hasta el domingo 22','En cartelera'],
+    ['mali','Paracas: 120 piezas textiles','MALI · hasta el 28 de febrero','Abre hoy']];
+  $('#culture').innerHTML = CU.map(c => `<li>${POSTERS[c[0]]}<div><div class="t">${esc(c[1])}</div><div class="s">${esc(c[2])}</div><span class="b">${esc(c[3])}</span></div></li>`).join('');
+}
+function renderSport(i) {
+  $$('#sportTabs .tab').forEach(t => t.setAttribute('aria-selected', String(+t.dataset.sport === i)));
+  const P = $('#sportPanel'); const row = (a, b) => `<tr><td>${a}</td><td class="r num">${b}</td></tr>`;
+  if (i === 0) P.innerHTML = `<table class="tbl"><thead><tr><th>#</th><th>Club</th><th class="r">DG</th><th class="r">Pts</th></tr></thead><tbody>
+    ${[[1,'Alianza Lima','+19',38],[2,'Sporting Cristal','+15',36],[3,'Universitario','+11',34],[4,'Melgar','+6',30],[5,'Cienciano','+2',27]].map(r => `<tr class="${r[0] === 1 ? 'hl' : ''}"><td class="num">${r[0]}</td><td>${r[1]}</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td></tr>`).join('')}</tbody></table>`;
+  if (i === 1) P.innerHTML = `<p class="note" style="margin:0 0 6px">Fecha FIFA: no hay ligas europeas este fin de semana.</p><table class="tbl"><tbody>${row('Perú vs. Paraguay','mar 20:00')}${row('España vs. Suiza','mar 14:45')}</tbody></table>`;
+  if (i === 2) P.innerHTML = `<table class="tbl"><tbody>${row('ATP Finals, Turín','hoy 07:00')}${row('Lakers 112, Suns 108','final')}${row('Celtics vs. Knicks','hoy 18:00')}</tbody></table>`;
+  if (i === 3) P.innerHTML = `<table class="tbl"><tbody>${row('F1, GP de Las Vegas','sáb 21 · 22:00')}${row('Clasificación','vie 20 · 22:00')}${row('UFC, evento numerado','sáb 21 · 21:00')}</tbody></table>`;
+  if (i === 4) P.innerHTML = `<table class="tbl"><tbody>${row('LoL: LCK y LEC','vuelven en enero')}${row('CS2: clasificatorio al Major','hoy 10:00')}</tbody></table>`;
+}
+
+/* =====================================================================
+   RENDER: COLUMNA DERECHA
+   ===================================================================== */
+const CHART = { key:'USD/PEN', tf:'1M' };
+function renderChart() {
+  const a = ASSETS.find(x => x.key === CHART.key); const s = series(CHART.key, CHART.tf);
+  $('#chSym').textContent = a.name;
+  const first = s.vals[0], last = s.vals[s.vals.length - 1], ch = (last / first - 1) * 100;
+  $('#chSub').innerHTML = `${esc(a.key)} · <span class="${cls(ch)}">${arrow(ch)} ${sign(ch).replace('+', '')}</span> en ${({ '1D':'el día','1W':'la semana','1M':'el mes','1Y':'el año' })[CHART.tf]}`;
+  $('#chPx').textContent = fmt(a.price, a.dec);
+  $$('#tf button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tf === CHART.tf)));
+  const box = $('#chart'); const W = Math.max(220, box.clientWidth), H = box.clientHeight || 190;
+  const pad = { l: 2, r: 44, t: 20, b: 22 };
+  const min = Math.min(...s.vals), max = Math.max(...s.vals); const span = (max - min) || 1;
+  const X = i => pad.l + (i / (s.vals.length - 1)) * (W - pad.l - pad.r);
+  const Y = v => pad.t + (1 - (v - min) / span) * (H - pad.t - pad.b);
+  const line = s.vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+  const area = line + ` L${X(s.vals.length - 1).toFixed(1)} ${H - pad.b} L${X(0).toFixed(1)} ${H - pad.b} Z`;
+  const ticks = [max, (max + min) / 2, min];
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de ${esc(a.name)}">
+    ${ticks.map(v => `<line x1="${pad.l}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--chart-grid)"/><text class="yl" x="${W}" y="${Y(v) - 4}" text-anchor="end">${fmt(v, a.dec)}</text>`).join('')}
+    <line x1="${pad.l}" x2="${W - pad.r}" y1="${H - pad.b}" y2="${H - pad.b}" stroke="var(--ink)"/>
+    <text class="yl" x="${pad.l}" y="${H - 5}">${esc(s.labels[0])}</text><text class="yl" x="${W - pad.r}" y="${H - 5}" text-anchor="end">${esc(s.labels[s.labels.length - 1])}</text>
+    <path d="${area}" fill="var(--chart-1)" opacity=".10"/>
+    <path d="${line}" fill="none" stroke="var(--chart-1)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(s.vals.length - 1)}" cy="${Y(last)}" r="4" fill="var(--chart-1)"/>
+    <line id="xh" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}" stroke="var(--rule-2)" visibility="hidden"/>
+    <circle id="xp" r="4.5" fill="var(--paper)" stroke="var(--chart-1)" stroke-width="2" visibility="hidden"/>
+    ${s.markers.map((m, k) => `<g class="mk" data-mk="${k}" style="cursor:pointer"><circle cx="${X(m.i)}" cy="${Y(s.vals[m.i])}" r="11" fill="transparent"/><circle cx="${X(m.i)}" cy="${Y(s.vals[m.i])}" r="5" fill="var(--eco)" stroke="var(--paper)" stroke-width="2"/></g>`).join('')}
+    <rect id="hit" x="${pad.l}" y="0" width="${W - pad.l - pad.r}" height="${H}" fill="transparent"/>
+  </svg>`;
+  const svg = $('svg', box);
+  const markerRead = m => `<b>${esc(s.labels[m.i])}:</b> ${esc(m.head)} <span class="${cls(m.move)}">(${sign(m.move)})</span>. <button type="button" data-open="${m.dossier}">Leer la noticia</button>`;
+  const readDefault = () => { const m = s.markers[s.markers.length - 1]; $('#chartRead').innerHTML = m ? markerRead(m) : 'Pasa el cursor sobre la línea para ver cada cierre.'; };
+  readDefault();
+  const xh = $('#xh', svg), xp = $('#xp', svg);
+  $('#hit', svg).addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect(); const x = (e.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(s.vals.length - 1, Math.round((x - pad.l) / (W - pad.l - pad.r) * (s.vals.length - 1))));
+    xh.setAttribute('x1', X(i)); xh.setAttribute('x2', X(i)); xh.setAttribute('visibility', 'visible');
+    xp.setAttribute('cx', X(i)); xp.setAttribute('cy', Y(s.vals[i])); xp.setAttribute('visibility', 'visible');
+    const mk = s.markers.find(m => m.i === i);
+    $('#chartRead').innerHTML = mk ? markerRead(mk) : `<b>${esc(s.labels[i])}:</b> ${fmt(s.vals[i], a.dec)} ${esc(a.unit)}`;
+  });
+  $('#hit', svg).addEventListener('pointerleave', () => { xh.setAttribute('visibility', 'hidden'); xp.setAttribute('visibility', 'hidden'); readDefault(); });
+  $$('.mk', svg).forEach(g => { const show = () => { $('#chartRead').innerHTML = markerRead(s.markers[+g.dataset.mk]); }; g.addEventListener('pointerenter', show); g.addEventListener('click', show); });
+}
+function loadAsset(key) {
+  if (!ASSETS.find(a => a.key === key)) return;
+  CHART.key = key; renderChart();
+  $$('#banks tbody tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.asset === key));
+}
+let bankTab = 'A';
+function renderBanks() {
+  ['A','M','B'].forEach(k => $('#bankTab' + k).setAttribute('aria-selected', String(bankTab === k)));
+  const nm = b => b.code === 'INTERBANK' ? 'Interbank' : b.code === 'SCOTIABANK' ? 'Scotiabank' : b.code;
+  const mark = b => `<span class="bmark" style="background:${b.color}" aria-hidden="true">${b.mark}</span>`;
+  if (bankTab === 'A') {
+    $('#banks').innerHTML = `<table class="tbl banks" data-testid="peruvian-banks-table"><thead><tr><th>Banco</th><th class="r">NYSE US$</th><th class="r">BVL S/</th><th class="r">Día</th></tr></thead><tbody>
+      ${BANKS.map(b => { const c = b.parent ? b.bvlChg : b.nyseChg; return `<tr data-asset="${b.asset}" class="${CHART.key === b.asset ? 'sel' : ''}">
+        <td><button type="button" class="bank" data-load="${b.asset}">${mark(b)}${nm(b)}</button></td>
+        <td class="r num ${b.parent ? 'parent' : ''}" title="${b.parent ? `Sin ADR propio. Matriz ${esc(b.nyse)}: US$ ${fmt(b.nysePx, 2)}` : esc(b.nyse)}">${b.parent ? '—<small>matriz</small>' : fmt(b.nysePx, 2)}</td>
+        <td class="r num">${fmt(b.bvlPx, b.bvlPx < 10 ? 2 : 1)}</td>
+        <td class="r num ${cls(c)}">${arrow(c)} ${sign(c).replace('+', '')}</td></tr>`; }).join('')}</tbody></table>`;
+  } else if (bankTab === 'M') {
+    $('#banks').innerHTML = `<table class="tbl banks" data-testid="peruvian-banks-table"><thead><tr><th>Banco</th><th class="r">P/E</th><th class="r">Dividendo</th><th class="r">ROE</th></tr></thead><tbody>
+      ${BANKS.map(b => `<tr data-asset="${b.asset}"><td><button type="button" class="bank" data-load="${b.asset}">${mark(b)}${nm(b)}</button></td><td class="r num">${b.pe.toFixed(1)}</td><td class="r num">${b.dy.toFixed(1)}%</td><td class="r num">${b.roe.toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
+  } else {
+    $('#banks').innerHTML = `<table class="tbl banks" data-testid="peruvian-banks-table"><thead><tr><th>Banco</th><th class="r">Plazo S/</th><th class="r">Plazo US$</th><th class="r">Hipot.</th></tr></thead><tbody>
+      ${BANKS.map(b => `<tr data-asset="${b.asset}"><td><button type="button" class="bank" data-load="${b.asset}">${mark(b)}${nm(b)}</button></td>
+        <td class="r num">${b.sbs.pen.toFixed(2)}%</td><td class="r num">${b.sbs.usd.toFixed(2)}%</td><td class="r num">${b.sbs.mort.toFixed(2)}%</td></tr>`).join('')}</tbody></table>`;
+  }
+  const f = BANKS.find(b => b.smv);
+  $('#smv').innerHTML = `<b>Hecho de importancia en la SMV.</b> ${esc(f.code)}, ${esc(f.smv.date)}: ${esc(f.smv.text)}. <a href="https://www.smv.gob.pe/" target="_blank" rel="noopener noreferrer">Ver el documento</a>`;
+}
+function renderAssets() {
+  $('#assets').innerHTML = `<thead><tr><th>Activo</th><th class="r">Precio</th><th class="r">Día</th></tr></thead><tbody>
+    ${ASSETS.filter(a => a.table).map(a => `<tr data-asset="${a.key}"><td><button type="button" data-load="${a.key}" style="font-weight:600">${esc(a.name)}</button></td><td class="r num">${fmt(a.price, a.dec)}</td><td class="r num ${cls(a.chg)}">${arrow(a.chg)} ${sign(a.chg).replace('+', '')}</td></tr>`).join('')}</tbody>`;
+}
+const FX = { USD:3.749, EUR:4.02, BTCUSD:89420 };
+function calc(from) {
+  const v = parseFloat(($('#c' + from).value || '').replace(/,/g, '')); if (!isFinite(v)) return;
+  const pen = from === 'PEN' ? v : from === 'USD' ? v * FX.USD : from === 'EUR' ? v * FX.EUR : v * FX.BTCUSD * FX.USD;
+  const set = (id, val, d) => { if (id !== from) $('#c' + id).value = fmt(val, d); };
+  set('PEN', pen, 2); set('USD', pen / FX.USD, 2); set('EUR', pen / FX.EUR, 2); set('BTC', pen / FX.USD / FX.BTCUSD, 6);
+}
+function renderMirror() {
+  const rig = Math.round(100 * PROFILE.bilateral / PROFILE.debateReads);
+  const axes = Object.values(PROFILE.axes).map(a => ({ label:a.label, v: coord(a) }));
+  axes.push({ label:['Lo inmediato','Lo de fondo'], v: coordTemporal() });
+  const bar = v => { const p = 50 + v * 50; return `<span class="bar" style="left:${Math.min(50, p)}%;width:${Math.abs(p - 50)}%"></span><i style="left:${p}%"></i>`; };
+  const word = v => Math.abs(v) < 0.08 ? 'al centro' : Math.abs(v) < 0.25 ? 'algo inclinado' : 'inclinado';
+  const spot = DOSSIERS.find(d => d.blindSpot);
+  $('#mirror').innerHTML = `
+    <div class="sect-h"><h2>Tu forma de leer</h2><span>Últimos 30 días</span></div>
+    <p>Mide a qué postura le dedicas tiempo, no lo que piensas. Nunca cambia qué noticias ves ni en qué orden.</p>
+    ${axes.map(a => `<div class="axis"><div class="axis-l"><b>${a.label[0]}</b><b>${a.label[1]}</b></div><div class="axis-t" role="img" aria-label="${a.label[0]} frente a ${a.label[1]}: ${a.v.toFixed(2)}">${bar(a.v)}</div><div class="axis-v">${word(a.v)} (${a.v >= 0 ? '+' : '−'}${Math.abs(a.v).toFixed(2)})</div></div>`).join('')}
+    <div class="rigor"><b class="num">${rig}%</b><span>Rigor: leíste las dos posturas en ${PROFILE.bilateral} de tus ${PROFILE.debateReads} lecturas de debate.</span></div>
+    ${spot ? `<div class="blind"><b>Tu punto ciego de hoy</b>${esc(spot.headlineEs)}<br><button type="button" data-open="${spot.id}">Léela en 2 minutos</button></div>` : ''}
+    <p class="session">En esta visita: ${PROFILE.sessionReads} ${PROFILE.sessionReads === 1 ? 'lectura' : 'lecturas'}, ${PROFILE.sessionBilateral} de ${PROFILE.sessionDebate} debates por los dos lados.</p>`;
+}
+
+/* =====================================================================
+   FILTROS (0 ms)
+   ===================================================================== */
+const FILTER = { geo:'ALL', cat:null, thread:null, q:'' };
+function applyFilters() {
+  let shown = 0;
+  $$('[data-dossier]').forEach(el => {
+    const d = BY_ID[el.dataset.dossier];
+    const text = (d.headlineEs + ' ' + plain(d.deckSummaryEs) + ' ' + d.tags.join(' ')).toLowerCase();
+    const ok = (FILTER.geo === 'ALL' || d.geography === FILTER.geo || d.geography === 'AMBOS') && (!FILTER.cat || d.category === FILTER.cat) && (!FILTER.thread || d.macroThreadSlug === FILTER.thread) && (!FILTER.q || text.includes(FILTER.q));
+    el.classList.toggle('hidden-by-filter', !ok); if (ok) shown++;
+  });
+  const audit = $('[data-audit]'); if (audit) audit.classList.toggle('hidden-by-filter', !!(FILTER.cat || FILTER.thread || FILTER.q || FILTER.geo !== 'ALL'));
+  $('#emptyFilter').style.display = shown ? 'none' : 'block';
+  $$('[data-geo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.geo === FILTER.geo)));
+  $$('[data-cat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === FILTER.cat)));
+  $$('[data-thread]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.thread === FILTER.thread)));
+}
+
+/* =====================================================================
+   DRAWER SEMAFORM (7 cámaras) + TELEMETRÍA v1.1
+   ===================================================================== */
+const DR = { d:null, lang:'ES', blind:false, f2f:false, votes:{}, returnFocus:null };
+const TEL = { active:0, cw:0, a:0, b:0, outlets:new Set(), toggled:false, last:0, timer:null, io:[] , cwVis:false, aVis:false, bVis:false, opened:0 };
+
+function chamber(n, title, inner, extra = '') {
+  return `<section class="chamber" ${extra}><div class="ch-h"><h3>${title}</h3></div>${inner}</section>`;
+}
+function visibleOrder() { return $$('[data-dossier]').filter(el => !el.classList.contains('hidden-by-filter')).map(el => el.dataset.dossier).filter((v, i, a) => a.indexOf(v) === i); }
+function neighbor(id, dir) { const o = visibleOrder(); const i = o.indexOf(id); return i < 0 ? null : BY_ID[o[i + dir]] || null; }
+function renderDrawer() {
+  const d = DR.d; const en = DR.lang === 'EN';
+  const dr = $('#drawer'); dr.className = dr.className.replace(/\bsec-\w+/g, '').trim() + ' sec-' + d.category;
+  $('#drKicker').innerHTML = `${esc(KICK[d.id] || CAT[d.category])} <span class="src-n">· ${CAT[d.category]} · ${GEO[d.geography]}</span>`;
+  $('#langBtn').textContent = en ? 'EN ⇄ ES' : 'ES ⇄ EN';
+  $('#langBtn').setAttribute('aria-pressed', String(en));
+  $('#voteUp').setAttribute('aria-pressed', String(DR.votes[d.id] === 1));
+  $('#voteDown').setAttribute('aria-pressed', String(DR.votes[d.id] === -1));
+  const head = en && d.headlineOriginalEn ? d.headlineOriginalEn : d.headlineEs;
+  const article = en && d.verifiedFactsParagraphsEn ? d.verifiedFactsParagraphsEn : (d.articleEs || d.verifiedFactsParagraphsEs);
+  const words = article.join(' ').split(/\s+/).length; const mins = Math.max(1, Math.round(words / 220));
+  const art = ART[d.id];
+  const figs = `<div class="figrow">${d.keyFiguresGrid.map(f => `<div><span class="v num">${esc(f.value)}</span><span class="l">${esc(f.label)}</span><span class="c">${esc(f.deltaOrContext)}</span></div>`).join('')}</div>`;
+  const q = d.quotes[0];
+  const pull = q ? `<figure class="pull"><div class="portrait">${portrait(d.id)}</div><blockquote><p>${esc(en && q.quoteOriginalEn ? q.quoteOriginalEn : q.quoteEs)}</p><cite><b>${esc(q.speakerName)}</b>, ${esc(q.speakerRole)}</cite></blockquote>
+      ${q.hemerotecaContradiction ? `<div class="heme"><b>De la hemeroteca, ${esc(q.hemerotecaContradiction.pastDate)}:</b>“${esc(q.hemerotecaContradiction.pastQuote)}” ${esc(q.hemerotecaContradiction.contextNote)}</div>` : ''}</figure>` : '';
+  let body = '';
+  article.forEach((p, i) => {
+    body += `<p>${en ? esc(plain(p)) : pillify(p, true)}</p>`;
+    if (i === 1) body += figs;
+    if (i === 3 && pull) body += pull;
+  });
+  if (article.length < 2) body += figs;
+  if (article.length < 4 && pull) body += pull;
+
+  const next = d.whatsNextEs ? `<aside class="whatsnext"><h4>Qué sigue</h4><ul>${d.whatsNextEs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></aside>` : '';
+  let ante = '';
+  if (d.historicalPrecedent) { const p = d.historicalPrecedent; ante += `<div class="prec"><b>Ya pasó antes: ${p.pastOccurrencesCount} veces (${p.pastDates.join(', ')})</b>${esc(p.observedOutcomeSummary)}</div>`; }
+  if (d.congressionalVote) {
+    const c = d.congressionalVote; const tot = c.totalYes + c.totalNo + c.totalAbstain; const steps = ['Propuesta','Comisión','Pleno','Promulgada'];
+    ante += `<div class="legal"><h4>Dónde está la ley</h4><div class="sub">${esc(c.billNumber)}, ${esc(c.legalStageLabel.toLowerCase())}</div>
+      <div class="legal-steps">${steps.map((s, i) => `<div class="lstep ${i + 1 < c.legalStage ? 'done' : ''} ${i + 1 === c.legalStage ? 'cur' : ''}">${s}</div>`).join('')}</div>
+      <div class="votebar" role="img" aria-label="${c.totalYes} a favor, ${c.totalNo} en contra, ${c.totalAbstain} abstenciones"><i class="y" style="width:${100 * c.totalYes / tot}%"></i><i class="n" style="width:${100 * c.totalNo / tot}%"></i><i class="a" style="width:${100 * c.totalAbstain / tot}%"></i></div>
+      <div class="votes-legend"><span><b>${c.totalYes}</b> a favor</span><span><b>${c.totalNo}</b> en contra</span><span><b>${c.totalAbstain}</b> abstenciones</span></div>
+      <table class="party"><thead><tr><th>Bancada</th><th>Sí</th><th>No</th><th>Abst.</th></tr></thead><tbody>${c.partyBreakdown.map(p => `<tr><td>${esc(p.partyName)}</td><td class="num">${p.yes}</td><td class="num">${p.no}</td><td class="num">${p.abstain}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  let steel = '';
+  if (d.counterweightType === 'STEELMAN_DEBATE' && d.steelmanDebate) {
+    const sd = d.steelmanDebate; const order = hash(d.id) % 2 === 0 ? ['A', 'B'] : ['B', 'A'];
+    const ax = PROFILE.axes[sd.ideologicalAxisTag] || { label:['', ''] };
+    const th = k => { const t = k === 'A' ? sd.thesisA : sd.thesisB; return `<div class="thesis" data-thesis="${k}"><div class="pole">${esc(ax.label[t.axisPole > 0 ? 1 : 0])}</div><h4>${esc(t.thesisTitle)}</h4><p>${esc(t.coreArgumentEs)}</p><div class="emp"><b>El dato que la respalda</b>${esc(t.empiricalBackingData)}</div></div>`; };
+    steel = `<details class="fold" id="cw" ${DR.openSteel ? 'open' : ''}><summary><span>Otras miradas</span><small>El mejor argumento de cada postura, con su dato</small></summary><div class="steel">${order.map(th).join('')}</div></details>`;
+  }
+  const label = (s, i) => DR.blind ? 'Fuente ' + String.fromCharCode(65 + i) : s.outletName;
+  const media = d.sourceMatrix.length > 1 ? `<details class="fold" ${DR.openMedia ? 'open' : ''} id="mediaFold"><summary><span>Cómo lo contaron los medios</span><small>${d.sourceMatrix.length} titulares originales</small></summary>
+      <div class="chips"><button type="button" id="blindBtn" aria-pressed="${DR.blind}">${DR.blind ? 'Revelar los medios' : 'Leer a ciegas'}</button></div>
+      <div class="f2f">${d.sourceMatrix.map((s, i) => `<article><h4>${esc(label(s, i))}</h4><h5>${markLoaded(s.originalHeadline, s.detectedLoadedWords)}</h5><p>${markLoaded(s.originalLeadParagraph, s.detectedLoadedWords)}</p></article>`).join('')}</div></details>` : '';
+  const prev = neighbor(d.id, -1), nxt = neighbor(d.id, 1);
+
+  $('#drBody').innerHTML = `
+    <div class="dr-intro">
+      ${d.whatChangedTodayBanner && document.body.classList.contains('mode-live') ? `<div class="update" style="display:block"><b>Qué cambió hoy, ${esc(d.updateHour)}.</b>${esc(d.whatChangedTodayBanner)}</div>` : ''}
+      <h2 id="drTitle">${esc(head)}</h2>
+      <p class="standfirst">${en ? esc(plain(d.deckSummaryEs)) : pillify(d.deckSummaryEs, true)}</p>
+      <div class="dr-meta"><span>Por <b>la redacción de El Meridiano</b></span><span>Con información de ${d.sourceMatrix.map(s => esc(s.outletName)).join(', ')}</span><span><b>${mins} min</b> de lectura</span>${en ? '<span><b>Texto original en inglés</b></span>' : ''}</div>
+      ${art ? `<figure>${art()}<figcaption>${CREDIT[d.id]}</figcaption></figure>` : ''}
+    </div>
+    <section class="article" aria-label="La nota completa">${body}</section>
+    ${next}
+    ${ante ? chamber(0, 'Antecedentes', ante) : ''}
+    ${steel}${media}
+    ${chamber(0, 'Pregúntale al analista', `<div class="chips">
+        <button type="button" data-ask="win">¿Quién gana y quién pierde?</button><button type="button" data-ask="banks">¿Y los cuatro bancos?</button>
+        <button type="button" data-ask="past">¿Pasó antes?</button><button type="button" data-ask="hour">¿Qué hay de nuevo?</button></div>
+        <form class="ask-form" id="askForm"><label for="askIn" class="sr">Pregunta sobre esta noticia</label><input id="askIn" placeholder="Escribe tu pregunta sobre esta noticia" autocomplete="off"><button type="submit">Preguntar</button></form>
+        <div class="answer" id="answer" aria-live="polite"></div>`)}
+    ${chamber(0, 'Fuentes originales', `<div class="sources">${d.sourceMatrix.map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-outlet="${esc(s.outletName)}" data-peek="${d.id}:${i}"><span>${esc(s.outletName)} ↗</span><span>${s.isPaywall ? 'con suscripción' : 'acceso libre'}</span></a>`).join('')}</div>`)}
+    <nav class="nextprev" aria-label="Otras noticias">
+      ${prev ? `<button type="button" data-open="${prev.id}"><small>← Anterior</small>${esc(prev.headlineEs)}</button>` : '<span></span>'}
+      ${nxt ? `<button type="button" data-open="${nxt.id}" class="nx"><small>Siguiente →</small>${esc(nxt.headlineEs)}</button>` : '<span></span>'}
+    </nav>
+    <p class="swipehint">Desliza a los lados para cambiar de noticia</p>
+  `;
+  observeChambers();
+}
+function observeChambers() {
+  TEL.io.forEach(o => o.disconnect()); TEL.io = []; TEL.cwVis = TEL.aVis = TEL.bVis = false;
+  const root = $('#drBody'); const steps = Array.from({ length: 21 }, (_, i) => i / 20);
+  const vis = (e, ratio) => e.intersectionRatio >= ratio || e.intersectionRect.height >= (e.rootBounds ? e.rootBounds.height : innerHeight) * 0.5;
+  const cw = $('#cw');
+  if (cw) {
+    const o = new IntersectionObserver(([e]) => { TEL.cwVis = cw.open && vis(e, 0.35); }, { root, threshold: steps }); o.observe(cw); TEL.io.push(o);
+    cw.addEventListener('toggle', () => { DR.openSteel = cw.open; });
+  }
+  const mf = $('#mediaFold'); if (mf) mf.addEventListener('toggle', () => { DR.openMedia = mf.open; });
+  $$('[data-thesis]', root).forEach(el => { const o = new IntersectionObserver(([e]) => { TEL[el.dataset.thesis === 'A' ? 'aVis' : 'bVis'] = !!(cw && cw.open) && vis(e, 0.6); }, { root, threshold: steps }); o.observe(el); TEL.io.push(o); });
+}
+
+function openDrawer(id) {
+  const d = BY_ID[id]; if (!d) return;
+  if (DR.d && DR.d.id !== id) finishRead();
+  hidePop(); hidePeek();
+  DR.d = d; DR.blind = false; DR.f2f = false; DR.openSteel = false; DR.openMedia = false;
+  if (!DR.returnFocus) DR.returnFocus = document.activeElement;
+  renderDrawer();
+  const dr = $('#drawer'); dr.classList.remove('closing'); dr.style.transform = '';
+  dr.classList.add('open'); $('#scrim').classList.add('open');
+  $('#drBody').scrollTop = 0;
+  $('#closeBtn').focus({ preventScroll:true });
+  Object.assign(TEL, { active:0, cw:0, a:0, b:0, outlets:new Set(), toggled:false, last:performance.now(), opened:performance.now() });
+  clearInterval(TEL.timer);
+  TEL.timer = setInterval(() => {
+    const engaged = document.visibilityState === 'visible' && (document.hasFocus() || performance.now() - TEL.last < 45000);
+    if (!engaged || TEL.active >= 180) return;
+    TEL.active++; if (TEL.cwVis) TEL.cw++; if (TEL.aVis) TEL.a++; if (TEL.bVis) TEL.b++;
+  }, 1000);
+  setFocusCard(id, false);
+}
+function finishRead() {
+  clearInterval(TEL.timer); TEL.timer = null;
+  const d = DR.d; if (!d) return;
+  if (TEL.active < 3) return;
+  PROFILE.read.add(d.id); PROFILE.sessionReads++;
+  const debate = d.counterweightType === 'STEELMAN_DEBATE';
+  const both = TEL.cw >= 8 || TEL.outlets.size >= 2;
+  let bilateral = false;
+  if (debate) {
+    PROFILE.sessionDebate++; PROFILE.debateReads++;
+    bilateral = TEL.active >= 20 && (Math.min(TEL.a, TEL.b) >= 4 || TEL.outlets.size >= 2);
+    if (bilateral) { PROFILE.sessionBilateral++; PROFILE.bilateral++; }
+    const ax = PROFILE.axes[d.steelmanDebate.ideologicalAxisTag];
+    if (ax && TEL.a + TEL.b >= 8) { const w = Math.min(1, (TEL.a + TEL.b) / 40); ax.W += w; ax.S += w * (TEL.b - TEL.a) / (TEL.a + TEL.b); }
+  }
+  PROFILE.temporal.D += TEL.active; PROFILE.temporal.DH += TEL.active * d.temporalHorizon;
+  renderMirror(); updateProgress();
+  $$(`[data-dossier="${d.id}"]`).forEach(el => el.classList.add('read'));
+  toast('Lectura registrada', `${TEL.active} segundos de lectura activa${debate ? `. Postura A: ${TEL.a} s, postura B: ${TEL.b} s. ${bilateral ? 'Leíste los dos lados.' : 'Te faltó leer el otro lado.'}` : both ? ', con el contrapeso.' : '.'}`);
+}
+function closeDrawer() {
+  if (!$('#drawer').classList.contains('open')) return;
+  finishRead();
+  const dr = $('#drawer'); dr.classList.remove('open'); dr.classList.add('closing'); dr.style.transform = '';
+  $('#scrim').classList.remove('open');
+  setTimeout(() => dr.classList.remove('closing'), 400);
+  const f = DR.returnFocus; DR.returnFocus = null; DR.d = null;
+  TEL.io.forEach(o => o.disconnect()); TEL.io = [];
+  if (f && f.focus) f.focus({ preventScroll:true });
+}
+function toggleLang() {
+  if (!DR.d) return;
+  const d = DR.d;
+  if (!(d.verifiedFactsParagraphsEn || d.headlineOriginalEn)) { toast('', 'Esta noticia no tiene fuentes originales en inglés.'); return; }
+  const top = $('#drBody').scrollTop;
+  DR.lang = DR.lang === 'ES' ? 'EN' : 'ES'; TEL.toggled = true;
+  renderDrawer(); $('#drBody').scrollTop = top;
+}
+function updateProgress() {
+  const n = ORDER.length; const r = ORDER.filter(d => PROFILE.read.has(d.id)).length;
+  $('#progress').style.transform = `scaleX(${r / n})`;
+}
+const ANSWERS = {
+  win:'Ganan, en el corto plazo, los tenedores de bonos soberanos si el Congreso pausa las leyes; pierden las regiones con obras financiadas por ellas. Las dos tesis del contrapeso explican el costo de cada camino.',
+  banks:'Un riesgo país más alto encarece el fondeo de los cuatro bancos. BCP e Interbank tienen más exposición a bonos soberanos; BBVA y Scotiabank, a crédito corporativo.',
+  past:'La hemeroteca registra 3 incumplimientos previos de la meta fiscal (2009, 2020, 2023) y una declaración del MEF de agosto que proyectaba más de 3% para 2027.',
+  hour:'En la última hora no hay cambios en las cifras. El próximo pulso de las 09:00 revisará comunicados del Consejo Fiscal y de los gobiernos regionales.'
+};
+
+/* =====================================================================
+   POPOVERS: píldoras vivas (150 ms) y vista previa de medios (120 ms)
+   ===================================================================== */
+let popTimer, popAnchor = null, lastPopClose = 0;
+function place(el, anchor) {
+  const r = anchor.getBoundingClientRect(); const w = el.offsetWidth, h = el.offsetHeight;
+  let left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+  let top = r.top - h - 8; let origin = 'bottom center';
+  if (top < 8) { top = r.bottom + 8; origin = 'top center'; }
+  el.style.left = left + 'px'; el.style.top = top + 'px'; el.style.setProperty('--origin', origin);
+}
+function showPop(anchor) {
+  const name = anchor.dataset.pill; const p = PILLS[name]; if (!p) return;
+  const pop = $('#pop'); const instant = pop.classList.contains('open') || performance.now() - lastPopClose < 300;
+  const s = series(p.asset, '1M').vals; const min = Math.min(...s), max = Math.max(...s);
+  const pts = s.map((v, i) => `${(i / (s.length - 1) * 216).toFixed(1)},${(52 - (v - min) / ((max - min) || 1) * 46).toFixed(1)}`).join(' ');
+  pop.innerHTML = `<div class="ph"><span><b>${esc(p.sym)}</b> ${esc(p.price)}</span><span class="${cls(p.chg)}">${arrow(p.chg)}${sign(p.chg)}</span></div>
+    <svg viewBox="0 0 216 58" aria-hidden="true"><polygon points="0,58 ${pts} 216,58" fill="var(--chart-1)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--chart-1)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="cap">Últimos 30 días</div>
+    <button type="button" class="pbtn" data-load="${esc(p.asset)}">Ver en el gráfico de mercados</button>`;
+  pop.classList.toggle('instant', instant);
+  place(pop, anchor); pop.classList.add('open'); popAnchor = anchor;
+}
+function hidePop() { const pop = $('#pop'); if (pop.classList.contains('open')) lastPopClose = performance.now(); pop.classList.remove('open', 'instant'); popAnchor = null; }
+let peekTimer;
+function showPeek(anchor) {
+  const [id, i] = anchor.dataset.peek.split(':'); const s = BY_ID[id].sourceMatrix[+i];
+  const pk = $('#peek');
+  pk.innerHTML = `<div class="pk-top">${esc(s.outletName)}<span>${esc(s.publishedAtLima)} · ${s.originalLanguage === 'EN' ? 'en inglés' : 'en español'} · ${s.isPaywall ? 'con suscripción' : 'acceso libre'}</span></div>
+    <h4>${markLoaded(s.originalHeadline, s.detectedLoadedWords)}</h4><p>${markLoaded(s.originalLeadParagraph, s.detectedLoadedWords)}</p>`;
+  place(pk, anchor); pk.classList.add('open');
+}
+function hidePeek() { clearTimeout(peekTimer); $('#peek').classList.remove('open'); }
+
+/* =====================================================================
+   NAVEGACIÓN DE TECLADO Y MODALES
+   ===================================================================== */
+let focusIdx = -1;
+const visibleCards = () => $$('[data-dossier]').filter(el => !el.classList.contains('hidden-by-filter'));
+function setFocusCard(id, scroll = true) {
+  const list = visibleCards(); const i = list.findIndex(el => el.dataset.dossier === id); if (i < 0) return;
+  focusIdx = i; list.forEach(el => el.classList.remove('is-focused')); list[i].classList.add('is-focused');
+  if (scroll) { list[i].scrollIntoView({ block:'nearest', behavior:'auto' }); $('button[data-open]', list[i]).focus({ preventScroll:true }); }
+}
+function moveFocus(dir) {
+  const list = visibleCards(); if (!list.length) return;
+  focusIdx = Math.max(0, Math.min(list.length - 1, focusIdx + dir));
+  setFocusCard(list[focusIdx].dataset.dossier);
+}
+
+let cmdSel = 0, cmdItems = [];
+function openCmd() { $('#cmd').classList.add('open'); $('#cmdInput').value = ''; renderCmd(''); $('#cmdInput').focus(); }
+function closeCmd() { $('#cmd').classList.remove('open'); }
+function renderCmd(q) {
+  const ql = q.trim().toLowerCase();
+  cmdItems = DOSSIERS.filter(d => !ql || (d.headlineEs + ' ' + d.tags.join(' ') + ' ' + plain(d.deckSummaryEs)).toLowerCase().includes(ql)).slice(0, 8);
+  cmdSel = 0;
+  const ask = ql ? `<div class="cmd-ask"><b>Preguntar a la IA:</b> “${esc(q)}”. Respuesta de ejemplo: en producción el analista cruza Tavily con la hemeroteca y cita cada fuente.</div>` : '';
+  $('#cmdList').innerHTML = ask + (cmdItems.map((d, i) => `<button type="button" class="cmd-item" role="option" aria-selected="${i === 0}" data-open="${d.id}"><span>${esc(d.headlineEs)}</span><span class="s sec-${d.category}">${CAT[d.category]}</span></button>`).join('') || `<div class="cmd-item"><span>Sin coincidencias en la hemeroteca.</span><span></span></div>`);
+}
+function moveCmd(dir) {
+  const btns = $$('#cmdList button.cmd-item'); if (!btns.length) return;
+  cmdSel = (cmdSel + dir + btns.length) % btns.length;
+  btns.forEach((b, i) => b.setAttribute('aria-selected', String(i === cmdSel))); btns[cmdSel].scrollIntoView({ block:'nearest' });
+}
+let kIdx = 0;
+function openKiosk(i) { kIdx = i; renderKiosk(); $('#kiosk').classList.add('open'); $('#kNext').focus(); }
+function renderKiosk() {
+  const c = COVERS[kIdx];
+  $('#kPage').innerHTML = `<div class="kn">${esc(c.outletName)}</div><div class="kd">${esc(c.country)} · domingo 15 de noviembre de 2026</div><div class="kh">${esc(c.mainHeadline)}</div><div class="ki" aria-hidden="true"></div>`;
+  $('#kCount').textContent = `${kIdx + 1} / ${COVERS.length}`;
+}
+
+/* =====================================================================
+   TEMA Y MODO
+   ===================================================================== */
+function setInk(mode) {
+  document.documentElement.setAttribute('data-ink', mode);
+  $('#themeLabel').textContent = mode === 'night' ? 'Modo día' : 'Modo noche';
+  drawArts();
+}
+function setMode(live) {
+  document.body.classList.toggle('mode-live', live);
+  $('#modeEd').setAttribute('aria-pressed', String(!live)); $('#modeLive').setAttribute('aria-pressed', String(live));
+  if (DR.d) renderDrawer();
+}
+
+/* =====================================================================
+   EVENTOS
+   ===================================================================== */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, a, [data-cover]');
+  if (!t) {
+    const card = e.target.closest('.card[data-dossier]');
+    if (card && !window.getSelection().toString()) openDrawer(card.dataset.dossier);
+    return;
+  }
+  if (t.dataset.open) { e.preventDefault(); closeCmd(); openDrawer(t.dataset.open); return; }
+  if (t.dataset.pill) { e.stopPropagation(); popAnchor === t ? hidePop() : showPop(t); return; }
+  if (t.dataset.load) { loadAsset(t.dataset.load); hidePop(); if (window.innerWidth < 861) $('#chart').scrollIntoView({ block:'center' }); return; }
+  if (t.dataset.geo) { FILTER.geo = t.dataset.geo; applyFilters(); return; }
+  if (t.dataset.cat) { FILTER.cat = FILTER.cat === t.dataset.cat ? null : t.dataset.cat; applyFilters(); return; }
+  if (t.dataset.thread) { FILTER.thread = FILTER.thread === t.dataset.thread ? null : t.dataset.thread; applyFilters(); return; }
+  if (t.dataset.sport) { renderSport(+t.dataset.sport); return; }
+  if (t.dataset.tf) { CHART.tf = t.dataset.tf; renderChart(); return; }
+  if (t.dataset.cover) { openKiosk(+t.dataset.cover); return; }
+  if (t.dataset.archived) { toast('Hemeroteca', `En producción abre el dossier archivado: ${t.dataset.archived}.`); return; }
+  if (t.dataset.outlet) { TEL.outlets.add(t.dataset.outlet); return; }
+  if (t.dataset.ask) { const a = $('#answer'); a.innerHTML = esc(ANSWERS[t.dataset.ask]) + '<small>Respuesta de ejemplo · en producción: Tavily + Supabase, con fuentes citadas.</small>'; a.classList.add('show'); return; }
+  switch (t.id) {
+    case 'closeBtn': closeDrawer(); break;
+    case 'langBtn': toggleLang(); break;
+    case 'f2fBtn': DR.f2f = !DR.f2f; { const top = $('#drBody').scrollTop; renderDrawer(); $('#drBody').scrollTop = top; } break;
+    case 'blindBtn': DR.blind = !DR.blind; { const top = $('#drBody').scrollTop; renderDrawer(); $('#drBody').scrollTop = top; } break;
+    case 'voteUp': case 'voteDown': {
+      const v = t.id === 'voteUp' ? 1 : -1; const d = DR.d;
+      DR.votes[d.id] = DR.votes[d.id] === v ? 0 : v; renderDrawer();
+      if (DR.votes[d.id]) toast('Anotado', `Verás ${v > 0 ? 'más' : 'menos'} sobre ${d.tags.slice(0, 3).join(', ')}. Solo cambia qué temas suben, nunca el enfoque.`);
+      break; }
+    case 'fichaBtn': {
+      const d = DR.d; const sd = d.steelmanDebate;
+      const txt = `EL MERIDIANO · ${CAT[d.category]} · ${GEO[d.geography]}\n${d.headlineEs}\n\n` + d.keyFiguresGrid.map(f => `• ${f.label}: ${f.value} (${f.deltaOrContext})`).join('\n') + `\n\n${plain(d.deckSummaryEs)}\n` + (sd ? `\nTesis A: ${sd.thesisA.thesisTitle}. ${sd.thesisA.empiricalBackingData}\nTesis B: ${sd.thesisB.thesisTitle}. ${sd.thesisB.empiricalBackingData}\n` : '') + `\nFuentes: ` + d.sourceMatrix.map(s => `${s.outletName} ${s.url}`).join(' · ');
+      Promise.resolve().then(() => navigator.clipboard.writeText(txt)).then(() => toast('Ficha copiada', 'Lista para pegar en WhatsApp o Notion.'), () => toast('No se pudo copiar', 'Tu navegador bloqueó el portapapeles. Selecciona el texto del dossier.'));
+      break; }
+    case 'themeBtn': setInk(document.documentElement.getAttribute('data-ink') === 'night' ? 'day' : 'night', true); break;
+    case 'modeEd': setMode(false); break;
+    case 'modeLive': setMode(true); break;
+    case 'askBtn': case 'hemerotecaBtn': openCmd(); break;
+    case 'kioskOpen': openKiosk(0); break;
+    case 'kPrev': kIdx = (kIdx + COVERS.length - 1) % COVERS.length; renderKiosk(); break;
+    case 'kNext': kIdx = (kIdx + 1) % COVERS.length; renderKiosk(); break;
+    case 'bankTabA': bankTab = 'A'; renderBanks(); break;
+    case 'bankTabB': bankTab = 'B'; renderBanks(); break;
+    case 'bankTabM': bankTab = 'M'; renderBanks(); break;
+  }
+});
+document.addEventListener('click', e => { if (!e.target.closest('#pop') && !e.target.closest('[data-pill]')) hidePop(); }, true);
+$('#banks').addEventListener('click', e => { const tr = e.target.closest('tr[data-asset]'); if (tr && !e.target.closest('button')) loadAsset(tr.dataset.asset); });
+$('#assets').addEventListener('click', e => { const tr = e.target.closest('tr[data-asset]'); if (tr && !e.target.closest('button')) loadAsset(tr.dataset.asset); });
+$('#scrim').addEventListener('click', closeDrawer);
+$$('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+$('#cmdInput').addEventListener('input', e => renderCmd(e.target.value));
+$('#fsearch').addEventListener('input', e => { FILTER.q = e.target.value.trim().toLowerCase(); applyFilters(); });
+['PEN','USD','EUR','BTC'].forEach(k => $('#c' + k).addEventListener('input', () => calc(k)));
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'askForm') return; e.preventDefault();
+  const q = $('#askIn').value.trim(); if (!q) return;
+  const a = $('#answer'); a.innerHTML = `Pregunta recibida: “${esc(q)}”.<small>Respuesta de ejemplo · en producción, /api/ask-ai responde con Tavily + Supabase y valida tu PIN.</small>`; a.classList.add('show');
+});
+
+// Hover de píldoras y medios (solo con puntero fino)
+const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+document.addEventListener('pointerover', e => {
+  if (!fine.matches) return;
+  const pill = e.target.closest('[data-pill]');
+  if (pill) { clearTimeout(popTimer); showPop(pill); return; }
+  const pk = e.target.closest('[data-peek]');
+  if (pk) { clearTimeout(peekTimer); peekTimer = setTimeout(() => showPeek(pk), 120); }
+});
+document.addEventListener('pointerout', e => {
+  if (!fine.matches) return;
+  const pill = e.target.closest('[data-pill]');
+  if (pill && !(e.relatedTarget && (e.relatedTarget.closest('#pop') || e.relatedTarget.closest('[data-pill]') === pill))) popTimer = setTimeout(hidePop, 120);
+  const pk = e.target.closest('[data-peek]');
+  if (pk && !(e.relatedTarget && e.relatedTarget.closest('[data-peek]') === pk)) hidePeek();
+});
+$('#pop').addEventListener('pointerenter', () => clearTimeout(popTimer));
+$('#pop').addEventListener('pointerleave', () => { popTimer = setTimeout(hidePop, 120); });
+document.addEventListener('focusin', e => { const pk = e.target.closest('[data-peek]'); if (pk && fine.matches) showPeek(pk); });
+document.addEventListener('focusout', e => { if (e.target.closest('[data-peek]')) hidePeek(); });
+$('#drBody').addEventListener('scroll', () => { hidePop(); hidePeek(); TEL.last = performance.now(); }, { passive:true });
+['pointerdown','keydown','wheel','touchstart'].forEach(ev => document.addEventListener(ev, () => { TEL.last = performance.now(); }, { capture:true, passive:true }));
+
+// Teclado estilo terminal (0 ms)
+document.addEventListener('keydown', e => {
+  const typing = e.target.matches('input, textarea, select');
+  const cmdOpen = $('#cmd').classList.contains('open'); const kioskOpen = $('#kiosk').classList.contains('open');
+  const drOpen = $('#drawer').classList.contains('open');
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdOpen ? closeCmd() : openCmd(); return; }
+  if (e.key === 'Escape') {
+    if (cmdOpen) { closeCmd(); return; } if (kioskOpen) { $('#kiosk').classList.remove('open'); return; }
+    if ($('#pop').classList.contains('open')) { hidePop(); return; } if (drOpen) { closeDrawer(); return; }
+    return;
+  }
+  if (cmdOpen) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); moveCmd(1); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); moveCmd(-1); }
+    if (e.key === 'Enter') { const b = $$('#cmdList button.cmd-item')[cmdSel]; if (b) { e.preventDefault(); closeCmd(); openDrawer(b.dataset.open); } }
+    return;
+  }
+  if (kioskOpen) { if (e.key === 'ArrowRight') $('#kNext').click(); if (e.key === 'ArrowLeft') $('#kPrev').click(); return; }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === '/') { e.preventDefault(); openCmd(); return; }
+  if (drOpen) { if (k === 'l') { e.preventDefault(); toggleLang(); } return; }
+  if (k === 'j') { e.preventDefault(); moveFocus(1); }
+  else if (k === 'k') { e.preventDefault(); moveFocus(-1); }
+  else if (e.key === 'Enter' && focusIdx >= 0 && document.activeElement && document.activeElement.closest('[data-dossier]')) { /* el botón del titular ya abre */ }
+  else if (['1','2','3','4'].includes(k)) { CHART.tf = ['1D','1W','1M','1Y'][+k - 1]; renderChart(); }
+});
+
+// Bottom sheet: arrastre 1:1, proyección de velocidad y amortiguación hacia arriba
+(() => {
+  const dr = $('#drawer'); let y0 = 0, t0 = 0, dy = 0, dragging = false, lastY = 0, lastT = 0;
+  const start = e => { if (window.innerWidth >= 1024) return; dragging = true; y0 = lastY = e.clientY; t0 = lastT = performance.now(); dy = 0; dr.classList.add('dragging'); e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); };
+  const move = e => { if (!dragging) return; dy = e.clientY - y0; const shown = dy < 0 ? dy * 0.18 : dy; dr.style.transform = `translate3d(0,${shown}px,0)`; lastY = e.clientY; lastT = performance.now(); };
+  const end = () => {
+    if (!dragging) return; dragging = false; dr.classList.remove('dragging');
+    const v = (lastY - y0) / Math.max(1, lastT - t0);
+    if (dy > 140 || (v > 0.55 && dy > 20)) { dr.style.transform = ''; closeDrawer(); } else { dr.style.transform = ''; }
+  };
+  $('#handle').addEventListener('pointerdown', start);
+  $('.dr-head').addEventListener('pointerdown', e => { if (!e.target.closest('button')) start(e); });
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+})();
+
+/* =====================================================================
+   v3 · SECCIONES (Negocios Perú, América Latina, Breves)
+   ===================================================================== */
+function renderDesks() {
+  const desk = (key, title, sec, note) => {
+    const items = DOSSIERS.filter(d => d.desk === key);
+    return `<section class="desk ${sec}" id="desk-${key}" aria-label="${title}">
+      <div class="sect-h"><h2>${title}</h2><span>${note}</span></div>
+      <div class="stories">${items.map((d, i) => cardHTML(d, i === 0)).join('')}</div></section>`;
+  };
+  $('#desks').innerHTML =
+    desk('NEGOCIOS', 'Economía y negocios en Perú', 'sec-ECONOMIA', 'En la edición real: 15–20 notas') +
+    desk('LATAM', 'América Latina', 'sec-POLITICA', 'Chile, Colombia, Brasil, Argentina, México') +
+    `<section class="desk" id="desk-BREVES" aria-label="Breves"><div class="sect-h"><h2>Breves</h2><span>Se leen aquí mismo</span></div>
+      <ul class="breves">${BREVES.map(([c, t]) => `<li class="sec-${c}"><b>${CAT[c]}</b><span>${esc(t)}</span></li>`).join('')}</ul></section>`;
+}
+
+/* =====================================================================
+   v3 · BARRA LÍQUIDA PARA CELULAR + GESTOS
+   ===================================================================== */
+const tick = () => { try { navigator.vibrate && navigator.vibrate(6); } catch (e) { /* sin vibración */ } };
+const TABS = { top: () => window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }),
+  desks: () => $('#desks').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' }),
+  markets: () => $('.col-right').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' }),
+  search: () => openCmd(),
+  me: () => $('#mirror').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }) };
+function setTab(name, fromSpy) {
+  const bar = $('#tabbar'); const btns = $$('button', bar); const b = btns.find(x => x.dataset.tab === name); if (!b) return;
+  btns.forEach(x => x === b ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  const lens = $('#lens'); lens.style.width = b.offsetWidth + 'px'; lens.style.transform = `translateX(${b.offsetLeft - 5}px)`;
+  if (!fromSpy) bar.dataset.lock = String(Date.now());
+}
+(() => {
+  const bar = $('#tabbar'); const lens = $('#lens'); const btns = $$('button', bar);
+  let dragging = false, startX = 0, moved = false, cur = null;
+  const tabAt = x => btns.find(b => { const r = b.getBoundingClientRect(); return x >= r.left && x <= r.right; });
+  bar.addEventListener('pointerdown', e => { dragging = true; moved = false; startX = e.clientX; cur = tabAt(e.clientX); bar.setPointerCapture(e.pointerId); });
+  bar.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    if (Math.abs(e.clientX - startX) > 6) moved = true;
+    if (!moved) return;
+    bar.classList.add('dragging');
+    const r = bar.getBoundingClientRect(); const w = lens.offsetWidth;
+    const x = Math.max(5, Math.min(r.width - w - 5, e.clientX - r.left - w / 2));
+    lens.style.transform = `translateX(${x - 5}px) scale(1.08, 0.94)`;
+    const t = tabAt(e.clientX); if (t && t !== cur) { cur = t; tick(); }
+  });
+  const end = e => {
+    if (!dragging) return; dragging = false; bar.classList.remove('dragging');
+    const t = tabAt(e.clientX) || cur; if (!t) return;
+    setTab(t.dataset.tab); tick(); TABS[t.dataset.tab]();
+  };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', () => { dragging = false; bar.classList.remove('dragging'); });
+  // Se esconde al bajar y vuelve al subir
+  let lastY = scrollY, acc = 0;
+  addEventListener('scroll', () => {
+    const y = scrollY, dy = y - lastY; lastY = y;
+    acc = Math.sign(dy) === Math.sign(acc) ? acc + dy : dy;
+    if (acc > 24 && y > 140) bar.classList.add('hide');
+    if (acc < -14 || y < 140) bar.classList.remove('hide');
+    if (Date.now() - (+bar.dataset.lock || 0) < 1600) return;
+    const marks = [['me', $('#mirror')], ['markets', $('.col-right')], ['desks', $('#desks')]];
+    const hit = marks.find(([, el]) => el && el.getBoundingClientRect().top < innerHeight * 0.4);
+    setTab(hit ? hit[0] : 'top', true);
+  }, { passive: true });
+  addEventListener('resize', () => { const a = btns.find(b => b.hasAttribute('aria-current')); if (a) setTab(a.dataset.tab, true); });
+  requestAnimationFrame(() => setTab('top', true));
+})();
+
+// Gesto lateral en el dossier: deslizar a la izquierda = siguiente noticia, a la derecha = anterior
+(() => {
+  const body = $('#drBody'); let x0 = 0, y0 = 0, dx = 0, mode = null;
+  body.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.target.closest('a, button, input, summary')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; mode = 'pending'; });
+  body.addEventListener('pointermove', e => {
+    if (!mode) return; const ddx = e.clientX - x0, ddy = e.clientY - y0;
+    if (mode === 'pending') { if (Math.abs(ddx) > 14 && Math.abs(ddx) > Math.abs(ddy) * 1.6) { mode = 'swipe'; body.classList.add('swiping'); } else if (Math.abs(ddy) > 12) { mode = null; return; } else return; }
+    dx = ddx; const n = neighbor(DR.d.id, dx < 0 ? 1 : -1); const damp = n ? 1 : 0.25;
+    body.style.transform = `translate3d(${dx * damp}px,0,0)`; body.style.opacity = String(1 - Math.min(0.35, Math.abs(dx) / 900));
+  });
+  const end = () => {
+    if (mode !== 'swipe') { mode = null; return; }
+    mode = null; body.classList.remove('swiping');
+    const n = Math.abs(dx) > 90 ? neighbor(DR.d.id, dx < 0 ? 1 : -1) : null;
+    body.style.transform = ''; body.style.opacity = '';
+    if (n) { tick(); openDrawer(n.id); }
+  };
+  body.addEventListener('pointerup', end); body.addEventListener('pointercancel', end);
+})();
+
+/* =====================================================================
+   ARRANQUE
+   ===================================================================== */
+setInk('day');
+renderMarketStrip(); renderThreads(); renderPulse(); renderCenter(); renderDesks(); renderLeft(); renderChart(); renderBanks(); renderAssets(); renderMirror(); calc('PEN'); applyFilters();
+requestAnimationFrame(drawArts);
+if (document.fonts) document.fonts.ready.then(drawArts);
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { renderChart(); drawArts(); }, 120); });
+setInterval(renderPulse, 60000);
+})();
+</script>
+</body>
+</html>

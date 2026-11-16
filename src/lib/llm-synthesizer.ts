@@ -5,6 +5,7 @@ import type { DossierSemaform, MarketsSnapshot, SteelmanThesis } from '@/types/m
 import type { ArticleCluster } from '@/lib/news-clusterer';
 import { buildInlineTickers } from '@/lib/edition-rules';
 import { clockLima } from '@/lib/lima-time';
+import { settleWithConcurrency } from '@/lib/net';
 import { DELTA_UPDATE_SYSTEM_PROMPT, DOSSIER_BATCH_JSON_SCHEMA, MASTER_EDITION_SYSTEM_PROMPT } from '@/lib/llm-prompts';
 
 export interface SynthesisCluster extends ArticleCluster {
@@ -87,7 +88,8 @@ function clusterPayload(cluster: SynthesisCluster) {
     clusterHash: cluster.clusterHash,
     defaultCategory: cluster.primaryCategory,
     defaultGeography: cluster.primaryGeo,
-    articles: cluster.articles.map((a) => ({
+    // v1.4: los 3 artículos de mayor peso van con su texto íntegro (hasta 6,000 caracteres); el resto, con su entrada.
+    articles: [...cluster.articles].sort((a, b) => b.priorityWeight - a.priorityWeight).map((a, i) => ({
       outletName: a.outletName,
       logoSlug: a.logoSlug,
       url: a.url,
@@ -95,7 +97,7 @@ function clusterPayload(cluster: SynthesisCluster) {
       originalLanguage: a.lang,
       isPaywall: a.isPaywall,
       originalHeadline: a.title,
-      originalLeadParagraph: a.leadParagraphs.slice(0, 1400),
+      originalLeadParagraph: a.leadParagraphs.slice(0, i < 3 ? 6000 : 700),
     })),
   };
 }
@@ -225,12 +227,13 @@ export async function synthesizeAllClustersInBatches(
   const BATCH_SIZE = 5;
   const batches: SynthesisCluster[][] = [];
 
-  for (let i = 0; i < Math.min(clusters.length, 30); i += BATCH_SIZE) {
+  for (let i = 0; i < Math.min(clusters.length, 85); i += BATCH_SIZE) {
     batches.push(clusters.slice(i, i + BATCH_SIZE));
   }
 
-  // Ejecución concurrente; un lote caído no tumba a los demás (Regla de Resiliencia, MD #5).
-  const batchResults = await Promise.allSettled(batches.map((batch) => synthesizeBatchWithOpenAI(batch, ctx)));
+  // Concurrencia limitada (6 lotes a la vez) para no chocar con el límite de OpenAI con 17 lotes;
+  // un lote caído no tumba a los demás (Regla de Resiliencia, MD #5).
+  const batchResults = await settleWithConcurrency(batches, 6, (batch) => synthesizeBatchWithOpenAI(batch, ctx));
   return batchResults.flatMap((r, i) => {
     if (r.status === 'fulfilled') return r.value;
     onBatchError(i, r.reason);
