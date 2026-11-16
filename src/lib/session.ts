@@ -3,21 +3,24 @@ import crypto from 'crypto';
 import { cookies } from 'next/headers';
 
 /**
- * Identidad por PIN (MD #1 v1.1): un PIN de 4 dígitos tiene 10.000 combinaciones, así que nunca se
- * guarda ni se compara un hash simple. `user_pin_hash = HMAC-SHA256(pin, PIN_HASH_SECRET)`, calculado
- * solo en el servidor. La sesión es una cookie httpOnly firmada; el login admite 5 intentos por IP
- * cada 15 minutos.
+ * Identidad por PIN (v1.3.1): cada lector crea su propio PIN de 6 dígitos (1 millón de
+ * combinaciones). Nunca se guarda el PIN: `user_pin_hash = HMAC-SHA256(pin, PIN_HASH_SECRET)`,
+ * calculado solo en el servidor, es la llave de `reader_accounts`, `user_telemetry` y
+ * `user_cognitive_state`. El editor es quien usa `ADMIN_PERSONAL_PIN`: solo él consulta al analista.
+ * La sesión es una cookie httpOnly firmada; crear o entrar admite 5 intentos por IP cada 15 minutos.
  */
 
 export const SESSION_COOKIE = 'meridiano_session';
-const SESSION_DAYS = 30;
+const SESSION_DAYS = 60;
+export const PIN_PATTERN = /^\d{6}$/;
 
 function secret(): string | null {
   return process.env.PIN_HASH_SECRET || null;
 }
 
+/** Las cuentas funcionan con solo el secreto; el PIN de editor es opcional. */
 export function isPinConfigured(): boolean {
-  return Boolean(process.env.ADMIN_PERSONAL_PIN && /^\d{4}$/.test(process.env.ADMIN_PERSONAL_PIN) && secret());
+  return Boolean(secret());
 }
 
 export function hashPin(pin: string): string {
@@ -34,10 +37,11 @@ function safeEqual(a: string, b: string): boolean {
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
-export function verifyPin(pin: string): boolean {
-  const expected = process.env.ADMIN_PERSONAL_PIN;
-  if (!expected || !secret() || !/^\d{4}$/.test(pin)) return false;
-  return safeEqual(hashPin(pin), hashPin(expected));
+/** ¿Este hash es el del editor? (el único con acceso a las preguntas al analista). */
+export function isAdminHash(userPinHash: string | null): boolean {
+  const adminPin = process.env.ADMIN_PERSONAL_PIN;
+  if (!userPinHash || !adminPin || !secret() || !PIN_PATTERN.test(adminPin)) return false;
+  return safeEqual(userPinHash, hashPin(adminPin));
 }
 
 export function createSessionValue(userPinHash: string, now = Date.now()): string {
@@ -51,17 +55,21 @@ export function readSessionValue(value: string | undefined, now = Date.now()): s
   const parts = value.split('.');
   if (parts.length !== 3) return null;
   const [hash, expiry, signature] = parts as [string, string, string];
+  if (!/^[0-9a-f]{64}$/.test(hash)) return null;
   if (!safeEqual(signature, sign(`${hash}.${expiry}`))) return null;
   if (!(Number(expiry) > now)) return null;
-  // Si el PIN cambió, las sesiones del PIN anterior dejan de valer.
-  const expected = process.env.ADMIN_PERSONAL_PIN;
-  if (!expected || hash !== hashPin(expected)) return null;
   return hash;
 }
 
 export async function currentUserPinHash(): Promise<string | null> {
   const store = await cookies();
   return readSessionValue(store.get(SESSION_COOKIE)?.value);
+}
+
+/** Hash de la sesión actual solo si es el editor; null para cualquier otro lector. */
+export async function currentAdminPinHash(): Promise<string | null> {
+  const hash = await currentUserPinHash();
+  return isAdminHash(hash) ? hash : null;
 }
 
 export const sessionCookieOptions = {

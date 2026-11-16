@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { EditionMasterPayload } from '@/types/meridiano';
 import { SectionHead } from '@/components/SectionHead';
+import { useModalOpen } from '@/hooks/useModalOpen';
 
 type Cover = EditionMasterPayload['kioskCovers'][number];
 
@@ -25,15 +26,13 @@ function KioskViewer({ covers, index, onIndex, onClose }: { covers: Cover[]; ind
       if (e.key === 'ArrowLeft') onIndex((index - 1 + covers.length) % covers.length);
     };
     window.addEventListener('keydown', onKey);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = overflow;
     };
   }, [index, covers.length, onIndex, onClose]);
 
   useEffect(() => setZoom(null), [index]);
+  useModalOpen(true);
 
   return createPortal(
     <div

@@ -25,22 +25,20 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F4F0E7' },
-    { media: '(prefers-color-scheme: dark)', color: '#171614' },
-  ],
 };
 
 /**
  * Fija la tinta antes del primer pintado (sin destello blanco de noche): la elección guardada o,
  * si nunca se eligió, la del sistema operativo.
  */
-const INK_SCRIPT = `try{var t=localStorage.getItem('meridiano:tinta');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'night':'day';document.documentElement.dataset.ink=t}catch(e){}`;
+const INK_SCRIPT = `try{var t=localStorage.getItem('meridiano:tinta');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'night':'day';document.documentElement.dataset.ink=t;var m=document.getElementById('theme-color');if(m)m.setAttribute('content',t==='night'?'#141311':'#F4F0E7')}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" data-ink="day" className={`${franklin.variable} ${sourceSans.variable}`} suppressHydrationWarning>
       <head>
+        {/* Color de la barra de estado y de Safari: sigue al modo que elige el lector, no solo al del sistema. */}
+        <meta name="theme-color" id="theme-color" content="#F4F0E7" />
         <script dangerouslySetInnerHTML={{ __html: INK_SCRIPT }} />
       </head>
       <body>

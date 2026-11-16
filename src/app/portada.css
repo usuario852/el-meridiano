@@ -588,68 +588,172 @@
   }
 }
 
-/* Barra inferior de secciones en teléfonos (v1.3) + ajustes de app nativa. */
+/* -----------------------------------------------------------------------------
+   Barra de secciones «liquid glass» para teléfonos (v1.3.1).
+   Cápsula flotante de vidrio: desenfoque fuerte con saturación, brillo especular en el borde
+   superior, sombra difusa y una lente de vidrio que se desliza bajo la sección activa.
+   ----------------------------------------------------------------------------- */
 @layer components {
   .mobile-bar {
     display: none;
   }
   @media (max-width: 860px) {
     body {
-      padding-bottom: calc(58px + env(safe-area-inset-bottom));
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
       -webkit-tap-highlight-color: transparent;
     }
     .mobile-bar {
+      --glass-tint: color-mix(in srgb, var(--paper-hi) 58%, transparent);
+      --glass-edge: rgba(255, 255, 255, 0.72);
+      --glass-rim: rgba(26, 25, 23, 0.1);
+      --lens: rgba(255, 255, 255, 0.62);
       position: fixed;
-      inset: auto 0 0 0;
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      bottom: calc(10px + env(safe-area-inset-bottom));
       z-index: 60;
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      padding: 0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left));
-      background: color-mix(in srgb, var(--paper-hi) 92%, transparent);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-top: 1px solid var(--rule-2);
+      padding: 5px;
+      border-radius: 30px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 46%),
+        var(--glass-tint);
+      -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.04);
+      backdrop-filter: blur(22px) saturate(185%) brightness(1.04);
+      border: 1px solid var(--glass-rim);
+      box-shadow:
+        inset 0 1px 0 var(--glass-edge),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.18),
+        0 10px 30px rgba(26, 25, 23, 0.16),
+        0 2px 6px rgba(26, 25, 23, 0.08);
+      transition:
+        transform 260ms var(--ease-out),
+        opacity 200ms ease;
+    }
+    [data-ink="night"] .mobile-bar {
+      --glass-tint: color-mix(in srgb, #1d1b18 62%, transparent);
+      --glass-edge: rgba(255, 255, 255, 0.16);
+      --glass-rim: rgba(255, 255, 255, 0.08);
+      --lens: rgba(255, 255, 255, 0.1);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 46%),
+        var(--glass-tint);
+      box-shadow:
+        inset 0 1px 0 var(--glass-edge),
+        0 12px 34px rgba(0, 0, 0, 0.5);
+    }
+    /* La lente: un segundo vidrio, más claro, que viaja bajo la sección activa. */
+    .mobile-bar::before {
+      content: '';
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 5px;
+      width: calc((100% - 10px) / 5);
+      border-radius: 25px;
+      background: var(--lens);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 1px 4px rgba(26, 25, 23, 0.08);
+      transform: translateX(calc(var(--active, 0) * 100%));
+      transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    [data-ink="night"] .mobile-bar::before {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
     .mobile-bar a {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      height: 56px;
+      gap: 2px;
+      height: 54px;
       font-family: var(--head);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
-      color: var(--muted);
+      letter-spacing: 0.01em;
+      color: var(--ink-2);
       text-decoration: none;
       user-select: none;
       -webkit-user-select: none;
-      transition: transform 120ms var(--ease-out);
+      -webkit-touch-callout: none;
+      transition: transform 140ms var(--ease-out);
     }
     .mobile-bar a:active {
-      transform: scale(0.94);
+      transform: scale(0.92);
     }
-    .mobile-bar a[aria-current="true"] {
+    .mobile-bar a[aria-current='true'] {
       color: var(--ink);
     }
-    .mobile-bar a[aria-current="true"] svg {
+    .mobile-bar a[aria-current='true'] svg {
       color: var(--eco);
     }
     .mobile-bar svg {
-      width: 20px;
-      height: 20px;
+      width: 21px;
+      height: 21px;
     }
     #portada,
     #mercados,
     #deportes,
     #cultura,
     #quiosco {
-      scroll-margin-top: 12px;
+      scroll-margin-top: calc(12px + env(safe-area-inset-top));
+    }
+  }
+  /* Sin soporte de backdrop-filter: vidrio esmerilado opaco, legible igual. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .mobile-bar {
+      background: var(--paper-hi);
     }
   }
   @media (max-width: 860px) and (prefers-reduced-motion: reduce) {
     .mobile-bar a:active {
       transform: none;
+    }
+    .mobile-bar::before {
+      transition: none;
+    }
+  }
+}
+
+/* Modales (v1.3.1): con uno abierto, la portada queda quieta y la barra se esconde hacia abajo. */
+@layer components {
+  html.modal-open,
+  html.modal-open body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html.modal-open body {
+    padding-right: var(--scroll-lock-gap, 0px);
+  }
+  html.modal-open .mobile-bar {
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .modal-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Pantalla completa (v1.3.1): instalada como app, el papel llega hasta el borde y bajo la barra
+   de estado; el contenido respeta el notch y la isla dinámica. */
+@layer components {
+  @media (max-width: 860px) {
+    body {
+      padding-top: env(safe-area-inset-top);
+    }
+  }
+  @media (display-mode: standalone) {
+    html {
+      background: var(--paper);
+    }
+    body {
+      overscroll-behavior-y: none;
     }
   }
 }

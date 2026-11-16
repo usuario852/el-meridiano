@@ -30,7 +30,7 @@ export function MobileSectionBar() {
   }, []);
 
   return (
-    <nav aria-label="Ir a una sección" className="mobile-bar">
+    <nav aria-label="Ir a una sección" className="mobile-bar" style={{ ["--active" as string]: Math.max(0, ITEMS.findIndex((i) => i.id === active)) }}>
       {ITEMS.map((item) => (
         <a
           key={item.id}

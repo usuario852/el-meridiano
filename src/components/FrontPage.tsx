@@ -127,7 +127,7 @@ function SundayAuditBox() {
 }
 
 function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageProps) {
-  const { profile } = useReaderSession();
+  const { profile, isAdmin } = useReaderSession();
   const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '', timeMode: 'EDICION' });
   const [active, setActive] = useState<DossierSemaform | null>(null);
   const [lang, setLang] = useState<LangMode>('ES');
@@ -211,7 +211,9 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
       if (consoleState.open) setConsoleState((s) => ({ ...s, open: false }));
       else setActive(null);
     },
-    onCommandK: () => setConsoleState({ open: true, mode: 'GLOBAL_HEMEROTECA' }),
+    onCommandK: () => {
+      if (isAdmin) setConsoleState({ open: true, mode: 'GLOBAL_HEMEROTECA' });
+    },
   });
 
   return (
@@ -311,7 +313,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
         onToggleLang={toggleLang}
         telemetry={{ counterweightRef: telemetry.counterweightRef, thesisRefA, thesisRefB, markOutletOpened: telemetry.markOutletOpened }}
       />
-      <AskAiConsole open={consoleState.open} initialMode={consoleState.mode} onClose={() => setConsoleState((s) => ({ ...s, open: false }))} />
+      <AskAiConsole open={isAdmin && consoleState.open} initialMode={consoleState.mode} onClose={() => setConsoleState((s) => ({ ...s, open: false }))} />
       <MobileSectionBar />
       <DayOneCalibrationModal />
       <PinDialog />

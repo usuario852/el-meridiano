@@ -7,6 +7,7 @@ import { TextWithPills } from '@/components/InlineTickerPill';
 import { HighlightLoadedWords, SourceHoverPeek } from '@/components/SourceHoverPeek';
 import { MarkdownAnswer } from '@/components/MarkdownAnswer';
 import { useReaderSession } from '@/components/ReaderSession';
+import { useModalOpen } from '@/hooks/useModalOpen';
 import { CATEGORY_LABEL, GEO_LABEL, MACRO_THREAD_LABEL, overlineLabel, storyKicker } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
 
@@ -53,11 +54,13 @@ const AXIS_POLES: Record<NonNullable<DossierSemaform['steelmanDebate']>['ideolog
 
 const STAGES = ['Propuesta', 'Comisión', 'Pleno', 'Promulgada'];
 
-function Chamber({ index, title, children, sectionRef }: { index: number; title: string; children: ReactNode; sectionRef?: Ref<HTMLElement> }) {
+function Chamber({ index, total = 6, title, children, sectionRef }: { index: number; total?: number; title: string; children: ReactNode; sectionRef?: Ref<HTMLElement> }) {
   return (
     <section ref={sectionRef} aria-label={title} className="chamber">
       <div className="ch-h">
-        <small>{index} de 6</small>
+        <small>
+          {index} de {total}
+        </small>
         <h3>{title}</h3>
       </div>
       {children}
@@ -226,7 +229,9 @@ export function DossierSemaformDrawer({
   telemetry: DrawerTelemetry;
 }) {
   const desktop = useIsDesktop();
-  const { authenticated, requestPin } = useReaderSession();
+  useModalOpen(Boolean(dossier));
+  const { authenticated, isAdmin, requestPin } = useReaderSession();
+  const chambers = isAdmin ? 6 : 5;
   const [vote, setVote] = useState<-1 | 0 | 1>(0);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -244,7 +249,7 @@ export function DossierSemaformDrawer({
       void fetch('/api/telemetry', { method: 'POST', body: JSON.stringify({ eventType: 'VOTE', dossierId: dossier.id, explicitVote: value }), keepalive: true }).catch(() => {});
     };
     if (authenticated) run();
-    else requestPin('Ingresa tu PIN para que tu voto ajuste los temas de tu portada.', run);
+    else requestPin('Entra con tu PIN para que tu voto ajuste los temas de tu portada.', run);
   };
 
   const english = lang === 'EN' && hasEnglish;
@@ -349,7 +354,7 @@ export function DossierSemaformDrawer({
                   )}
                 </div>
 
-                <Chamber index={1} title="Los hechos duros verificados">
+                <Chamber index={1} total={chambers} title="Los hechos duros verificados">
                   <div className="facts">
                     {dossier.keyFiguresGrid.length ? (
                       <div className="figrow">
@@ -368,7 +373,7 @@ export function DossierSemaformDrawer({
                   </div>
                 </Chamber>
 
-                <Chamber index={2} title="Quién lo dijo">
+                <Chamber index={2} total={chambers} title="Quién lo dijo">
                   {dossier.quotes.length ? (
                     dossier.quotes.map((q, i) => (
                       <div key={i} className={`quote ${q.portraitSvgFilterUrl ? '' : 'no-portrait'}`}>
@@ -397,11 +402,11 @@ export function DossierSemaformDrawer({
                   )}
                 </Chamber>
 
-                <Chamber index={3} title="La divergencia: cómo lo contó cada medio">
+                <Chamber index={3} total={chambers} title="La divergencia: cómo lo contó cada medio">
                   <Divergence sources={dossier.sourceMatrix} telemetry={telemetry} />
                 </Chamber>
 
-                <Chamber index={4} title="El contrapeso empírico: las dos posturas" sectionRef={telemetry.counterweightRef}>
+                <Chamber index={4} total={chambers} title="El contrapeso empírico: las dos posturas" sectionRef={telemetry.counterweightRef}>
                   {dossier.counterweightType === 'STEELMAN_DEBATE' && dossier.steelmanDebate ? (
                     <>
                       <p className="steel-note">El mejor argumento de cada lado, con su dato. Ninguna postura va siempre primero.</p>
@@ -496,11 +501,13 @@ export function DossierSemaformDrawer({
                     : null}
                 </Chamber>
 
-                <Chamber index={5} title="Pregúntale al analista">
-                  <AnalystChamber dossier={dossier} />
-                </Chamber>
+                {isAdmin ? (
+                  <Chamber index={5} total={chambers} title="Pregúntale al analista">
+                    <AnalystChamber dossier={dossier} />
+                  </Chamber>
+                ) : null}
 
-                <Chamber index={6} title="Las fuentes originales">
+                <Chamber index={chambers} total={chambers} title="Las fuentes originales">
                   <div className="sources">
                     {dossier.sourceMatrix.map((s) => (
                       <SourceHoverPeek key={s.url} source={s} onOpenOriginal={() => telemetry.markOutletOpened(s.outletName)}>

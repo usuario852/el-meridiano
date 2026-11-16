@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { samplingFor } from '@/lib/llm-synthesizer';
 import OpenAI from 'openai';
 import { createSupabaseReadClient, createSupabaseServiceClient } from '@/lib/supabase-server';
-import { currentUserPinHash } from '@/lib/session';
+import { currentUserPinHash, isAdminHash } from '@/lib/session';
 import { buildCognitiveProfile } from '@/lib/algorithm-engine';
 import { loadCognitiveState, loadTelemetryEvents } from '@/lib/telemetry-store';
 import { LIMA_TIME_ZONE } from '@/lib/lima-time';
@@ -46,7 +46,11 @@ async function liveSearch(question: string): Promise<string> {
 export async function POST(req: Request) {
   const userPinHash = await currentUserPinHash();
   if (!userPinHash) {
-    return NextResponse.json({ error: 'Ingresa tu PIN personal de 4 dígitos para consultar al Analista en Vivo.' }, { status: 401 });
+    return NextResponse.json({ error: 'Entra con tu PIN para consultar al analista.' }, { status: 401 });
+  }
+  // v1.3.1: las preguntas directas al analista son solo del editor (cuestan y son su herramienta).
+  if (!isAdminHash(userPinHash)) {
+    return NextResponse.json({ error: 'El analista está disponible solo para el editor.' }, { status: 403 });
   }
   if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: 'El Analista IA no está configurado: falta OPENAI_API_KEY.' }, { status: 503 });

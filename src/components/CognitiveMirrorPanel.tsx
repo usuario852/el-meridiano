@@ -73,10 +73,10 @@ export function CognitiveMirrorPanel({ onOpenHeadline }: { onOpenHeadline?: (hea
       ) : !authenticated ? (
         <button
           type="button"
-          onClick={() => requestPin('Ingresa tu PIN para ver tu forma de leer.')}
+          onClick={() => requestPin('Con tu PIN guardamos qué lees y tu portada se ajusta a ti. Sin él, la lees igual.')}
           className="pressable-editorial rounded-cap border border-ink px-4 py-1.5 font-head text-[14px] font-bold text-ink"
         >
-          Ingresar con mi PIN
+          Entrar o crear mi PIN
         </button>
       ) : !p ? (
         <p>{profileError ?? 'Calculando…'}</p>

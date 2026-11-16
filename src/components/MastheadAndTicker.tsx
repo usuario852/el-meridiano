@@ -5,6 +5,7 @@ import type { DossierCategory, EditionMasterPayload, ElasticityMode, MacroThread
 import { CATEGORY_LABEL } from '@/lib/labels';
 import { changeArrow, changeTone, fmtNumber, fmtPrice } from '@/lib/format';
 import { hourMinuteLima, LIMA_TIME_ZONE } from '@/lib/lima-time';
+import { useReaderSession } from '@/components/ReaderSession';
 
 export type GeoFilter = 'TODO' | 'PERU' | 'MUNDO';
 export type TimeMode = 'EDICION' | 'PULSO';
@@ -115,6 +116,7 @@ function NightToggle() {
   }, []);
   useEffect(() => {
     document.documentElement.dataset.ink = night ? 'night' : 'day';
+    document.getElementById('theme-color')?.setAttribute('content', night ? '#141311' : '#F4F0E7');
   }, [night]);
   return (
     <button
@@ -137,6 +139,28 @@ function NightToggle() {
         <path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" />
       </svg>
       <span className="max-[600px]:sr-only">{night ? 'Modo día' : 'Modo noche'}</span>
+    </button>
+  );
+}
+
+/** Cuenta del lector (v1.3.1): «Entrar» abre el diálogo de PIN; con sesión, «Salir». Visible para todos. */
+function AccountButton() {
+  const { loaded, authenticated, isAdmin, requestPin, logout } = useReaderSession();
+  if (!loaded) return null;
+  const label = authenticated ? (isAdmin ? 'Editor · Salir' : 'Salir') : 'Entrar';
+  return (
+    <button
+      type="button"
+      className={CAP_BTN}
+      aria-label={authenticated ? 'Cerrar sesión' : 'Entrar o crear tu PIN'}
+      onClick={() => (authenticated ? void logout() : requestPin('Con tu PIN, la portada aprende de lo que lees. Sin él, la lees igual.'))}
+    >
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
+        <circle cx="8" cy="5.5" r="2.8" />
+        <path d="M2.8 14c.7-2.7 2.7-4.2 5.2-4.2s4.5 1.5 5.2 4.2" />
+        {authenticated ? <circle cx="13" cy="3" r="2" fill="var(--eco)" stroke="none" /> : null}
+      </svg>
+      <span className="max-[600px]:sr-only">{label}</span>
     </button>
   );
 }
@@ -167,6 +191,7 @@ export function MastheadAndTicker({
   onOpenConsole: (mode: 'GLOBAL_HEMEROTECA' | 'MY_COGNITIVE_MEMORY') => void;
 }) {
   const set = (patch: Partial<FrontFilters>) => onFilters({ ...filters, ...patch });
+  const { isAdmin } = useReaderSession();
   const { long, short } = dateParts(editionDate);
   const [nextPulse, setNextPulse] = useState<string | null>(null);
   useEffect(() => {
@@ -195,15 +220,19 @@ export function MastheadAndTicker({
             </svg>
             <span className="max-[600px]:sr-only">Hemeroteca</span>
           </Link>
-          <button type="button" className={CAP_BTN} onClick={() => onOpenConsole('GLOBAL_HEMEROTECA')} aria-label="Preguntar al analista">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="h-3.5 w-3.5">
-              <circle cx="7" cy="7" r="4.6" />
-              <path d="m10.5 10.5 4 4" />
-            </svg>
-            <span className="max-[600px]:sr-only">Preguntar al analista</span>{' '}
-            <span className="hidden rounded-[4px] border border-rule-2 px-1 font-text text-[11px] font-semibold text-muted [@media(pointer:fine)]:inline">Ctrl K</span>
-          </button>
+          {/* v1.3.1: el analista es solo del editor; los demás lectores no ven el botón. */}
+          {isAdmin ? (
+            <button type="button" className={CAP_BTN} onClick={() => onOpenConsole('GLOBAL_HEMEROTECA')} aria-label="Preguntar al analista">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="h-3.5 w-3.5">
+                <circle cx="7" cy="7" r="4.6" />
+                <path d="m10.5 10.5 4 4" />
+              </svg>
+              <span className="max-[600px]:sr-only">Preguntar al analista</span>{' '}
+              <span className="hidden rounded-[4px] border border-rule-2 px-1 font-text text-[11px] font-semibold text-muted [@media(pointer:fine)]:inline">Ctrl K</span>
+            </button>
+          ) : null}
           <NightToggle />
+          <AccountButton />
         </div>
       </div>
 

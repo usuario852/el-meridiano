@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MarkdownAnswer } from '@/components/MarkdownAnswer';
 import { useReaderSession } from '@/components/ReaderSession';
+import { useModalOpen } from '@/hooks/useModalOpen';
 
 export type ConsoleMode = 'GLOBAL_HEMEROTECA' | 'MY_COGNITIVE_MEMORY';
 
@@ -13,6 +14,7 @@ const MODES: Array<{ key: ConsoleMode; label: string; placeholder: string }> = [
 /** Consola global [⚡ Preguntar a la IA (⌘K)] (MD #2 §4.1, MD #6 §5). Esc la cierra. */
 export function AskAiConsole({ open, initialMode, onClose }: { open: boolean; initialMode: ConsoleMode; onClose: () => void }) {
   const { authenticated, requestPin } = useReaderSession();
+  useModalOpen(open);
   const [mode, setMode] = useState<ConsoleMode>(initialMode);
   const [question, setQuestion] = useState('');
   const [live, setLive] = useState(false);
@@ -46,10 +48,10 @@ export function AskAiConsole({ open, initialMode, onClose }: { open: boolean; in
 
   const current = MODES.find((m) => m.key === mode)!;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-[rgba(17,17,17,0.45)] p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Preguntar a la IA" onClick={onClose}>
-      <div className="overlay-surface w-full max-w-2xl border border-ink" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[85] flex items-end justify-center bg-[var(--scrim)] sm:items-start sm:p-4 sm:pt-[10vh]" role="dialog" aria-modal="true" aria-label="Preguntar al analista" onClick={onClose}>
+      <div className="modal-scroll max-h-[92dvh] w-full max-w-2xl rounded-t-sheet bg-paper-hi pb-[env(safe-area-inset-bottom)] shadow-[0_24px_70px_rgba(0,0,0,0.28)] sm:rounded-modal" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-rule px-4 py-2">
-          <p className="font-head text-[13px] leading-[1.3] font-bold text-ink">⚡ Preguntar a la IA · Hemeroteca</p>
+          <p className="font-head text-[13px] leading-[1.3] font-bold text-ink">Preguntar al analista</p>
           <button type="button" onClick={onClose} className="num text-[14px] border border-rule px-2 py-0.5 text-ink" aria-label="Cerrar (Esc)">
             ✕
           </button>
