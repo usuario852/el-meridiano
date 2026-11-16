@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="El Meridiano">
+  <!-- El Meridiano · sol del mediodía sobre su meridiano. Dibujado a mano para la v1.3. -->
+  <defs>
+    <!-- Borde de linóleo: la tinta no corta perfecto. -->
+    <filter id="lino" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- La línea del meridiano: casi recta, apenas la irregularidad de la tinta. -->
+    <filter id="linea" x="-20%" y="-5%" width="140%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- Grano de papel. -->
+    <filter id="grano">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="3"/>
+      <feColorMatrix values="0 0 0 0 0.10  0 0 0 0 0.09  0 0 0 0 0.07  0 0 0 0.07 0"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="#F4F0E7"/>
+  <rect width="512" height="512" filter="url(#grano)"/>
+  <!-- Meridiano y sol (detrás de la M: la línea asoma por la V y bajo los pies). -->
+  <g fill="#C70000" filter="url(#linea)">
+    <rect x="251" y="122" width="10" height="316"/>
+    <circle cx="256" cy="104" r="30"/>
+  </g>
+  <!-- M de grabado: astas rectas, chaflanes en los hombros y trampas de tinta en los vértices. -->
+  <path filter="url(#lino)" fill="#1A1917" d="
+    M114 394 L114 178 L124 168 L192 168 L256 286 L320 168 L388 168 L398 178 L398 394
+    L336 394 L336 266 L276 370 L264 374 L248 374 L236 370 L176 266 L176 394 Z"/>
+</svg>

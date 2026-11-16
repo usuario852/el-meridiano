@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="El Meridiano">
+  <!-- El Meridiano · sol del mediodía sobre su meridiano. Dibujado a mano para la v1.3. -->
+  <defs>
+    <!-- Grano de papel. -->
+  </defs>
+  <rect width="512" height="512" fill="#F4F0E7"/>
+  <!-- Meridiano y sol (detrás de la M: la línea asoma por la V y bajo los pies). -->
+  <g fill="#C70000">
+    <rect x="251" y="122" width="10" height="316"/>
+    <circle cx="256" cy="104" r="30"/>
+  </g>
+  <!-- M de grabado: astas rectas, chaflanes en los hombros y trampas de tinta en los vértices. -->
+  <path fill="#1A1917" d="
+    M114 394 L114 178 L124 168 L192 168 L256 286 L320 168 L388 168 L398 178 L398 394
+    L336 394 L336 266 L276 370 L264 374 L248 374 L236 370 L176 266 L176 394 Z"/>
+  <!-- Desgaste de imprenta: pequeñas faltas de tinta. -->
+</svg>

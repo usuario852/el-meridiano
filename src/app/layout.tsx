@@ -15,6 +15,10 @@ const sourceSans = Source_Sans_3({ subsets: ['latin'], style: ['normal', 'italic
 export const metadata: Metadata = {
   title: 'El Meridiano — Edición 06:45',
   description: 'Lo que pasó, lo que dicen todos los lados y lo que viene. Lima, Perú.',
+  applicationName: 'El Meridiano',
+  // iPhone: «Añadir a pantalla de inicio» abre a pantalla completa, con su nombre corto.
+  appleWebApp: { capable: true, title: 'Meridiano', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
