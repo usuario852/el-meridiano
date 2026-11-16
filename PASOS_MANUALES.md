@@ -42,3 +42,9 @@ YouTube queda fuera de la v1 (lo decidiste así).
 2. Correr la primera Edición Maestra real y publicarla en Supabase.
 3. Revisar la portada en producción (móvil y escritorio) y la suite E2E contra la URL real.
 4. Activar los horarios automáticos.
+
+## 5. Estado al 15/11/2026 (noche)
+
+Todo encendido. Llaves cargadas en GitHub Actions y Vercel; la Edición Maestra corre sola a las
+06:02 (lista a las 06:45) y el pulso cada 2 horas. Para cambiar una llave: edita `.env.local`
+y pídele a Claude que la vuelva a subir.
