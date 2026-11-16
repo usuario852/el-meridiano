@@ -1,5 +1,6 @@
 // src/app/api/ask-ai/route.ts — Analista IA en Vivo (MD #6 §5), con la seguridad de PIN de MD #1 v1.1.
 import { NextResponse } from 'next/server';
+import { samplingFor } from '@/lib/llm-synthesizer';
 import OpenAI from 'openai';
 import { createSupabaseReadClient, createSupabaseServiceClient } from '@/lib/supabase-server';
 import { currentUserPinHash } from '@/lib/session';
@@ -103,9 +104,9 @@ export async function POST(req: Request) {
     }));
 
     const completion = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY }).chat.completions.create({
-      model: process.env.OPENAI_CHEAP_MODEL || 'gpt-4.1-nano',
-      temperature: 0.15,
-      max_completion_tokens: 700,
+      model: process.env.OPENAI_CHEAP_MODEL || 'gpt-6-luna',
+      ...samplingFor(process.env.OPENAI_CHEAP_MODEL || 'gpt-6-luna', 0.15),
+      max_completion_tokens: 2000,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         {

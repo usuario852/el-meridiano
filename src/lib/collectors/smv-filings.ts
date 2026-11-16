@@ -77,7 +77,7 @@ function toFiling(result: CorporateActionsResult): Filing | undefined {
 
 /** Último hecho de importancia (30 días) de cada banco. Los bancos sin hecho no aparecen en el mapa. */
 export async function fetchSmvFilings(log: RunLog): Promise<Partial<Record<PeruvianBankCard['bankCode'], Filing>>> {
-  const token = process.env.APIFY_TOKEN;
+  const token = process.env.APIFY_TOKEN ?? process.env.APIFY_API_TOKEN;
   if (!token) {
     log.warn('SMV hechos de importancia', new Error('APIFY_TOKEN no configurado: se conserva el hecho de la edición previa'));
     return {};

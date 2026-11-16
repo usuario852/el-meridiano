@@ -74,7 +74,10 @@ function openai(): OpenAI {
   return client;
 }
 
-const MODEL = () => process.env.OPENAI_CHEAP_MODEL || 'gpt-4.1-nano';
+const MODEL = () => process.env.OPENAI_CHEAP_MODEL || 'gpt-6-luna';
+/** Los modelos de razonamiento (gpt-5+, gpt-6) solo aceptan la temperatura por defecto. */
+export const samplingFor = (model: string, temperature: number) => (/^gpt-4/.test(model) ? { temperature } : { reasoning_effort: 'low' as const });
+
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Number.isFinite(v) ? v : min));
 
 function clusterPayload(cluster: SynthesisCluster) {
@@ -185,8 +188,8 @@ function postProcess(raw: LlmDossier, cluster: SynthesisCluster, ctx: SynthesisC
 async function synthesizeBatchWithOpenAI(batch: SynthesisCluster[], ctx: SynthesisContext): Promise<DossierSemaform[]> {
   const completion = await openai().chat.completions.create({
     model: MODEL(),
-    temperature: 0.2,
-    max_completion_tokens: 16_000,
+    ...samplingFor(MODEL(), 0.2),
+    max_completion_tokens: 32_000,
     response_format: { type: 'json_schema', json_schema: DOSSIER_BATCH_JSON_SCHEMA },
     messages: [
       { role: 'system', content: MASTER_EDITION_SYSTEM_PROMPT },
@@ -263,8 +266,8 @@ const DELTA_JSON_SCHEMA = {
 export async function synthesizeDeltaUpdate(dossier: DossierSemaform, cluster: SynthesisCluster, pulseHour: string): Promise<DeltaUpdateResult> {
   const completion = await openai().chat.completions.create({
     model: MODEL(),
-    temperature: 0.1,
-    max_completion_tokens: 1200,
+    ...samplingFor(MODEL(), 0.1),
+    max_completion_tokens: 4000,
     response_format: { type: 'json_schema', json_schema: DELTA_JSON_SCHEMA },
     messages: [
       { role: 'system', content: DELTA_UPDATE_SYSTEM_PROMPT },

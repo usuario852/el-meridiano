@@ -16,7 +16,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_CHEAP_MODEL: 'gpt-4.1-nano'
+      OPENAI_CHEAP_MODEL: 'gpt-6-luna'
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
       PANDASCORE_API_KEY: ${{ secrets.PANDASCORE_API_KEY }}
