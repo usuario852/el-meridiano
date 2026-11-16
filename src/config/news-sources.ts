@@ -22,6 +22,18 @@ export const OFFICIAL_NEWS_FEEDS: NewsFeedConfig[] = [
   { outletName: 'La República (Política)', logoSlug: '/logos/la-republica.png', rssUrl: 'https://larepublica.pe/rss/politica.xml', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.5, isPaywall: false },
   { outletName: 'La República (Economía)', logoSlug: '/logos/la-republica.png', rssUrl: 'https://larepublica.pe/rss/economia.xml', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.5, isPaywall: false },
   { outletName: 'RPP Noticias', logoSlug: '/logos/rpp.png', rssUrl: 'https://rpp.pe/feed/economia', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
+  // v1.3: más medios para que cada dossier cruce 3+ fuentes
+  { outletName: 'Andina', logoSlug: '/logos/andina.png', rssUrl: 'https://andina.pe/agencia/rss/1.xml', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
+  { outletName: 'Correo', logoSlug: '/logos/correo.png', rssUrl: 'https://diariocorreo.pe/arc/outboundfeeds/rss/?outputType=xml', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.0, isPaywall: false },
+  { outletName: 'IDL-Reporteros', logoSlug: '/logos/idl-reporteros.png', rssUrl: 'https://idl-reporteros.pe/feed/', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
+  { outletName: 'El Comercio (Mundo)', logoSlug: '/logos/el-comercio.png', rssUrl: 'https://elcomercio.pe/arc/outboundfeeds/rss/category/mundo/?outputType=xml', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.3, isPaywall: true },
+  { outletName: 'El Comercio (Deportes)', logoSlug: '/logos/el-comercio.png', rssUrl: 'https://elcomercio.pe/arc/outboundfeeds/rss/category/deporte-total/?outputType=xml', defaultGeo: 'PERU', defaultCategory: 'DEPORTES', lang: 'ES', priorityWeight: 1.2, isPaywall: false },
+  { outletName: 'Depor', logoSlug: '/logos/depor.png', rssUrl: 'https://depor.com/arc/outboundfeeds/rss/?outputType=xml', defaultGeo: 'PERU', defaultCategory: 'DEPORTES', lang: 'ES', priorityWeight: 1.0, isPaywall: false },
+  { outletName: 'BBC Mundo', logoSlug: '/logos/bbc.png', rssUrl: 'https://feeds.bbci.co.uk/mundo/rss.xml', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.5, isPaywall: false },
+  { outletName: 'France 24', logoSlug: '/logos/france24.png', rssUrl: 'https://www.france24.com/es/rss', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
+  { outletName: 'DW', logoSlug: '/logos/dw.png', rssUrl: 'https://rss.dw.com/xml/rss-sp-all', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
+  { outletName: 'The Wall Street Journal', logoSlug: '/logos/wsj.png', rssUrl: 'https://feeds.content.dowjones.io/public/rss/RSSWorldNews', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'EN', priorityWeight: 1.6, isPaywall: true },
+
   { outletName: 'OjoPúblico', logoSlug: '/logos/ojopublico.png', rssUrl: 'https://news.google.com/rss/search?q=site:ojo-publico.com+when:7d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.4, isPaywall: false },
   { outletName: 'Rumbo Minero', logoSlug: '/logos/rumbo-minero.png', rssUrl: 'https://www.rumbominero.com/feed/', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
 

@@ -50,6 +50,8 @@ export interface EditionRow {
   daily_agenda: EditionMasterPayload['dailyAgendaLima'];
   sports_hub: EditionMasterPayload['sportsHub'];
   culture_lima: EditionMasterPayload['cultureLima'];
+  /** v1.3: «En 1 minuto». Vacío en ediciones anteriores. */
+  one_minute_brief?: Array<{ line: string; dossierId: string }>;
   updated_at: string;
 }
 

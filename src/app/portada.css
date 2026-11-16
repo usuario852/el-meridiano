@@ -522,3 +522,68 @@
     }
   }
 }
+
+/* «En 1 minuto» (v1.3): recuadro de papel con números de color, antes de la gran portada. */
+@layer components {
+  .brief {
+    margin: 0 0 22px;
+    padding: 14px 16px 6px;
+    background: var(--box);
+    border-top: 3px solid var(--ink);
+  }
+  .brief-h {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .brief-h h2 {
+    margin: 0;
+    font-family: var(--head);
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .brief-h span {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .brief ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .brief li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+    padding: 8px 0;
+    border-top: 1px solid var(--rule-2);
+  }
+  .brief li:first-child {
+    border-top: 0;
+  }
+  .brief .n {
+    font-family: var(--head);
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--eco);
+  }
+  .brief button {
+    text-align: left;
+    font-size: 15.5px;
+    line-height: 1.4;
+    color: var(--ink);
+    cursor: pointer;
+    overflow-wrap: break-word;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .brief button:hover {
+      text-decoration: underline;
+      text-decoration-color: var(--eco);
+      text-underline-offset: 3px;
+    }
+  }
+}

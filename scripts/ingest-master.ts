@@ -19,8 +19,9 @@ import { collectSports } from '@/lib/collectors/sports';
 import { collectCulture } from '@/lib/collectors/culture';
 import { collectLimaWeather } from '@/lib/collectors/weather';
 import { clusterRawArticles, distinctOutlets } from '@/lib/news-clusterer';
+import { mergeClustersSemantically } from '@/lib/semantic-merge';
 import { assignLeadStory, buildPriceEventDrafts, computeElasticityMode, markMegaDossiers, rankClustersForSynthesis } from '@/lib/edition-rules';
-import { isLlmConfigured, synthesizeAllClustersInBatches, type SynthesisCluster } from '@/lib/llm-synthesizer';
+import { isLlmConfigured, synthesizeAllClustersInBatches, synthesizeOneMinuteBrief, type OneMinuteItem, type SynthesisCluster } from '@/lib/llm-synthesizer';
 import {
   loadEventMarkers,
   loadHemeroteca,
@@ -136,8 +137,16 @@ async function main() {
   if (!limaWeather) throw new Error('Clima: sin datos ni edición previa');
 
   console.log(`2/5 Agrupando ${press.articles.length} artículos…`);
-  const allClusters = clusterRawArticles(press.articles);
-  const selected = rankClustersForSynthesis(allClusters, 30);
+  const lexical = clusterRawArticles(press.articles);
+  // v1.3: segunda pasada por significado (embeddings) para cruzar más medios por hecho.
+  const semantic = await mergeClustersSemantically(lexical).catch((err: unknown) => {
+    log.warn('Agrupación semántica', err);
+    return { clusters: lexical, merges: 0 };
+  });
+  const allClusters = semantic.clusters;
+  if (semantic.merges) console.log(`    agrupación semántica: ${semantic.merges} fusiones`);
+  // v1.3: 40 clústeres a síntesis (antes 30): tras el filtro de densidad quedan ~20–25 dossiers.
+  const selected = rankClustersForSynthesis(allClusters, 40);
   console.log(`    ${allClusters.length} clústeres · ${allClusters.filter((c) => distinctOutlets(c) >= 2).length} con 2+ medios · ${selected.length} a síntesis`);
 
   console.log('3/5 Extracción profunda y validación de fotografías…');
@@ -157,6 +166,14 @@ async function main() {
     console.log('4/5 Síntesis omitida (falta OPENAI_API_KEY)');
   }
 
+  let oneMinuteBrief: OneMinuteItem[] = [];
+  if (dossiers.length) {
+    oneMinuteBrief = await synthesizeOneMinuteBrief(dossiers).catch((err: unknown) => {
+      log.warn('En 1 minuto', err);
+      return [];
+    });
+  }
+
   const elasticityMode = computeElasticityMode(dossiers);
   const priceEvents = buildPriceEventDrafts(markets, dossiers);
   const editionRow = {
@@ -170,6 +187,7 @@ async function main() {
     daily_agenda: buildDailyAgenda(sportsHub),
     sports_hub: sportsHub,
     culture_lima: cultureLima,
+    one_minute_brief: oneMinuteBrief,
     updated_at: new Date().toISOString(),
   };
 

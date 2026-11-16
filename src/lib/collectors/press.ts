@@ -55,7 +55,7 @@ function toRawArticle(feed: NewsFeedConfig, item: FeedItem): RawArticle | null {
   const lead = viaGoogleNews ? '' : item.contentSnippet?.trim() || stripHtml(item.content ?? item.summary ?? '');
   return {
     outletName: feed.outletName,
-    logoSlug: resolveLogoPath(feed.logoSlug) ?? feed.logoSlug,
+    logoSlug: resolveLogoPath(feed.logoSlug) ?? '',
     url,
     title,
     leadParagraphs: lead.slice(0, 1600),

@@ -6,6 +6,7 @@ import { arrangeFrontPage } from '@/lib/algorithm-engine';
 import { TerminalProvider } from '@/components/TerminalContext';
 import { MastheadAndTicker, type FrontFilters } from '@/components/MastheadAndTicker';
 import { LeadHeroDossier } from '@/components/LeadHeroDossier';
+import { OneMinuteBrief } from '@/components/OneMinuteBrief';
 import { DossierCard } from '@/components/DossierCard';
 import { CausalMarketChart } from '@/components/CausalMarketChart';
 import { PeruvianBigFourBanksTable } from '@/components/PeruvianBigFourBanksTable';
@@ -244,6 +245,9 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
           <section aria-label="Dossiers del día" className="col col-center">
             {lead ? (
               <>
+                {filters.timeMode === 'EDICION' && !filters.query && !filters.category && !filters.thread && filters.geo === 'TODO' ? (
+                  <OneMinuteBrief items={edition.one_minute_brief ?? []} onOpen={openById} />
+                ) : null}
                 <LeadHeroDossier dossier={lead.dossier} onOpen={openDossier} focused={focusedId === lead.dossier.id} />
                 <div className="stories">
                   {storyLayout.map((item) =>

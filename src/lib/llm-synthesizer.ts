@@ -75,6 +75,8 @@ function openai(): OpenAI {
 }
 
 const MODEL = () => process.env.OPENAI_CHEAP_MODEL || 'gpt-6-luna';
+/** v1.3: el modelo nano asiste (pulso cada 2 h, resumen «En 1 minuto»); Luna escribe la edición. */
+export const NANO_MODEL = () => process.env.OPENAI_NANO_MODEL || 'gpt-5.4-nano';
 /** Los modelos de razonamiento (gpt-5+, gpt-6) solo aceptan la temperatura por defecto. */
 export const samplingFor = (model: string, temperature: number) => (/^gpt-4/.test(model) ? { temperature } : { reasoning_effort: 'low' as const });
 
@@ -265,8 +267,8 @@ const DELTA_JSON_SCHEMA = {
 
 export async function synthesizeDeltaUpdate(dossier: DossierSemaform, cluster: SynthesisCluster, pulseHour: string): Promise<DeltaUpdateResult> {
   const completion = await openai().chat.completions.create({
-    model: MODEL(),
-    ...samplingFor(MODEL(), 0.1),
+    model: NANO_MODEL(),
+    ...samplingFor(NANO_MODEL(), 0.1),
     max_completion_tokens: 4000,
     response_format: { type: 'json_schema', json_schema: DELTA_JSON_SCHEMA },
     messages: [
@@ -289,4 +291,70 @@ export async function synthesizeDeltaUpdate(dossier: DossierSemaform, cluster: S
   const content = completion.choices[0]?.message.content;
   if (!content) throw new Error('OpenAI devolvió una respuesta vacía');
   return JSON.parse(content) as DeltaUpdateResult;
+}
+
+// ---------------------------------------------------------------------------
+// «En 1 minuto» (v1.3): los 5 hechos del día en una línea cada uno, escritos por el modelo nano.
+// ---------------------------------------------------------------------------
+
+export interface OneMinuteItem {
+  line: string;
+  dossierId: string;
+}
+
+const ONE_MINUTE_JSON_SCHEMA = {
+  name: 'one_minute_brief',
+  strict: true,
+  schema: {
+    type: 'object',
+    properties: {
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { line: { type: 'string' }, dossierId: { type: 'string' } },
+          required: ['line', 'dossierId'],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ['items'],
+    additionalProperties: false,
+  },
+} as const;
+
+const ONE_MINUTE_SYSTEM_PROMPT = `Eres el editor de cierre de El Meridiano, un diario de Lima.
+Escribe «En 1 minuto»: los 5 hechos más importantes del día, uno por línea.
+- Cada línea: una sola oración en español de Perú, máximo 22 palabras, con la cifra clave si existe.
+- Solo datos que estén en los dossiers dados. Nada de opiniones, adjetivos ni signos de exclamación.
+- Orden: de mayor a menor importancia. Mezcla secciones si los hechos lo justifican.
+- Copia el "id" del dossier del que sale cada línea en "dossierId".`;
+
+/** Devuelve hasta 5 líneas; ante cualquier error devuelve [] y la portada simplemente no muestra el bloque. */
+export async function synthesizeOneMinuteBrief(dossiers: DossierSemaform[]): Promise<OneMinuteItem[]> {
+  if (!dossiers.length) return [];
+  const ranked = [...dossiers].sort((a, b) => b.objectiveMagnitudeScore - a.objectiveMagnitudeScore).slice(0, 12);
+  const completion = await openai().chat.completions.create({
+    model: NANO_MODEL(),
+    ...samplingFor(NANO_MODEL(), 0.2),
+    max_completion_tokens: 2000,
+    response_format: { type: 'json_schema', json_schema: ONE_MINUTE_JSON_SCHEMA },
+    messages: [
+      { role: 'system', content: ONE_MINUTE_SYSTEM_PROMPT },
+      {
+        role: 'user',
+        content: JSON.stringify(
+          ranked.map((d) => ({ id: d.id, seccion: d.category, magnitud: d.objectiveMagnitudeScore, titular: d.headlineEs, bajada: d.deckSummaryEs, cifras: d.keyFiguresGrid.slice(0, 2) })),
+        ),
+      },
+    ],
+  });
+  const raw = completion.choices[0]?.message.content;
+  if (!raw) return [];
+  const ids = new Set(dossiers.map((d) => d.id));
+  const parsed = JSON.parse(raw) as { items: OneMinuteItem[] };
+  return parsed.items
+    .filter((i) => ids.has(i.dossierId) && i.line.trim())
+    .slice(0, 5)
+    .map((i) => ({ dossierId: i.dossierId, line: i.line.trim().replace(/s+/g, ' ') }));
 }
