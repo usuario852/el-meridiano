@@ -20,6 +20,7 @@ import { collectCulture } from '@/lib/collectors/culture';
 import { collectLimaWeather } from '@/lib/collectors/weather';
 import { clusterRawArticles, distinctOutlets } from '@/lib/news-clusterer';
 import { mergeClustersSemantically } from '@/lib/semantic-merge';
+import { rankByImportance, readFrontPages } from '@/lib/importance';
 import { assignLeadStory, buildPriceEventDrafts, computeElasticityMode, markMegaDossiers, rankClustersForSynthesis } from '@/lib/edition-rules';
 import { isLlmConfigured, synthesizeAllClustersInBatches, synthesizeOneMinuteBrief, type OneMinuteItem, type SynthesisCluster } from '@/lib/llm-synthesizer';
 import {
@@ -74,7 +75,8 @@ function buildDailyAgenda(sports: EditionMasterPayload['sportsHub']): EditionMas
 
 /** v1.4: cuánto texto íntegro de cada artículo llega al redactor y cuántos hechos se sintetizan. */
 const FULL_TEXT_CHARS = 6000;
-const MAX_CLUSTERS_TO_SYNTHESIS = 85;
+// v1.5: hasta 100 hechos (15 principales, 40 medios y el resto breves).
+const MAX_CLUSTERS_TO_SYNTHESIS = 100;
 
 async function prepareClusters(clusters: ReturnType<typeof rankClustersForSynthesis>, log: RunLog): Promise<SynthesisCluster[]> {
   // v1.4 (doc 08 §3): texto COMPLETO de los 3 mejores artículos de cada clúster, no solo el resumen del RSS.
@@ -144,7 +146,7 @@ async function main() {
   if (marketsR.status === 'rejected') throw new Error(`Mercados: ${errorMessage(marketsR.reason)}`);
   const markets = marketsR.value.snapshot;
   const press = pressR.status === 'fulfilled' ? pressR.value : (log.warn('Prensa', pressR.reason), { articles: [], feedStats: [] });
-  const kioskCovers = kioskR.status === 'fulfilled' ? kioskR.value : (log.warn('Quiosco', kioskR.reason), previous?.kiosk_covers ?? []);
+  let kioskCovers = kioskR.status === 'fulfilled' ? kioskR.value : (log.warn('Quiosco', kioskR.reason), previous?.kiosk_covers ?? []);
   const sportsHub = sportsR.status === 'fulfilled' ? sportsR.value : (log.warn('Deportes', sportsR.reason), previous?.sports_hub ?? null);
   const cultureLima = cultureR.status === 'fulfilled' ? cultureR.value : (log.warn('Cultura', cultureR.reason), previous?.culture_lima ?? []);
   const limaWeather = weatherR.status === 'fulfilled' ? weatherR.value : (log.warn('Clima', weatherR.reason), previous?.lima_weather ?? null);
@@ -160,25 +162,32 @@ async function main() {
   });
   const allClusters = semantic.clusters;
   if (semantic.merges) console.log(`    agrupación semántica: ${semantic.merges} fusiones`);
-  // v1.4 (doc 08 §1): 85 clústeres a síntesis (antes 40, con tope real de 30): tras el filtro quedan ~60–70 notas.
-  const selected = rankClustersForSynthesis(allClusters, MAX_CLUSTERS_TO_SYNTHESIS);
-  console.log(`    ${allClusters.length} clústeres · ${allClusters.filter((c) => distinctOutlets(c) >= 2).length} con 2+ medios · ${selected.length} a síntesis`);
+  // v1.5: importancia = portadas impresas (Gemini lee las tapas) + impacto en el Perú (Groq) + medios.
+  const front = await readFrontPages(kioskCovers, log);
+  kioskCovers = front.covers;
+  const ranked = await rankByImportance(allClusters, front.headlines, log);
+  const selected = ranked.slice(0, MAX_CLUSTERS_TO_SYNTHESIS);
+  console.log(`    ${allClusters.length} clústeres · ${allClusters.filter((c) => distinctOutlets(c) >= 2).length} con 2+ medios · ${front.headlines.length} titulares de portada leídos · ${selected.length} a síntesis`);
 
   console.log('3/5 Extracción profunda y validación de fotografías…');
   const prepared = await prepareClusters(selected, log);
 
   let dossiers: EditionMasterPayload['dossiers'] = [];
   if (isLlmConfigured()) {
-    console.log(`4/5 Síntesis Map-Reduce (${Math.ceil(prepared.length / 5)} lotes de 5)…`);
+    console.log(`4/5 Síntesis: ${Math.min(prepared.length, 15)} notas principales (Luna) y ${Math.max(0, prepared.length - 15)} medias y breves (Gemini/Groq)…`);
     dossiers = await synthesizeAllClustersInBatches(
       prepared,
       { editionDate, pulseHour: PULSE_HOUR, markets, marketContextSummary: summarizeMarkets(markets), hemerotecaSnippets: hemeroteca, yesterdayHashes },
-      (i, err) => log.warn(`OpenAI lote ${i + 1}`, err),
+      (i, err) => log.warn(`Síntesis lote ${i + 1}`, err),
+      (msg) => console.log(`    · ${msg}`),
     );
     // Filtro de densidad (MD #1): se descarta humo/clickbait < 6.
-    dossiers = markMegaDossiers(assignLeadStory(dossiers.filter((d) => d.informationDensityScore >= 6)));
+    // v1.5: las breves (C) pasan con densidad ≥ 4; las notas A y B siguen exigiendo ≥ 6.
+    dossiers = markMegaDossiers(assignLeadStory(dossiers.filter((d) => d.informationDensityScore >= (d.storyTier === 'C' ? 4 : 6))));
+    const byModel = dossiers.reduce<Record<string, number>>((acc, d) => ((acc[d.writtenByModel ?? '?'] = (acc[d.writtenByModel ?? '?'] ?? 0) + 1), acc), {});
+    console.log(`    redactadas por: ${Object.entries(byModel).map(([m, n]) => `${m} ${n}`).join(' · ')}`);
   } else {
-    console.log('4/5 Síntesis omitida (falta OPENAI_API_KEY)');
+    console.log('4/5 Síntesis omitida (no hay ningún proveedor de IA configurado)');
   }
 
   let oneMinuteBrief: OneMinuteItem[] = [];

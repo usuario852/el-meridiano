@@ -256,7 +256,37 @@ export interface DossierSemaform {
   // [ERRATA v1.1] Alimenta la 4ª coordenada (shortTermVsStructural). Lo asigna el LLM en la síntesis:
   // -1.0 = pulso táctico/intradía · +1.0 = análisis estructural/histórico.
   temporalHorizon: number;
+
+  // --- v1.5 (PLAN_V1.5.md; se guardan en dossiers.extras) ---
+  /** Tema fino para personalizar la portada de cada lector. */
+  topic?: StoryTopic;
+  /** 3–5 datos clave en viñetas: qué pasó, dónde, cuándo, cifras. Van arriba de la nota. */
+  keyFactsEs?: string[];
+  /** Hora del hecho: la publicación más temprana entre las fuentes del clúster (ISO). */
+  firstReportedAt?: string;
+  /** Última publicación de una fuente sobre el hecho (ISO), para «Actualizado». */
+  lastSourceAt?: string;
+  /** Profundidad: A nota principal, B nota media, C breve. */
+  storyTier?: 'A' | 'B' | 'C';
+  /** «proveedor/modelo» que redactó la nota (firma transparente). */
+  writtenByModel?: string;
+  /** Club de fútbol peruano principal de la nota, para el equipo que elige cada lector. */
+  team?: string | null;
 }
+
+/** v1.5: temas que cada lector puede marcar al crear su cuenta. */
+export type StoryTopic =
+  | 'POLITICA'
+  | 'ECONOMIA'
+  | 'MERCADOS'
+  | 'DEPORTES'
+  | 'TECNOLOGIA'
+  | 'CIENCIA_SALUD'
+  | 'LIMA_REGIONES'
+  | 'ENTRETENIMIENTO'
+  | 'CLIMA_DESASTRES'
+  | 'EDUCACION_TRABAJO'
+  | 'MUNDO';
 
 // ---------------------------------------------------------------------------
 // 3. DEPORTES (ALIANZA LIMA, LIGAS, NBA, F1, UFC, TENIS, ESPORTS) Y CULTURA LIMA

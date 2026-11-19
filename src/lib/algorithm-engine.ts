@@ -1,3 +1,4 @@
+import { leadCandidates } from '@/lib/edition-rules';
 /**
  * src/lib/algorithm-engine.ts — Motor de Doble Eje (MD #4 v1.1). PURO: sin I/O ni reloj interno
  * (`now` siempre llega como parámetro). Tests en tests/unit/algorithm-engine.test.ts.
@@ -5,6 +6,7 @@
  * Eje 1 (afinidad temática) ordena la portada. Eje 2 (coordenadas y rigor) es un espejo: su peso en
  * la visibilidad de noticias es 0.00 (Invariante de Imparcialidad, §3.4).
  */
+import { prefsAffinity, type ReaderPrefs } from '@/lib/reader-prefs';
 import type {
   DossierCategory,
   DossierSemaform,
@@ -134,19 +136,23 @@ export function arrangeFrontPage(
   dossiers: DossierSemaform[],
   tagScores: Map<string, number>,
   mode: ElasticityMode,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- se recibe a propósito: el test de imparcialidad lo varía
+   
   _profile?: Pick<UserCognitiveProfile, 'coordinates'>,
+  /** v1.5: temas, equipo y mercados que eligió el lector; la mitad de la afinidad sale de aquí. */
+  prefs?: ReaderPrefs | null,
 ): ArrangedDossier[] {
   if (!dossiers.length) return [];
   const scored = dossiers.map((dossier) => {
-    const affinity = userTopicAffinity(dossier.tags, tagScores);
+    const history = userTopicAffinity(dossier.tags, tagScores);
+    const affinity = prefs ? 0.5 * history + 0.5 * prefsAffinity(dossier, prefs) : history;
     return { dossier, affinity, layoutScore: layoutScore(dossier.objectiveMagnitudeScore, affinity), isBlindSpot: false };
   });
   const byScore = (a: ArrangedDossier, b: ArrangedDossier) =>
     b.layoutScore - a.layoutScore || b.dossier.objectiveMagnitudeScore - a.dossier.objectiveMagnitudeScore || a.dossier.id.localeCompare(b.dossier.id);
 
   // Gran Portada = mayor magnitud objetiva; en empate decide Layout_Score.
-  const lead = [...scored].sort((a, b) => b.dossier.objectiveMagnitudeScore - a.dossier.objectiveMagnitudeScore || byScore(a, b))[0]!;
+  const candidates = new Set(leadCandidates(scored.map((s) => s.dossier)));
+  const lead = [...scored].filter((s) => candidates.has(s.dossier)).sort((a, b) => b.dossier.objectiveMagnitudeScore - a.dossier.objectiveMagnitudeScore || byScore(a, b))[0]!;
   let pool = scored.filter((s) => s !== lead).sort(byScore);
 
   // (1) Cuotas de elasticidad + 50% Perú / 50% Mundo deciden CUÁNTOS espacios; (2) Layout_Score ordena dentro.

@@ -19,9 +19,15 @@ export function rankClustersForSynthesis(clusters: ArticleCluster[], max = 30): 
 }
 
 /** Lead único = mayor magnitud objetiva (ERRATA v1.1: se ignora el `isLeadStory` de cada lote). */
+/** v1.5: la gran portada sale de los hechos confirmados por 2+ medios (si hay); nunca de una sola fuente. */
+export function leadCandidates<T extends Pick<DossierSemaform, 'sourceMatrix'>>(dossiers: T[]): T[] {
+  const confirmed = dossiers.filter((d) => new Set((d.sourceMatrix ?? []).map((s) => s.outletName.replace(/\s*\(.*\)$/, ''))).size >= 2);
+  return confirmed.length ? confirmed : dossiers;
+}
+
 export function assignLeadStory(dossiers: DossierSemaform[]): DossierSemaform[] {
   if (!dossiers.length) return dossiers;
-  const lead = dossiers.reduce((best, d) => (d.objectiveMagnitudeScore > best.objectiveMagnitudeScore ? d : best));
+  const lead = leadCandidates(dossiers).reduce((best, d) => (d.objectiveMagnitudeScore > best.objectiveMagnitudeScore ? d : best));
   return dossiers.map((d) => ({ ...d, isLeadStory: d.id === lead.id }));
 }
 

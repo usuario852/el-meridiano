@@ -311,3 +311,35 @@
     color: var(--muted);
   }
 }
+
+/* v1.5 · Mercados para quien no los pidió: lo secundario plegado y, en el celular, la columna al final. */
+@layer components {
+  .markets-more > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 10px 0;
+    border-top: 3px solid var(--eco);
+    font-family: var(--head);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .markets-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .markets-more > summary::after {
+    content: ' ▾';
+    color: var(--muted);
+  }
+  .markets-more[open] > summary::after {
+    content: ' ▴';
+  }
+  @media (max-width: 860px) {
+    .front.markets-last .col-left {
+      order: 2;
+    }
+    .front.markets-last .col-right {
+      order: 3;
+    }
+  }
+}

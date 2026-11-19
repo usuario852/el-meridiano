@@ -8,7 +8,8 @@ import { HighlightLoadedWords, SourceHoverPeek } from '@/components/SourceHoverP
 import { MarkdownAnswer } from '@/components/MarkdownAnswer';
 import { useReaderSession } from '@/components/ReaderSession';
 import { useModalOpen } from '@/hooks/useModalOpen';
-import { CATEGORY_LABEL, GEO_LABEL, MACRO_THREAD_LABEL, overlineLabel, storyKicker } from '@/lib/labels';
+import { KeyFacts, StoryByline } from '@/components/StoryByline';
+import { CATEGORY_LABEL, GEO_LABEL, overlineLabel, storyKicker } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
 
 export type LangMode = 'ES' | 'EN';
@@ -54,7 +55,7 @@ const AXIS_POLES: Record<NonNullable<DossierSemaform['steelmanDebate']>['ideolog
 
 const STAGES = ['Propuesta', 'Comisión', 'Pleno', 'Promulgada'];
 
-function Chamber({ index, total = 6, title, children, sectionRef, folded, hint }: { index: number; total?: number; title: string; children: ReactNode; sectionRef?: Ref<HTMLElement>; folded?: boolean; hint?: string }) {
+function Chamber({ title, children, sectionRef, folded, hint }: { index: number; total?: number; title: string; children: ReactNode; sectionRef?: Ref<HTMLElement>; folded?: boolean; hint?: string }) {
   // v1.4 (doc 08 §2): la nota va primero; comparaciones y posturas quedan plegadas al final.
   if (folded) {
     return (
@@ -73,9 +74,6 @@ function Chamber({ index, total = 6, title, children, sectionRef, folded, hint }
   return (
     <section ref={sectionRef} aria-label={title} className="chamber">
       <div className="ch-h">
-        <small>
-          {index} de {total}
-        </small>
         <h3>{title}</h3>
       </div>
       {children}
@@ -271,6 +269,8 @@ export function DossierSemaformDrawer({
   const paragraphs = english && dossier?.verifiedFactsParagraphsEn?.length ? dossier.verifiedFactsParagraphsEn : (dossier?.verifiedFactsParagraphsEs ?? []);
   const aFirst = dossier ? thesisAFirst(dossier.id) : true;
   const poles = dossier?.steelmanDebate ? AXIS_POLES[dossier.steelmanDebate.ideologicalAxisTag] : null;
+  // v1.5: la comparación de medios y las dos posturas solo tienen sentido cuando hay debate.
+  const isDebate = dossier?.counterweightType === 'STEELMAN_DEBATE' && Boolean(dossier.steelmanDebate);
 
   return (
     <Drawer.Root open={Boolean(dossier)} onOpenChange={(open) => !open && onClose()} direction={desktop ? 'right' : 'bottom'}>
@@ -338,24 +338,8 @@ export function DossierSemaformDrawer({
                     <h2>{english && dossier.headlineOriginalEn ? dossier.headlineOriginalEn : dossier.headlineEs}</h2>
                   </Drawer.Title>
                   <p className="standfirst">{english ? dossier.deckSummaryEs : <TextWithPills text={dossier.deckSummaryEs} pills={dossier.inlineTickers} />}</p>
-                  <div className="dr-meta">
-                    <span>
-                      Densidad informativa <b>{dossier.informationDensityScore} de 10</b>
-                    </span>
-                    {dossier.macroThreadSlug ? (
-                      <span>
-                        Tema <b>{MACRO_THREAD_LABEL[dossier.macroThreadSlug]}</b>
-                      </span>
-                    ) : null}
-                    <span>
-                      Por qué está aquí: <b>60% magnitud ({dossier.objectiveMagnitudeScore}) + 40% tus temas</b>
-                    </span>
-                    {english ? (
-                      <span>
-                        <b>Texto original en inglés</b>
-                      </span>
-                    ) : null}
-                  </div>
+                  <StoryByline dossier={dossier} />
+                  {english ? <p className="dr-lang">Texto original en inglés</p> : null}
                   {dossier.mediaAsset.assetType === 'YOUTUBE_OFFICIAL_VIDEO' && dossier.mediaAsset.youtubeVideoId && dossier.mediaAsset.embedAllowed ? (
                     <iframe
                       className="aspect-video w-full border-0"
@@ -370,6 +354,7 @@ export function DossierSemaformDrawer({
                 </div>
 
                 <Chamber index={1} total={chambers} title="La nota completa">
+                  <KeyFacts dossier={dossier} />
                   <div className="facts">
                     {dossier.keyFiguresGrid.length ? (
                       <div className="figrow">
@@ -388,6 +373,7 @@ export function DossierSemaformDrawer({
                   </div>
                 </Chamber>
 
+                {dossier.quotes.length ? (
                 <Chamber index={2} total={chambers} title="Quién lo dijo">
                   {dossier.quotes.length ? (
                     dossier.quotes.map((q, i) => (
@@ -416,7 +402,10 @@ export function DossierSemaformDrawer({
                     <p className="m-0 text-[16px] text-ink-2">Ninguna de las fuentes cita textualmente a un vocero en esta noticia.</p>
                   )}
                 </Chamber>
+                ) : null}
 
+                {isDebate ? (
+                <>
                 <Chamber index={3} total={chambers} title="La divergencia: cómo lo contó cada medio" folded hint={`${dossier.sourceMatrix.length} titulares originales`}>
                   <Divergence sources={dossier.sourceMatrix} telemetry={telemetry} />
                 </Chamber>
@@ -515,6 +504,8 @@ export function DossierSemaformDrawer({
                       })()
                     : null}
                 </Chamber>
+                </>
+                ) : null}
 
                 {isAdmin ? (
                   <Chamber index={5} total={chambers} title="Pregúntale al analista">

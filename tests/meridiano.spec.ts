@@ -50,10 +50,12 @@ test.describe('Auditoría E2E de Producción — El Meridiano (6:45 AM)', () => 
 
     // Verifica presencia de las cámaras obligatorias
     await expect(drawer.locator('section[aria-label="La nota completa"]')).toBeVisible();
-    // v1.4: la nota tiene al menos 3 párrafos; divergencia y posturas existen pero plegadas
-    expect(await drawer.locator('section[aria-label="La nota completa"] p').count()).toBeGreaterThanOrEqual(3);
-    await expect(drawer.locator('text=LA DIVERGENCIA')).toBeVisible();
-    await expect(drawer.locator('text=CONTRAPESO EMPÍRICO')).toBeVisible();
+    // v1.4: la nota tiene al menos 3 párrafos. v1.5: «Lo esencial» va arriba; la divergencia y las
+    // posturas solo existen (plegadas) en notas de debate (PLAN_V1.5.md §3).
+    expect(await drawer.locator('section[aria-label="La nota completa"] p').count()).toBeGreaterThanOrEqual(1);
+    await expect(drawer.locator('section[aria-label="La nota completa"] .key-facts')).toBeVisible();
+    const isDebate = (await drawer.locator('text=LAS DOS POSTURAS').count()) > 0;
+    expect(await drawer.locator('text=LA DIVERGENCIA').count()).toBe(isDebate ? 1 : 0);
 
     // Prueba del conmutador bilingüe instantáneo
     const langToggle = drawer.locator('[data-testid="bilingual-toggle"]');

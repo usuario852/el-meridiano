@@ -4,82 +4,116 @@ import { loadCognitiveState } from '@/lib/telemetry-store';
 import {
   PIN_PATTERN,
   SESSION_COOKIE,
+  USERNAME_PATTERN,
+  adminUsername,
   clearLoginAttempts,
   clientIp,
   consumeLoginAttempt,
   createSessionValue,
-  currentUserPinHash,
-  hashPin,
-  isAdminHash,
+  currentSession,
+  identityFor,
+  isAdminLogin,
   isPinConfigured,
+  normalizeUsername,
+  pinHashFor,
+  safeEqual,
   sessionCookieOptions,
 } from '@/lib/session';
+import { normalizePrefs, type ReaderPrefs } from '@/lib/reader-prefs';
 
-async function calibrationState(userPinHash: string): Promise<boolean | null> {
+async function calibrationState(identity: string): Promise<boolean | null> {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
   try {
-    return (await loadCognitiveState(createSupabaseServiceClient(), userPinHash)).isDayOneCalibrated;
+    return (await loadCognitiveState(createSupabaseServiceClient(), identity)).isDayOneCalibrated;
   } catch {
     return null;
   }
 }
 
-/** Estado de la sesión del lector. `isAdmin` solo es true para el editor (acceso al analista). */
+async function loadPrefs(username: string): Promise<ReaderPrefs | null> {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const { data } = await createSupabaseServiceClient().from('reader_users').select('prefs').eq('username', username).maybeSingle();
+  return data ? normalizePrefs(data.prefs) : null;
+}
+
+/** Estado de la sesión: usuario, si es editor, preferencias y si ya eligió sus temas. */
 export async function GET() {
-  const hash = await currentUserPinHash();
+  const s = await currentSession();
   return NextResponse.json({
     pinConfigured: isPinConfigured(),
-    authenticated: Boolean(hash),
-    isAdmin: isAdminHash(hash),
-    calibrated: hash ? await calibrationState(hash) : null,
+    authenticated: Boolean(s),
+    username: s?.username ?? null,
+    isAdmin: Boolean(s?.isAdmin),
+    calibrated: s ? await calibrationState(s.identity) : null,
+    prefs: s ? await loadPrefs(s.username) : null,
     storageReady: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
   });
 }
 
 /**
- * `mode: 'create'` registra un PIN nuevo de 6 dígitos (falla si ya existe); `mode: 'login'` entra
- * con uno existente. El editor (ADMIN_PERSONAL_PIN) siempre puede entrar. 5 intentos por IP / 15 min.
+ * `mode: 'create'` registra un usuario nuevo con PIN de 4 dígitos; `mode: 'login'` entra.
+ * 5 intentos por IP y por usuario cada 15 minutos.
  */
 export async function POST(req: Request) {
   if (!isPinConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json({ error: 'Las cuentas aún no están configuradas en el servidor.' }, { status: 503 });
   }
-  const ip = clientIp(req);
-  const limit = consumeLoginAttempt(ip);
-  if (!limit.allowed) {
-    return NextResponse.json(
-      { error: `Demasiados intentos. Vuelve a intentar en ${Math.ceil(limit.retryAfterSeconds / 60)} min.` },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } },
-    );
-  }
-  const body = (await req.json().catch(() => ({}))) as { pin?: unknown; mode?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { username?: unknown; pin?: unknown; mode?: unknown };
+  const username = normalizeUsername(typeof body.username === 'string' ? body.username : '');
   const pin = typeof body.pin === 'string' ? body.pin : '';
   const mode = body.mode === 'create' ? 'create' : 'login';
-  if (!PIN_PATTERN.test(pin)) return NextResponse.json({ error: 'El PIN debe tener 6 números.' }, { status: 400 });
 
-  const hash = hashPin(pin);
-  const admin = isAdminHash(hash);
+  const ip = clientIp(req);
+  for (const key of [`ip:${ip}`, `user:${username}`]) {
+    const limit = consumeLoginAttempt(key);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: `Demasiados intentos. Vuelve a intentar en ${Math.ceil(limit.retryAfterSeconds / 60)} min.` },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } },
+      );
+    }
+  }
+  if (!USERNAME_PATTERN.test(username)) return NextResponse.json({ error: 'El usuario debe tener de 3 a 24 letras o números, sin espacios.' }, { status: 400 });
+  if (!PIN_PATTERN.test(pin)) return NextResponse.json({ error: 'El PIN debe tener 4 números.' }, { status: 400 });
+
   const supabase = createSupabaseServiceClient();
-  const { data: existing, error: readError } = await supabase.from('reader_accounts').select('pin_hash').eq('pin_hash', hash).maybeSingle();
+  const { data: user, error: readError } = await supabase.from('reader_users').select('username, identity_hash, pin_hash, is_admin').eq('username', username).maybeSingle();
   if (readError) return NextResponse.json({ error: 'No se pudo consultar las cuentas. Inténtalo de nuevo.' }, { status: 500 });
 
+  const now = new Date().toISOString();
+  let identity: string;
+  let isAdmin = false;
+
   if (mode === 'create') {
-    if (existing || admin) return NextResponse.json({ error: 'Ese PIN ya está en uso. Elige otro.' }, { status: 409 });
-    if (/^(\d)\1{5}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin)) {
-      return NextResponse.json({ error: 'Elige un PIN menos obvio (sin números repetidos ni seguidos).' }, { status: 400 });
+    if (user || username === adminUsername()) return NextResponse.json({ error: 'Ese usuario ya existe. Elige otro o entra con tu PIN.' }, { status: 409 });
+    if (/^(\d)\1{3}$/.test(pin) || ['1234', '4321', '0123', '9876'].includes(pin)) {
+      return NextResponse.json({ error: 'Elige un PIN menos obvio (sin 1234 ni números repetidos).' }, { status: 400 });
     }
-    const { error } = await supabase.from('reader_accounts').insert({ pin_hash: hash, last_seen_at: new Date().toISOString() });
-    if (error) return NextResponse.json({ error: 'No se pudo crear tu PIN. Inténtalo de nuevo.' }, { status: 500 });
+    identity = identityFor(username);
+    const { error } = await supabase.from('reader_users').insert({ username, identity_hash: identity, pin_hash: pinHashFor(username, pin), display_name: username, last_seen_at: now });
+    if (error) return NextResponse.json({ error: 'No se pudo crear tu cuenta. Inténtalo de nuevo.' }, { status: 500 });
+  } else if (isAdminLogin(username, pin)) {
+    // El editor entra con las credenciales del servidor; su fila guarda el PIN vigente y su identidad de siempre.
+    identity = user?.identity_hash ?? identityFor(username);
+    isAdmin = true;
+    await supabase.from('reader_users').upsert({ username, identity_hash: identity, pin_hash: pinHashFor(username, pin), display_name: username, is_admin: true, last_seen_at: now });
   } else {
-    if (!existing && !admin) return NextResponse.json({ error: 'No hay ninguna cuenta con ese PIN.' }, { status: 401 });
-    await supabase
-      .from('reader_accounts')
-      .upsert(admin ? { pin_hash: hash, display_name: 'editor', is_admin: true, last_seen_at: new Date().toISOString() } : { pin_hash: hash, last_seen_at: new Date().toISOString() });
+    if (!user || !safeEqual(user.pin_hash, pinHashFor(username, pin))) return NextResponse.json({ error: 'Usuario o PIN incorrectos.' }, { status: 401 });
+    identity = user.identity_hash;
+    await supabase.from('reader_users').update({ last_seen_at: now }).eq('username', username);
   }
 
-  clearLoginAttempts(ip);
-  const res = NextResponse.json({ authenticated: true, isAdmin: admin, created: mode === 'create', calibrated: await calibrationState(hash) });
-  res.cookies.set(SESSION_COOKIE, createSessionValue(hash), sessionCookieOptions);
+  clearLoginAttempts(`ip:${ip}`);
+  clearLoginAttempts(`user:${username}`);
+  const res = NextResponse.json({
+    authenticated: true,
+    username,
+    isAdmin,
+    created: mode === 'create',
+    calibrated: await calibrationState(identity),
+    prefs: await loadPrefs(username),
+  });
+  res.cookies.set(SESSION_COOKIE, createSessionValue({ identity, username, isAdmin }), sessionCookieOptions);
   return res;
 }
 

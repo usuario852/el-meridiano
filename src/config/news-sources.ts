@@ -34,6 +34,26 @@ export const OFFICIAL_NEWS_FEEDS: NewsFeedConfig[] = [
   { outletName: 'DW', logoSlug: '/logos/dw.png', rssUrl: 'https://rss.dw.com/xml/rss-sp-all', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
   { outletName: 'The Wall Street Journal', logoSlug: '/logos/wsj.png', rssUrl: 'https://feeds.content.dowjones.io/public/rss/RSSWorldNews', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'EN', priorityWeight: 1.6, isPaywall: true },
 
+  // v1.5 · Fuentes oficiales del Perú (datos primarios). Sin RSS propio: Google News por dominio.
+  { outletName: 'Gobierno del Perú (gob.pe)', logoSlug: '/logos/gob-pe.png', rssUrl: 'https://news.google.com/rss/search?q=site:gob.pe+when:2d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 0.8, isPaywall: false },
+  { outletName: 'El Peruano', logoSlug: '/logos/el-peruano.png', rssUrl: 'https://news.google.com/rss/search?q=site:elperuano.pe+when:2d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.2, isPaywall: false },
+  { outletName: 'BCRP e INEI', logoSlug: '/logos/bcrp.gif', rssUrl: 'https://news.google.com/rss/search?q=site:bcrp.gob.pe+OR+site:inei.gob.pe+when:2d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.4, isPaywall: false },
+  { outletName: 'IGP, Senamhi e Indeci', logoSlug: '/logos/igp.png', rssUrl: 'https://news.google.com/rss/search?q=site:igp.gob.pe+OR+site:senamhi.gob.pe+OR+site:indeci.gob.pe+when:2d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.1, isPaywall: false },
+  { outletName: 'RPP Noticias (Portada)', logoSlug: '/logos/rpp.png', rssUrl: 'https://rpp.pe/feed', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
+
+  // v1.5 · América Latina y mundo
+  { outletName: 'RPP Noticias (Mundo)', logoSlug: '/logos/rpp.png', rssUrl: 'https://rpp.pe/feed/mundo', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.1, isPaywall: false },
+  { outletName: 'La Tercera', logoSlug: '/logos/la-tercera.png', rssUrl: 'https://www.latercera.com/arc/outboundfeeds/rss/?outputType=xml', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.1, isPaywall: false },
+  { outletName: 'El Tiempo (Colombia)', logoSlug: '/logos/el-tiempo.png', rssUrl: 'https://www.eltiempo.com/rss/mundo.xml', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.1, isPaywall: false },
+  { outletName: 'Clarín', logoSlug: '/logos/clarin.png', rssUrl: 'https://www.clarin.com/rss/lo-ultimo/', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1, isPaywall: false },
+  { outletName: 'Folha de S.Paulo', logoSlug: '/logos/folha.png', rssUrl: 'https://feeds.folha.uol.com.br/mundo/rss091.xml', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1, isPaywall: false },
+  { outletName: 'Al Jazeera', logoSlug: '/logos/al-jazeera.png', rssUrl: 'https://www.aljazeera.com/xml/rss/all.xml', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'EN', priorityWeight: 1.3, isPaywall: false },
+  { outletName: 'BBC News (World)', logoSlug: '/logos/bbc.png', rssUrl: 'https://feeds.bbci.co.uk/news/world/rss.xml', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'EN', priorityWeight: 1.4, isPaywall: false },
+  { outletName: 'Reuters', logoSlug: '/logos/reuters.png', rssUrl: 'https://news.google.com/rss/search?q=site:reuters.com+when:2d&hl=en-US&gl=US&ceid=US:en', defaultGeo: 'MUNDO', defaultCategory: 'ECONOMIA', lang: 'EN', priorityWeight: 1.6, isPaywall: false },
+  { outletName: 'AP', logoSlug: '/logos/ap.png', rssUrl: 'https://news.google.com/rss/search?q=site:apnews.com+when:2d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.5, isPaywall: false },
+  { outletName: 'CNN en Español', logoSlug: '/logos/cnn.png', rssUrl: 'https://news.google.com/rss/search?q=site:cnnespanol.cnn.com+when:2d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.2, isPaywall: false },
+  { outletName: 'El País (América)', logoSlug: '/logos/el-pais.png', rssUrl: 'https://news.google.com/rss/search?q=site:elpais.com/america+when:2d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'MUNDO', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.4, isPaywall: false },
+
   { outletName: 'OjoPúblico', logoSlug: '/logos/ojopublico.png', rssUrl: 'https://news.google.com/rss/search?q=site:ojo-publico.com+when:7d&hl=es-419&gl=PE&ceid=PE:es-419', defaultGeo: 'PERU', defaultCategory: 'POLITICA', lang: 'ES', priorityWeight: 1.4, isPaywall: false },
   { outletName: 'Rumbo Minero', logoSlug: '/logos/rumbo-minero.png', rssUrl: 'https://www.rumbominero.com/feed/', defaultGeo: 'PERU', defaultCategory: 'ECONOMIA', lang: 'ES', priorityWeight: 1.3, isPaywall: false },
 

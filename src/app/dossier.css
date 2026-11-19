@@ -620,3 +620,86 @@
 .chamber-fold summary small { font-family: var(--f-text); font-size: 13.5px; color: var(--muted); text-align: right; }
 .chamber-fold .fold-body { padding-bottom: 8px; }
 .facts p { margin-bottom: 18px; }
+
+/* v1.5 · Firma, hora del hecho y «Lo esencial» (nota de diario). */
+@layer components {
+  .story-byline {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 0;
+    margin-bottom: 16px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  .story-byline b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .story-byline time {
+    font-variant-numeric: tabular-nums;
+  }
+  .story-byline .ai-note {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .story-byline.is-compact {
+    padding: 0;
+    margin: 6px 0 0;
+    border: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .dr-lang {
+    margin: -8px 0 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .key-facts {
+    margin: 0 0 20px;
+    padding: 14px 16px 10px;
+    background: var(--box);
+    border-top: 3px solid var(--sec, var(--ink));
+  }
+  .key-facts h4 {
+    margin: 0 0 6px;
+    font-family: var(--head);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+  .key-facts ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .key-facts li {
+    position: relative;
+    padding: 6px 0 6px 16px;
+    font-size: 16px;
+    line-height: 1.45;
+    border-top: 1px solid var(--rule-2);
+  }
+  .key-facts li:first-child {
+    border-top: 0;
+  }
+  .key-facts li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 14px;
+    width: 6px;
+    height: 6px;
+    background: var(--sec, var(--ink));
+  }
+  .card-time {
+    font-family: var(--text);
+    font-weight: 500;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+}

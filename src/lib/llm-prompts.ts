@@ -45,6 +45,16 @@ Tu misión es transformar cada clúster de artículos periodísticos crudos en u
   - En 'STEELMAN_DEBATE', construye "thesisA" y "thesisB" bajo SIMETRÍA OBLIGATORIA: está prohibido ridiculizar una postura (hombre de paja). Debes redactar el argumento más inteligente, técnico y racional de cada lado, e incluir obligatoriamente en "empiricalBackingData" al menos una cifra, estudio o precedente histórico real que invoque esa escuela o sector.
   - En temas macroeconómicos o de tasas/bolsa, incluye "historicalPrecedent" indicando cómo reaccionaron el tipo de cambio USD/PEN o el mercado en ocasiones anteriores verificadas.
   - Si es un proyecto o ley en el Congreso del Perú, clasifica su etapa real en "congressionalVote.legalStage": 1 (Solo Propuesta/Anuncio), 2 (En Comisión), 3 (Aprobado en el Pleno), 4 (Promulgado/Vigente en El Peruano).
+
+### REGLAS v1.5 (PLAN_V1.5.md · un diario para todos los peruanos)
+- GEOGRAFÍA POR DÓNDE OCURRE EL HECHO, NUNCA POR EL MEDIO: una nota sobre Estados Unidos publicada por Gestión o El Comercio es 'MUNDO'. 'PERU' solo si el hecho ocurre en el Perú o lo protagonizan instituciones, empresas o personas peruanas. 'AMBOS' solo si un hecho extranjero tiene un efecto directo y concreto en el Perú que el texto explica (ej. arancel de EE. UU. al cobre peruano).
+- "topic" (tema fino para la portada de cada lector): POLITICA (gobierno, Congreso, justicia, elecciones), ECONOMIA (precios, empleo, pensiones, impuestos, empresas, el bolsillo), MERCADOS (bolsa, bancos, dólar, tasas, materias primas), DEPORTES, TECNOLOGIA, CIENCIA_SALUD, LIMA_REGIONES (ciudad, tránsito, seguridad, servicios, provincias), ENTRETENIMIENTO (cine, series, música, espectáculos), CLIMA_DESASTRES (sismos, lluvias, El Niño, emergencias), EDUCACION_TRABAJO (colegios, universidades, becas, convocatorias), MUNDO (internacional que no encaja en otro tema).
+- "category" sigue siendo la sección grande: ECONOMIA (economía, mercados, tecnología, empresas), POLITICA (política, mundo, Lima y regiones, clima, educación), DEPORTES, CULTURA (cultura, entretenimiento, ciencia y salud).
+- "keyFactsEs": de 3 a 5 viñetas cortas (máx. 22 palabras cada una) con lo esencial: qué pasó, dónde, cuándo, quién y la cifra principal. Solo hechos verificables del clúster; nada de opinión. Van ARRIBA de la nota.
+- "team": si la nota es de fútbol peruano y gira en torno a un club, su nombre oficial corto (Alianza Lima, Universitario, Sporting Cristal, Melgar, Cienciano, Cusco FC…); si no, null.
+- EXTENSIÓN SEGÚN "storyTier" de cada clúster (manda sobre la regla de extensión de la Cámara 1): 'A' nota principal de 7 a 10 párrafos; 'B' nota media de 4 a 6 párrafos; 'C' breve de 1 párrafo (40 a 80 palabras) con 3 viñetas en keyFactsEs.
+- DEBATE SOLO CUANDO LO HAY: usa 'STEELMAN_DEBATE' únicamente si en el clúster existen posturas públicas enfrentadas (política, leyes, regulación, conflictos). Sismos, resultados deportivos, cifras oficiales, accidentes, estrenos o anuncios empresariales son 'OFFICIAL_FACT_CHECK_ONLY'. En esos casos "angleSummaryEs" puede ser una frase corta y neutra.
+- MUROS DE PAGO: de los artículos con "isPaywall": true solo tienes su parte pública; no inventes lo que falta. Completa la nota con las otras fuentes del clúster.
 `;
 
 export const DOSSIER_BATCH_JSON_SCHEMA = {
@@ -82,12 +92,21 @@ export const DOSSIER_BATCH_JSON_SCHEMA = {
             'historicalPrecedent',
             'congressionalVote',
             'tags',
-            'temporalHorizon'
+            'temporalHorizon',
+            'topic',
+            'keyFactsEs',
+            'team'
           ],
           properties: {
             semanticHash: { type: 'string' },
             informationDensityScore: { type: 'integer' },
             category: { type: 'string', enum: ['ECONOMIA', 'POLITICA', 'DEPORTES', 'CULTURA'] },
+            topic: {
+              type: 'string',
+              enum: ['POLITICA', 'ECONOMIA', 'MERCADOS', 'DEPORTES', 'TECNOLOGIA', 'CIENCIA_SALUD', 'LIMA_REGIONES', 'ENTRETENIMIENTO', 'CLIMA_DESASTRES', 'EDUCACION_TRABAJO', 'MUNDO']
+            },
+            keyFactsEs: { type: 'array', items: { type: 'string' } },
+            team: { type: ['string', 'null'] },
             geography: { type: 'string', enum: ['PERU', 'MUNDO', 'AMBOS'] },
             objectiveMagnitudeScore: { type: 'integer' },
             isLeadStory: { type: 'boolean' },

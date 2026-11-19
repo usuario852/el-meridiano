@@ -4,6 +4,7 @@ import { DossierMedia, hasVisual } from '@/components/DossierMedia';
 import { TextWithPills } from '@/components/InlineTickerPill';
 import { overlineLabel, outletsOf, sourcesCountLabel, storyKicker } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
+import { StoryTime } from '@/components/StoryByline';
 
 /**
  * Historia de la columna central (MD #2 v1.2 §4.1): sobrelínea, kicker de color con barra,
@@ -58,6 +59,7 @@ export function DossierCard({
           {isBlindSpot ? <span className="blindtag">Punto ciego</span> : null}
           <span>{overlineLabel(dossier)}</span>
           <span className="src-n">{sourcesCountLabel(outlets.length)}</span>
+          <StoryTime dossier={dossier} className="card-time" />
         </div>
         <h3>
           {/* El clic sube hasta el <article>; el botón da el foco y el Enter de teclado. */}

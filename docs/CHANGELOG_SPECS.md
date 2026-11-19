@@ -127,3 +127,13 @@ Todo lo **Hecho en código** queda aceptado como spec. Estado de cada punto:
 | 18 | Doc 03 §4.1 (gráfico causa-efecto) | El doc pide `lightweight-charts` de 250px sobre `--paper`; el prototipo v2 (referencia visual) dibuja un SVG estilo semanario de 190px con lectura de texto debajo. | Se siguió el prototipo: SVG propio con la serie real del snapshot y los `eventMarkers` (activos y bancos). La dependencia `lightweight-charts` queda sin uso; confirmar si se retira del doc y del `package.json`. |
 | 19 | Doc 02 / prototipo (`.overline`) | La clase `.overline` del prototipo choca con la utilidad `overline` de Tailwind v4 (`text-decoration-line: overline`) y subraya por encima la sobrelínea. | En el código la clase se llama `.sobrelinea`. Sin cambio visual. |
 | 20 | Doc 02 §5 / prototipo (quiosco) | El prototipo muestra en cada portada un titular y una ilustración genérica; el pedido v1.2 dice «solo imagen y nombre del diario». | Solo la portada real de Kiosko.net y el nombre del diario; si la imagen falla, «Portada no disponible». |
+
+### Nuevos pendientes de Claude Code (v1.5 · 17–19/11/2026, decididos con el editor en PLAN_V1.5.md)
+
+| # | Dónde | Qué cambia | Por qué |
+|---|---|---|---|
+| 21 | Doc 01 (`DossierSemaform`) | Campos opcionales `topic`, `keyFactsEs`, `firstReportedAt`, `lastSourceAt`, `storyTier`, `writtenByModel`, `team`; columna `dossiers.extras` (jsonb). | Portada personalizable por tema y equipo; hora del hecho y firma transparente. |
+| 22 | Doc 06 (prompt maestro) | Reglas v1.5: geografía por dónde ocurre el hecho, tema fino, datos clave, equipo, extensión por nivel A/B/C, debate solo si lo hay. | Pedido del editor: «una nota de EE. UU. en Gestión no es peruana»; datos primero. |
+| 23 | Doc 06 (modelos) | Enrutador con cadenas de respaldo: Luna (notas A), Gemini (B/C), Groq (clasificación y resumen), nano (respaldo). | OpenAI < US$ 8/mes; Gemini y Groq gratis. |
+| 24 | Doc 07 (test 3) | La divergencia y las posturas solo existen en notas de debate; se exige «Lo esencial». | Pedido del editor. |
+| 25 | Doc 04 (Calibración del Día 1) | Reemplazada por «Arma tu portada»: temas, equipo y mercados; cuentas con usuario + PIN de 4 dígitos (`reader_users`). | Diario para todos los peruanos, no solo para el editor. |

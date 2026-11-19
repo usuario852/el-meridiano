@@ -3,73 +3,109 @@ import crypto from 'crypto';
 import { cookies } from 'next/headers';
 
 /**
- * Identidad por PIN (v1.3.1): cada lector crea su propio PIN de 6 dígitos (1 millón de
- * combinaciones). Nunca se guarda el PIN: `user_pin_hash = HMAC-SHA256(pin, PIN_HASH_SECRET)`,
- * calculado solo en el servidor, es la llave de `reader_accounts`, `user_telemetry` y
- * `user_cognitive_state`. El editor es quien usa `ADMIN_PERSONAL_PIN`: solo él consulta al analista.
- * La sesión es una cookie httpOnly firmada; crear o entrar admite 5 intentos por IP cada 15 minutos.
+ * Cuentas de lector (v1.5): **usuario + PIN de 4 dígitos** (tabla `reader_users`).
+ *
+ * - `identity_hash` es la llave del historial (`user_telemetry`, `user_cognitive_state`); no cambia
+ *   aunque el lector cambie su PIN. Para lectores nuevos es HMAC("id:" + usuario).
+ * - `pin_hash` = HMAC(usuario + ":" + PIN). El PIN nunca se guarda.
+ * - El editor es el usuario `ADMIN_USERNAME` (por defecto «editor») con `ADMIN_PERSONAL_PIN`; solo él
+ *   consulta al analista. La cookie de sesión va firmada e incluye si es editor.
+ * - Crear o entrar admite 5 intentos por IP cada 15 minutos.
  */
 
 export const SESSION_COOKIE = 'meridiano_session';
-const SESSION_DAYS = 60;
-export const PIN_PATTERN = /^\d{6}$/;
+const SESSION_DAYS = 90;
+export const PIN_PATTERN = /^\d{4}$/;
+export const USERNAME_PATTERN = /^[a-z0-9._-]{3,24}$/;
 
 function secret(): string | null {
   return process.env.PIN_HASH_SECRET || null;
 }
 
-/** Las cuentas funcionan con solo el secreto; el PIN de editor es opcional. */
 export function isPinConfigured(): boolean {
   return Boolean(secret());
 }
 
-export function hashPin(pin: string): string {
-  return crypto.createHmac('sha256', secret()!).update(pin).digest('hex');
+function hmac(value: string): string {
+  return crypto.createHmac('sha256', secret()!).update(value).digest('hex');
+}
+
+/** Normaliza el usuario: minúsculas, sin espacios ni tildes. */
+export function normalizeUsername(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '.');
+}
+
+export function identityFor(username: string): string {
+  return hmac(`id:${username}`);
+}
+
+export function pinHashFor(username: string, pin: string): string {
+  return hmac(`${username}:${pin}`);
+}
+
+export function adminUsername(): string {
+  return normalizeUsername(process.env.ADMIN_USERNAME || 'editor');
+}
+
+/** ¿Son estas credenciales las del editor configuradas en el servidor? */
+export function isAdminLogin(username: string, pin: string): boolean {
+  const adminPin = process.env.ADMIN_PERSONAL_PIN;
+  if (!adminPin || !PIN_PATTERN.test(adminPin) || !secret()) return false;
+  return username === adminUsername() && safeEqual(pinHashFor(username, pin), pinHashFor(username, adminPin));
 }
 
 function sign(payload: string): string {
   return crypto.createHmac('sha256', secret()!).update(`session:${payload}`).digest('base64url');
 }
 
-function safeEqual(a: string, b: string): boolean {
+export function safeEqual(a: string, b: string): boolean {
   const ba = Buffer.from(a);
   const bb = Buffer.from(b);
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
-/** ¿Este hash es el del editor? (el único con acceso a las preguntas al analista). */
-export function isAdminHash(userPinHash: string | null): boolean {
-  const adminPin = process.env.ADMIN_PERSONAL_PIN;
-  if (!userPinHash || !adminPin || !secret() || !PIN_PATTERN.test(adminPin)) return false;
-  return safeEqual(userPinHash, hashPin(adminPin));
+export interface ReaderSessionData {
+  identity: string;
+  username: string;
+  isAdmin: boolean;
 }
 
-export function createSessionValue(userPinHash: string, now = Date.now()): string {
-  const payload = `${userPinHash}.${now + SESSION_DAYS * 86_400_000}`;
+export function createSessionValue(s: ReaderSessionData, now = Date.now()): string {
+  const payload = [s.identity, Buffer.from(s.username).toString('base64url'), s.isAdmin ? '1' : '0', String(now + SESSION_DAYS * 86_400_000)].join('.');
   return `${payload}.${sign(payload)}`;
 }
 
-/** Devuelve el `user_pin_hash` de una cookie válida y vigente, o null. */
-export function readSessionValue(value: string | undefined, now = Date.now()): string | null {
+/** Devuelve la sesión de una cookie válida y vigente, o null (las cookies de versiones anteriores no valen). */
+export function readSessionValue(value: string | undefined, now = Date.now()): ReaderSessionData | null {
   if (!value || !secret()) return null;
   const parts = value.split('.');
-  if (parts.length !== 3) return null;
-  const [hash, expiry, signature] = parts as [string, string, string];
-  if (!/^[0-9a-f]{64}$/.test(hash)) return null;
-  if (!safeEqual(signature, sign(`${hash}.${expiry}`))) return null;
+  if (parts.length !== 5) return null;
+  const [identity, user64, admin, expiry, signature] = parts as [string, string, string, string, string];
+  if (!/^[0-9a-f]{64}$/.test(identity)) return null;
+  if (!safeEqual(signature, sign([identity, user64, admin, expiry].join('.')))) return null;
   if (!(Number(expiry) > now)) return null;
-  return hash;
+  return { identity, username: Buffer.from(user64, 'base64url').toString('utf8'), isAdmin: admin === '1' };
 }
 
-export async function currentUserPinHash(): Promise<string | null> {
+export async function currentSession(): Promise<ReaderSessionData | null> {
   const store = await cookies();
   return readSessionValue(store.get(SESSION_COOKIE)?.value);
 }
 
-/** Hash de la sesión actual solo si es el editor; null para cualquier otro lector. */
-export async function currentAdminPinHash(): Promise<string | null> {
-  const hash = await currentUserPinHash();
-  return isAdminHash(hash) ? hash : null;
+/** Llave del historial del lector con sesión (compatibilidad con telemetría y perfil). */
+export async function currentUserPinHash(): Promise<string | null> {
+  return (await currentSession())?.identity ?? null;
+}
+
+/** Sesión del editor, o null para cualquier otro lector. */
+export async function currentAdmin(): Promise<ReaderSessionData | null> {
+  const s = await currentSession();
+  return s?.isAdmin ? s : null;
 }
 
 export const sessionCookieOptions = {
@@ -86,19 +122,19 @@ const attempts = new Map<string, number[]>();
 const WINDOW_MS = 15 * 60_000;
 const MAX_ATTEMPTS = 5;
 
-export function consumeLoginAttempt(ip: string, now = Date.now()): { allowed: boolean; retryAfterSeconds: number } {
-  const recent = (attempts.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+export function consumeLoginAttempt(key: string, now = Date.now()): { allowed: boolean; retryAfterSeconds: number } {
+  const recent = (attempts.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= MAX_ATTEMPTS) {
-    attempts.set(ip, recent);
+    attempts.set(key, recent);
     return { allowed: false, retryAfterSeconds: Math.ceil((WINDOW_MS - (now - recent[0]!)) / 1000) };
   }
   recent.push(now);
-  attempts.set(ip, recent);
+  attempts.set(key, recent);
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
-export function clearLoginAttempts(ip: string): void {
-  attempts.delete(ip);
+export function clearLoginAttempts(key: string): void {
+  attempts.delete(key);
 }
 
 export function clientIp(req: Request): string {

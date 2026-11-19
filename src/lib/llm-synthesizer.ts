@@ -1,16 +1,18 @@
 // src/lib/llm-synthesizer.ts — Síntesis Map-Reduce en lotes de 5 clústeres (MD #6 §1–§4).
 import crypto from 'crypto';
-import OpenAI from 'openai';
 import type { DossierSemaform, MarketsSnapshot, SteelmanThesis } from '@/types/meridiano';
 import type { ArticleCluster } from '@/lib/news-clusterer';
 import { buildInlineTickers } from '@/lib/edition-rules';
 import { clockLima } from '@/lib/lima-time';
 import { settleWithConcurrency } from '@/lib/net';
+import { isAnyLlmConfigured, structured, type LlmTask } from '@/lib/llm-router';
 import { DELTA_UPDATE_SYSTEM_PROMPT, DOSSIER_BATCH_JSON_SCHEMA, MASTER_EDITION_SYSTEM_PROMPT } from '@/lib/llm-prompts';
 
 export interface SynthesisCluster extends ArticleCluster {
   /** Foto periodística ya validada (>15 KB, no genérica) por `validateRealPressPhoto`. */
   photo?: { url: string; outletName: string };
+  /** v1.5: profundidad de la nota (A principal, B media, C breve); decide extensión y modelo. */
+  storyTier?: 'A' | 'B' | 'C';
 }
 
 export interface HemerotecaSnippet {
@@ -62,21 +64,18 @@ interface LlmDossier {
   congressionalVote: { billNumber: string; legalStage: 1 | 2 | 3 | 4; legalStageLabel: string; totalYes: number; totalNo: number; totalAbstain: number } | null;
   tags: string[];
   temporalHorizon: number;
+  // v1.5
+  topic: NonNullable<DossierSemaform['topic']>;
+  keyFactsEs: string[];
+  team: string | null;
 }
 
+/** v1.5: basta con cualquiera de los tres proveedores (OpenAI, Gemini o Groq). */
 export function isLlmConfigured(): boolean {
-  return Boolean(process.env.OPENAI_API_KEY);
+  return isAnyLlmConfigured();
 }
 
-let client: OpenAI | null = null;
-function openai(): OpenAI {
-  if (!process.env.OPENAI_API_KEY) throw new Error('Falta OPENAI_API_KEY');
-  client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  return client;
-}
-
-const MODEL = () => process.env.OPENAI_CHEAP_MODEL || 'gpt-6-luna';
-/** v1.3: el modelo nano asiste (pulso cada 2 h, resumen «En 1 minuto»); Luna escribe la edición. */
+/** v1.3: el modelo nano; desde la v1.5 es el respaldo de las cadenas de llm-router.ts. */
 export const NANO_MODEL = () => process.env.OPENAI_NANO_MODEL || 'gpt-5.4-nano';
 /** Los modelos de razonamiento (gpt-5+, gpt-6) solo aceptan la temperatura por defecto. */
 export const samplingFor = (model: string, temperature: number) => (/^gpt-4/.test(model) ? { temperature } : { reasoning_effort: 'low' as const });
@@ -86,6 +85,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 function clusterPayload(cluster: SynthesisCluster) {
   return {
     clusterHash: cluster.clusterHash,
+    storyTier: cluster.storyTier ?? 'B',
     defaultCategory: cluster.primaryCategory,
     defaultGeography: cluster.primaryGeo,
     // v1.4: los 3 artículos de mayor peso van con su texto íntegro (hasta 6,000 caracteres); el resto, con su entrada.
@@ -107,7 +107,7 @@ function toThesis(t: LlmThesis, axisPole: -1 | 1): SteelmanThesis {
 }
 
 /** Fase Reduce (ERRATA v1.1): lo que decide el código, no el modelo. */
-function postProcess(raw: LlmDossier, cluster: SynthesisCluster, ctx: SynthesisContext): DossierSemaform {
+function postProcess(raw: LlmDossier, cluster: SynthesisCluster, ctx: SynthesisContext, writtenByModel: string): DossierSemaform {
   const articlesByOutlet = new Map(cluster.articles.map((a) => [a.outletName, a]));
   const sourceMatrix = raw.sourceMatrix.map((s) => {
     // Los metadatos verificables (URL, logo, idioma, muro de pago, hora) vienen del recolector.
@@ -137,6 +137,7 @@ function postProcess(raw: LlmDossier, cluster: SynthesisCluster, ctx: SynthesisC
       : { bigNumberOrQuote: raw.headlineEs, subLabel: cluster.articles[0]?.outletName ?? '' };
 
   const bodyText = [raw.deckSummaryEs, ...raw.verifiedFactsParagraphsEs].join(' ');
+  const times = cluster.articles.map((a) => Date.parse(a.publishedAt)).filter((t) => Number.isFinite(t) && t <= Date.now() + 3_600_000);
 
   return {
     id: crypto.randomUUID(),
@@ -186,55 +187,70 @@ function postProcess(raw: LlmDossier, cluster: SynthesisCluster, ctx: SynthesisC
         },
     tags: raw.tags,
     temporalHorizon: clamp(raw.temporalHorizon, -1, 1),
+    // v1.5: la hora del hecho la decide el código (la publicación más temprana entre las fuentes).
+    topic: raw.topic,
+    keyFactsEs: (raw.keyFactsEs ?? []).map((f) => f.trim()).filter(Boolean).slice(0, 5),
+    team: raw.team || null,
+    firstReportedAt: times.length ? new Date(Math.min(...times)).toISOString() : undefined,
+    lastSourceAt: times.length ? new Date(Math.max(...times)).toISOString() : undefined,
+    storyTier: cluster.storyTier ?? 'B',
+    writtenByModel,
   };
 }
 
-async function synthesizeBatchWithOpenAI(batch: SynthesisCluster[], ctx: SynthesisContext): Promise<DossierSemaform[]> {
-  const completion = await openai().chat.completions.create({
-    model: MODEL(),
-    ...samplingFor(MODEL(), 0.2),
-    max_completion_tokens: 32_000,
-    response_format: { type: 'json_schema', json_schema: DOSSIER_BATCH_JSON_SCHEMA },
-    messages: [
-      { role: 'system', content: MASTER_EDITION_SYSTEM_PROMPT },
-      {
-        role: 'user',
-        content: [
-          `Devuelve EXACTAMENTE un dossier por clúster, en el mismo orden, y copia el "clusterHash" de cada clúster en "semanticHash".`,
-          `[CONTEXTO DE MERCADO HOY]: ${ctx.marketContextSummary}`,
-          `[HEMEROTECA DE VOCEROS]: ${JSON.stringify(ctx.hemerotecaSnippets.slice(0, 40))}`,
-          `[HASHES DE AYER (no repetir sin hecho nuevo)]: ${JSON.stringify(ctx.yesterdayHashes.slice(0, 60))}`,
-          `[CLÚSTERES]: ${JSON.stringify(batch.map(clusterPayload))}`,
-        ].join('\n\n'),
-      },
-    ],
-  });
-  const content = completion.choices[0]?.message.content;
-  if (!content) throw new Error('OpenAI devolvió una respuesta vacía');
-  const parsed = JSON.parse(content) as { dossiers: LlmDossier[] };
-  return parsed.dossiers.map((raw, i) => {
+async function synthesizeBatch(batch: SynthesisCluster[], ctx: SynthesisContext, task: LlmTask, log?: (msg: string) => void): Promise<DossierSemaform[]> {
+  const { data, model } = await structured<{ dossiers: LlmDossier[] }>(
+    task,
+    {
+      system: MASTER_EDITION_SYSTEM_PROMPT,
+      user: [
+        `Devuelve EXACTAMENTE un dossier por clúster, en el mismo orden, y copia el "clusterHash" de cada clúster en "semanticHash". Respeta el "storyTier" de cada clúster.`,
+        `[CONTEXTO DE MERCADO HOY]: ${ctx.marketContextSummary}`,
+        `[HEMEROTECA DE VOCEROS]: ${JSON.stringify(ctx.hemerotecaSnippets.slice(0, 40))}`,
+        `[HASHES DE AYER (no repetir sin hecho nuevo)]: ${JSON.stringify(ctx.yesterdayHashes.slice(0, 60))}`,
+        `[CLÚSTERES]: ${JSON.stringify(batch.map(clusterPayload))}`,
+      ].join('\n\n'),
+      schema: DOSSIER_BATCH_JSON_SCHEMA as unknown as { name: string; strict: boolean; schema: Record<string, unknown> },
+      maxTokens: task === 'lead' ? 32_000 : 24_000,
+    },
+    (d) => (Array.isArray(d?.dossiers) && d.dossiers.length >= Math.min(batch.length, 1) ? null : 'sin dossiers en la respuesta'),
+    log,
+  );
+  return data.dossiers.flatMap((raw, i) => {
     const cluster = batch.find((c) => c.clusterHash === raw.semanticHash) ?? batch[i];
-    if (!cluster) throw new Error('OpenAI devolvió más dossiers que clústeres');
-    return postProcess(raw, cluster, ctx);
+    return cluster ? [postProcess(raw, cluster, ctx, model)] : [];
   });
+}
+
+/** v1.5: cuántas notas de cada profundidad. Las primeras del ranking son las principales. */
+export const TIER_QUOTAS = { A: 15, B: 40 } as const;
+export const MAX_SYNTHESIZED = 100;
+
+export function assignStoryTiers<T extends SynthesisCluster>(clusters: T[]): T[] {
+  return clusters.slice(0, MAX_SYNTHESIZED).map((c, i) => ({ ...c, storyTier: i < TIER_QUOTAS.A ? 'A' : i < TIER_QUOTAS.A + TIER_QUOTAS.B ? 'B' : 'C' }));
 }
 
 export async function synthesizeAllClustersInBatches(
   clusters: SynthesisCluster[],
   ctx: SynthesisContext,
   onBatchError: (batchIndex: number, err: unknown) => void,
+  log?: (msg: string) => void,
 ): Promise<DossierSemaform[]> {
-  const BATCH_SIZE = 5;
-  const batches: SynthesisCluster[][] = [];
+  const tiered = assignStoryTiers(clusters);
+  const lead = tiered.filter((c) => c.storyTier === 'A');
+  const rest = tiered.filter((c) => c.storyTier !== 'A');
+  const chunk = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
-  for (let i = 0; i < Math.min(clusters.length, 85); i += BATCH_SIZE) {
-    batches.push(clusters.slice(i, i + BATCH_SIZE));
-  }
-
-  // Concurrencia limitada (6 lotes a la vez) para no chocar con el límite de OpenAI con 17 lotes;
-  // un lote caído no tumba a los demás (Regla de Resiliencia, MD #5).
-  const batchResults = await settleWithConcurrency(batches, 6, (batch) => synthesizeBatchWithOpenAI(batch, ctx));
-  return batchResults.flatMap((r, i) => {
+  // Notas principales con Luna (lotes de 5); medias y breves con Gemini/Groq (lotes de 4, que
+  // caben en las cuotas gratuitas). Un lote caído no tumba a los demás (Regla de Resiliencia, MD #5).
+  const leadBatches = chunk(lead, 5);
+  const bodyBatches = chunk(rest, 4);
+  const [leadResults, bodyResults] = await Promise.all([
+    settleWithConcurrency(leadBatches, 3, (b) => synthesizeBatch(b, ctx, 'lead', log)),
+    settleWithConcurrency(bodyBatches, 3, (b) => synthesizeBatch(b, ctx, 'body', log)),
+  ]);
+  const all = [...leadResults, ...bodyResults];
+  return all.flatMap((r, i) => {
     if (r.status === 'fulfilled') return r.value;
     onBatchError(i, r.reason);
     return [];
@@ -269,31 +285,22 @@ const DELTA_JSON_SCHEMA = {
 };
 
 export async function synthesizeDeltaUpdate(dossier: DossierSemaform, cluster: SynthesisCluster, pulseHour: string): Promise<DeltaUpdateResult> {
-  const completion = await openai().chat.completions.create({
-    model: NANO_MODEL(),
-    ...samplingFor(NANO_MODEL(), 0.1),
-    max_completion_tokens: 4000,
-    response_format: { type: 'json_schema', json_schema: DELTA_JSON_SCHEMA },
-    messages: [
-      { role: 'system', content: DELTA_UPDATE_SYSTEM_PROMPT },
-      {
-        role: 'user',
-        content: [
-          `[HORA DEL PULSO]: ${pulseHour}`,
-          `[DOSSIER PUBLICADO HOY]: ${JSON.stringify({
-            headlineEs: dossier.headlineEs,
-            deckSummaryEs: dossier.deckSummaryEs,
-            verifiedFactsParagraphsEs: dossier.verifiedFactsParagraphsEs,
-            keyFiguresGrid: dossier.keyFiguresGrid,
-          })}`,
-          `[CABLES DE LAS ÚLTIMAS 2 HORAS]: ${JSON.stringify(clusterPayload(cluster).articles)}`,
-        ].join('\n\n'),
-      },
-    ],
+  const { data } = await structured<DeltaUpdateResult>('brief', {
+    system: DELTA_UPDATE_SYSTEM_PROMPT,
+    user: [
+      `[HORA DEL PULSO]: ${pulseHour}`,
+      `[DOSSIER PUBLICADO HOY]: ${JSON.stringify({
+        headlineEs: dossier.headlineEs,
+        deckSummaryEs: dossier.deckSummaryEs,
+        verifiedFactsParagraphsEs: dossier.verifiedFactsParagraphsEs,
+        keyFiguresGrid: dossier.keyFiguresGrid,
+      })}`,
+      `[CABLES DE LAS ÚLTIMAS 2 HORAS]: ${JSON.stringify(clusterPayload(cluster).articles)}`,
+    ].join('\n\n'),
+    schema: DELTA_JSON_SCHEMA,
+    maxTokens: 4000,
   });
-  const content = completion.choices[0]?.message.content;
-  if (!content) throw new Error('OpenAI devolvió una respuesta vacía');
-  return JSON.parse(content) as DeltaUpdateResult;
+  return data;
 }
 
 // ---------------------------------------------------------------------------
@@ -342,25 +349,15 @@ export function cleanBriefLine(line: string): string {
 export async function synthesizeOneMinuteBrief(dossiers: DossierSemaform[]): Promise<OneMinuteItem[]> {
   if (!dossiers.length) return [];
   const ranked = [...dossiers].sort((a, b) => b.objectiveMagnitudeScore - a.objectiveMagnitudeScore).slice(0, 12);
-  const completion = await openai().chat.completions.create({
-    model: NANO_MODEL(),
-    ...samplingFor(NANO_MODEL(), 0.2),
-    max_completion_tokens: 2000,
-    response_format: { type: 'json_schema', json_schema: ONE_MINUTE_JSON_SCHEMA },
-    messages: [
-      { role: 'system', content: ONE_MINUTE_SYSTEM_PROMPT },
-      {
-        role: 'user',
-        content: JSON.stringify(
-          ranked.map((d) => ({ id: d.id, seccion: d.category, magnitud: d.objectiveMagnitudeScore, titular: d.headlineEs, bajada: d.deckSummaryEs, cifras: d.keyFiguresGrid.slice(0, 2) })),
-        ),
-      },
-    ],
+  const { data: parsed } = await structured<{ items: OneMinuteItem[] }>('brief', {
+    system: ONE_MINUTE_SYSTEM_PROMPT,
+    user: JSON.stringify(
+      ranked.map((d) => ({ id: d.id, seccion: d.category, tema: d.topic, magnitud: d.objectiveMagnitudeScore, titular: d.headlineEs, bajada: d.deckSummaryEs, cifras: d.keyFiguresGrid.slice(0, 2) })),
+    ),
+    schema: ONE_MINUTE_JSON_SCHEMA as unknown as { name: string; strict: boolean; schema: Record<string, unknown> },
+    maxTokens: 2000,
   });
-  const raw = completion.choices[0]?.message.content;
-  if (!raw) return [];
   const ids = new Set(dossiers.map((d) => d.id));
-  const parsed = JSON.parse(raw) as { items: OneMinuteItem[] };
   return parsed.items
     .filter((i) => ids.has(i.dossierId) && i.line.trim())
     .slice(0, 5)

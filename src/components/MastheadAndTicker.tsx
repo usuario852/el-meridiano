@@ -145,23 +145,77 @@ function NightToggle() {
 
 /** Cuenta del lector (v1.3.1): «Entrar» abre el diálogo de PIN; con sesión, «Salir». Visible para todos. */
 function AccountButton() {
-  const { loaded, authenticated, isAdmin, requestPin, logout } = useReaderSession();
+  const { loaded, authenticated, username, isAdmin, requestPin, logout, openPrefs } = useReaderSession();
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(false);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [menu]);
   if (!loaded) return null;
-  const label = authenticated ? (isAdmin ? 'Editor · Salir' : 'Salir') : 'Entrar';
+  const icon = (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
+      <circle cx="8" cy="5.5" r="2.8" />
+      <path d="M2.8 14c.7-2.7 2.7-4.2 5.2-4.2s4.5 1.5 5.2 4.2" />
+      {authenticated ? <circle cx="13" cy="3" r="2" fill="var(--eco)" stroke="none" /> : null}
+    </svg>
+  );
+  if (!authenticated) {
+    return (
+      <button type="button" className={CAP_BTN} aria-label="Entrar o crear tu cuenta" onClick={() => requestPin('Con tu cuenta, la portada se arma con tus temas y aprende de lo que lees. Sin ella, la lees igual.')}>
+        {icon}
+        <span className="max-[600px]:sr-only">Entrar</span>
+      </button>
+    );
+  }
   return (
-    <button
-      type="button"
-      className={CAP_BTN}
-      aria-label={authenticated ? 'Cerrar sesión' : 'Entrar o crear tu PIN'}
-      onClick={() => (authenticated ? void logout() : requestPin('Con tu PIN, la portada aprende de lo que lees. Sin él, la lees igual.'))}
-    >
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
-        <circle cx="8" cy="5.5" r="2.8" />
-        <path d="M2.8 14c.7-2.7 2.7-4.2 5.2-4.2s4.5 1.5 5.2 4.2" />
-        {authenticated ? <circle cx="13" cy="3" r="2" fill="var(--eco)" stroke="none" /> : null}
-      </svg>
-      <span className="max-[600px]:sr-only">{label}</span>
-    </button>
+    <span className="relative">
+      <button
+        type="button"
+        className={CAP_BTN}
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        aria-label={`Tu cuenta: ${username ?? ''}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          setMenu((v) => !v);
+        }}
+      >
+        {icon}
+        <span className="max-w-[10ch] truncate max-[600px]:sr-only">{username}</span>
+      </button>
+      {menu ? (
+        <span role="menu" className="overlay-surface absolute top-full right-0 z-[80] mt-1.5 flex w-52 flex-col border border-rule-2 p-1.5 text-[14.5px]" onClick={(e) => e.stopPropagation()}>
+          <span className="px-2.5 pt-1 pb-2 text-[13px] text-muted">
+            {isAdmin ? 'Editor · ' : ''}
+            {username}
+          </span>
+          <button
+            type="button"
+            role="menuitem"
+            className="min-h-10 rounded-float px-2.5 text-left font-head font-semibold hover:bg-box"
+            onClick={() => {
+              setMenu(false);
+              openPrefs();
+            }}
+          >
+            Tus temas
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="min-h-10 rounded-float px-2.5 text-left font-head font-semibold hover:bg-box"
+            onClick={() => {
+              setMenu(false);
+              void logout();
+            }}
+          >
+            Salir
+          </button>
+        </span>
+      ) : null}
+    </span>
   );
 }
 

@@ -36,7 +36,12 @@ export interface DossierRow {
   media_asset: DossierSemaform['mediaAsset'];
   tags: string[];
   temporal_horizon: number;
+  /** v1.5: campos nuevos del dossier (ver DossierExtras). */
+  extras?: DossierExtras | null;
 }
+
+/** v1.5: lo que va en la columna jsonb `dossiers.extras`. */
+export type DossierExtras = Pick<DossierSemaform, 'topic' | 'keyFactsEs' | 'firstReportedAt' | 'lastSourceAt' | 'storyTier' | 'writtenByModel' | 'team'>;
 
 export interface EditionRow {
   id: string;
@@ -88,6 +93,15 @@ export function dossierToRow(d: DossierSemaform, editionId: string): DossierRow 
     media_asset: d.mediaAsset,
     tags: d.tags,
     temporal_horizon: d.temporalHorizon,
+    extras: {
+      topic: d.topic,
+      keyFactsEs: d.keyFactsEs,
+      firstReportedAt: d.firstReportedAt,
+      lastSourceAt: d.lastSourceAt,
+      storyTier: d.storyTier,
+      writtenByModel: d.writtenByModel,
+      team: d.team ?? null,
+    },
   };
 }
 
@@ -123,5 +137,6 @@ export function rowToDossier(r: DossierRow): DossierSemaform {
     mediaAsset: r.media_asset,
     tags: r.tags,
     temporalHorizon: Number(r.temporal_horizon),
+    ...(r.extras ?? {}),
   };
 }

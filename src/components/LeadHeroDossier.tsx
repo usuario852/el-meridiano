@@ -6,6 +6,7 @@ import { SourceHoverPeek } from '@/components/SourceHoverPeek';
 import { TextWithPills } from '@/components/InlineTickerPill';
 import { overlineLabel, outletsOf, sourcesCountLabel } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
+import { StoryByline, StoryTime } from '@/components/StoryByline';
 
 const MEGA_TABS = ['Minuto a minuto', 'Mercados y bancos', 'Voces', 'Contexto'] as const;
 
@@ -107,6 +108,7 @@ export function LeadHeroDossier({
       <div className="sobrelinea">
         <span>{overlineLabel(dossier)}</span>
         <span className="src-n">{sourcesCountLabel(outlets.length)}</span>
+        <StoryTime dossier={dossier} className="card-time" />
       </div>
       <h2>
         <button type="button" onClick={open} className="dossier-headline">
@@ -116,13 +118,7 @@ export function LeadHeroDossier({
       <p className="standfirst">
         <TextWithPills text={dossier.deckSummaryEs} pills={dossier.inlineTickers} />
       </p>
-      <div className="byline">
-        <span>
-          Por <b>la redacción de El Meridiano</b>
-        </span>
-        {outlets.length ? <span>Con información de {outlets.join(', ')}</span> : null}
-        <span>Lima, {dossier.isIntradayUpdate ? dossier.pulseHour : '06:45'}</span>
-      </div>
+      <StoryByline dossier={dossier} />
 
       <DossierMedia dossier={dossier} variant="lead" />
 

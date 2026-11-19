@@ -127,7 +127,9 @@ function SundayAuditBox() {
 }
 
 function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageProps) {
-  const { profile, isAdmin } = useReaderSession();
+  const { profile, isAdmin, prefs } = useReaderSession();
+  // v1.5: los mercados se destacan solo para quien los pidió (y para el editor).
+  const showMarkets = isAdmin || Boolean(prefs?.showMarkets) || Boolean(prefs?.topics.includes('MERCADOS'));
   const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '', timeMode: 'EDICION' });
   const [active, setActive] = useState<DossierSemaform | null>(null);
   const [lang, setLang] = useState<LangMode>('ES');
@@ -138,9 +140,9 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
   const tagScores = useMemo(() => new Map(Object.entries(profile?.tagScores ?? {})), [profile]);
   const arranged = useMemo(() => {
     const filtered = dossiers.filter((d) => matchesFilters(d, filters));
-    const list = arrangeFrontPage(filtered, tagScores, edition.elasticity_mode);
+    const list = arrangeFrontPage(filtered, tagScores, edition.elasticity_mode, undefined, prefs);
     return filters.timeMode === 'PULSO' ? [...list].sort((a, b) => b.dossier.pulseHour.localeCompare(a.dossier.pulseHour)) : list;
-  }, [dossiers, filters, tagScores, edition.elasticity_mode]);
+  }, [dossiers, filters, tagScores, edition.elasticity_mode, prefs]);
   // Prominencia de formato: el formato con mayor peso (si ya se diferenció, ≥ 0.40) resalta su titular.
   const preferredFormat = useMemo(() => {
     const weights = Object.entries(profile?.formatWeights ?? {}).sort((a, b) => b[1] - a[1]);
@@ -235,12 +237,12 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
       <main className="meridiano-shell">
         {notice ? <p className="update mt-3 mb-0 [overflow-wrap:anywhere]">{notice}</p> : null}
 
-        <div className="front">
+        <div className={`front ${showMarkets ? '' : 'markets-last'}`}>
           {/* Columna izquierda: Quiosco, Agenda, Deportes y Cultura */}
           <aside aria-label="Quiosco, agenda, deportes y cultura" className="col col-left">
             <PrintKioskModal covers={edition.kiosk_covers} />
             <DailyAgendaTimeline agenda={edition.daily_agenda} />
-            <SportsAndEsportsHub hub={edition.sports_hub} />
+            <SportsAndEsportsHub hub={edition.sports_hub} team={prefs?.team ?? null} />
             <LimaCultureAgenda events={edition.culture_lima} />
           </aside>
 
@@ -293,8 +295,18 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
           <aside aria-label="Mercados y tu forma de leer" className="col col-right">
             <CausalMarketChart markets={markets} onOpenDossier={openById} />
             <PeruvianBigFourBanksTable banks={markets.peruvianBigFourBanks} />
-            <MarketAssetsTable assets={markets.assets} />
-            <CurrencyCalculator markets={markets} />
+            {showMarkets ? (
+              <>
+                <MarketAssetsTable assets={markets.assets} />
+                <CurrencyCalculator markets={markets} />
+              </>
+            ) : (
+              <details className="markets-more sect">
+                <summary>Más mercados: divisas, metales, cripto y calculadora</summary>
+                <MarketAssetsTable assets={markets.assets} />
+                <CurrencyCalculator markets={markets} />
+              </details>
+            )}
             <CognitiveMirrorPanel onOpenHeadline={(h) => { const d = dossiers.find((x) => x.headlineEs === h); if (d) openDossier(d); }} />
           </aside>
         </div>

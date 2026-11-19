@@ -61,39 +61,51 @@ function MatchRow({ match }: { match: MatchScoreItem }) {
   );
 }
 
-/** Deportes (MD #3 §5.2, prototipo v1.2): Alianza Lima primero, resultados directos, sin blur anti-spoiler. */
-export function SportsAndEsportsHub({ hub }: { hub: Hub }) {
+/**
+ * Deportes (MD #3 §5.2; v1.5 para todos): el club destacado es el que eligió cada lector; sin club
+ * elegido, solo la tabla y los resultados. Resultados directos, sin blur anti-spoiler.
+ */
+export function SportsAndEsportsHub({ hub, team }: { hub: Hub; team?: string | null }) {
   const [tab, setTab] = useState<TabKey>('LIGA1');
-  const banner = hub.alianzaLimaBanner;
-  const alianzaIsHome = /alianza lima/i.test(banner.homeTeam);
-  const alianzaCrest = alianzaIsHome ? banner.homeLogoUrl : banner.awayLogoUrl;
-  const alianzaRow = hub.liga1TopTable.find((r) => /alianza lima/i.test(r.team));
   const active = TABS.find((t) => t.key === tab)!;
   const matches = hub.matches.filter((m) => active.competitions.includes(m.competition));
   const { f1LatestOrNext: f1, ufcLatestOrNext: ufc } = hub.f1AndUfc;
-  const scored = banner.homeScore !== undefined && banner.awayScore !== undefined;
-  const bannerNote = banner.summaryHeadlineEs.split(' · ').slice(1).join(' · ');
+
+  // Club del lector: la tarjeta de Alianza Lima que trae la ingesta, o su último/próximo partido de la Liga 1.
+  const t = team?.trim().toLowerCase() || null;
+  const has = (name: string) => Boolean(t && name.toLowerCase().includes(t));
+  const banner = hub.alianzaLimaBanner;
+  const teamMatch = !t ? null : t.includes('alianza lima') ? banner : (hub.matches.find((m) => m.competition === 'LIGA_1' && (has(m.homeTeam) || has(m.awayTeam))) ?? null);
+  const teamRow = t ? hub.liga1TopTable.find((r) => has(r.team)) : undefined;
+  const crest = teamMatch ? (has(teamMatch.homeTeam) ? teamMatch.homeLogoUrl : teamMatch.awayLogoUrl) : (teamRow?.logo ?? '');
+  const scored = teamMatch ? teamMatch.homeScore !== undefined && teamMatch.awayScore !== undefined : false;
+  const note = teamMatch && 'summaryHeadlineEs' in teamMatch ? String(teamMatch.summaryHeadlineEs).split(' · ').slice(1).join(' · ') : '';
 
   return (
     <section id="deportes" aria-label="Deportes" className="sect sec-DEPORTES">
       <SectionHead title="Deportes" note="Resultados al día" />
 
-      {/* Alianza Lima primero */}
-      <div className="club">
-        <span className="grid h-[52px] w-[52px] place-items-center">
-          <Crest src={alianzaCrest} size={44} />
-        </span>
-        <div className="min-w-0">
-          <h3>Alianza Lima</h3>
-          <p>{alianzaRow ? `${alianzaRow.pos}.º en la Liga 1, ${alianzaRow.pts} puntos.` : 'Liga 1 · Torneo Clausura'}</p>
-        </div>
-      </div>
-      <div className="score">
-        <span className="tm">{banner.homeTeam}</span>
-        <span className="sc">{scored ? `${banner.homeScore} – ${banner.awayScore}` : banner.kickoffTimeLima}</span>
-        <span className="tm">{banner.awayTeam}</span>
-        <small>{bannerNote || (banner.status === 'FINALIZADO' ? 'Último partido' : `Hoy, ${banner.kickoffTimeLima}`)}</small>
-      </div>
+      {t ? (
+        <>
+          <div className="club">
+            <span className="grid h-[52px] w-[52px] place-items-center">
+              <Crest src={crest} size={44} />
+            </span>
+            <div className="min-w-0">
+              <h3>{team}</h3>
+              <p>{teamRow ? `${teamRow.pos}.º en la Liga 1, ${teamRow.pts} puntos.` : 'Tu equipo'}</p>
+            </div>
+          </div>
+          {teamMatch ? (
+            <div className="score">
+              <span className="tm">{teamMatch.homeTeam}</span>
+              <span className="sc">{scored ? `${teamMatch.homeScore} – ${teamMatch.awayScore}` : teamMatch.kickoffTimeLima}</span>
+              <span className="tm">{teamMatch.awayTeam}</span>
+              <small>{note || (teamMatch.status === 'FINALIZADO' ? 'Último partido' : `Hoy, ${teamMatch.kickoffTimeLima}`)}</small>
+            </div>
+          ) : null}
+        </>
+      ) : null}
 
       {/* Tabla de la Liga 1 */}
       {hub.liga1TopTable.length ? (

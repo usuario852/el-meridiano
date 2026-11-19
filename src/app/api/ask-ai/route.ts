@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { samplingFor } from '@/lib/llm-synthesizer';
 import OpenAI from 'openai';
 import { createSupabaseReadClient, createSupabaseServiceClient } from '@/lib/supabase-server';
-import { currentUserPinHash, isAdminHash } from '@/lib/session';
+import { currentAdmin, currentUserPinHash } from '@/lib/session';
 import { buildCognitiveProfile } from '@/lib/algorithm-engine';
 import { loadCognitiveState, loadTelemetryEvents } from '@/lib/telemetry-store';
 import { LIMA_TIME_ZONE } from '@/lib/lima-time';
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Entra con tu PIN para consultar al analista.' }, { status: 401 });
   }
   // v1.3.1: las preguntas directas al analista son solo del editor (cuestan y son su herramienta).
-  if (!isAdminHash(userPinHash)) {
+  if (!(await currentAdmin())) {
     return NextResponse.json({ error: 'El analista está disponible solo para el editor.' }, { status: 403 });
   }
   if (!process.env.OPENAI_API_KEY) {
