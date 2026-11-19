@@ -19,7 +19,7 @@ import { collectSports } from '@/lib/collectors/sports';
 import { collectCulture } from '@/lib/collectors/culture';
 import { collectLimaWeather } from '@/lib/collectors/weather';
 import { clusterRawArticles, distinctOutlets } from '@/lib/news-clusterer';
-import { mergeClustersSemantically } from '@/lib/semantic-merge';
+import { dedupeDossiers, mergeClustersSemantically } from '@/lib/semantic-merge';
 import { rankByImportance, readFrontPages } from '@/lib/importance';
 import { assignLeadStory, buildPriceEventDrafts, computeElasticityMode, markMegaDossiers, rankClustersForSynthesis } from '@/lib/edition-rules';
 import { isLlmConfigured, synthesizeAllClustersInBatches, synthesizeOneMinuteBrief, type OneMinuteItem, type SynthesisCluster } from '@/lib/llm-synthesizer';
@@ -183,7 +183,11 @@ async function main() {
     );
     // Filtro de densidad (MD #1): se descarta humo/clickbait < 6.
     // v1.5: las breves (C) pasan con densidad ≥ 4; las notas A y B siguen exigiendo ≥ 6.
-    dossiers = markMegaDossiers(assignLeadStory(dossiers.filter((d) => d.informationDensityScore >= (d.storyTier === 'C' ? 4 : 6))));
+    const dense = dossiers.filter((d) => d.informationDensityScore >= (d.storyTier === 'C' ? 4 : 6));
+    // v1.5: dos clústeres del mismo hecho no pueden salir como dos notas.
+    const deduped = await dedupeDossiers(dense).catch((err: unknown) => (log.warn('Deduplicación', err), { dossiers: dense, removed: 0 }));
+    if (deduped.removed) console.log(`    ${deduped.removed} notas repetidas fusionadas`);
+    dossiers = markMegaDossiers(assignLeadStory(deduped.dossiers));
     const byModel = dossiers.reduce<Record<string, number>>((acc, d) => ((acc[d.writtenByModel ?? '?'] = (acc[d.writtenByModel ?? '?'] ?? 0) + 1), acc), {});
     console.log(`    redactadas por: ${Object.entries(byModel).map(([m, n]) => `${m} ${n}`).join(' · ')}`);
   } else {

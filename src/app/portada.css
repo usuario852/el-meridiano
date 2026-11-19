@@ -615,7 +615,7 @@
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
       padding: 5px;
-      border-radius: 30px;
+      border-radius: 26px;
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 46%),
         var(--glass-tint);
@@ -651,18 +651,18 @@
       bottom: 5px;
       left: 5px;
       width: calc((100% - 10px) / 5);
-      border-radius: 25px;
+      border-radius: 21px;
       background: var(--lens);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.55),
         0 1px 4px rgba(26, 25, 23, 0.08);
       transform: translateX(calc(var(--active, 0) * 100%));
-      transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 480ms cubic-bezier(0.3, 1.35, 0.45, 1);
     }
     [data-ink="night"] .mobile-bar::before {
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
-    .mobile-bar a {
+    .mobile-bar button {
       position: relative;
       display: flex;
       flex-direction: column;
@@ -681,13 +681,13 @@
       -webkit-touch-callout: none;
       transition: transform 140ms var(--ease-out);
     }
-    .mobile-bar a:active {
+    .mobile-bar button:active {
       transform: scale(0.92);
     }
-    .mobile-bar a[aria-current='true'] {
+    .mobile-bar button[aria-current='true'] {
       color: var(--ink);
     }
-    .mobile-bar a[aria-current='true'] svg {
+    .mobile-bar button[aria-current='true'] svg {
       color: var(--eco);
     }
     .mobile-bar svg {
@@ -709,7 +709,7 @@
     }
   }
   @media (max-width: 860px) and (prefers-reduced-motion: reduce) {
-    .mobile-bar a:active {
+    .mobile-bar button:active {
       transform: none;
     }
     .mobile-bar::before {
@@ -754,6 +754,145 @@
     }
     body {
       overscroll-behavior-y: none;
+    }
+  }
+}
+
+/* v1.5 · Secciones de diario bajo la portada (doc 08 §1.1) y Breves. */
+@layer components {
+  .front-section {
+    margin-top: 34px;
+    scroll-margin-top: 16px;
+  }
+  .front-section-h {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    border-top: 4px solid var(--sec, var(--ink));
+    padding-top: 8px;
+    margin-bottom: 4px;
+  }
+  .front-section-h h2 {
+    margin: 0;
+    font-family: var(--head);
+    font-size: 26px;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .front-section-h span {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .breves ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    columns: 2;
+    column-gap: 26px;
+    column-rule: 1px solid var(--rule);
+  }
+  .breves li {
+    break-inside: avoid;
+    padding: 12px 0 14px;
+    border-top: 1px solid var(--rule);
+  }
+  .breve-meta {
+    margin: 0 0 3px;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 12.5px;
+  }
+  .breve-sec {
+    font-family: var(--head);
+    font-weight: 700;
+    color: var(--sec, var(--ink));
+  }
+  .breves h3 {
+    margin: 0 0 4px;
+    font-family: var(--head);
+    font-size: 17px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .breves h3 button {
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .breves li.read h3 {
+    color: var(--ink-2);
+  }
+  .breve-text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    overflow-wrap: break-word;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .breves h3 button:hover {
+      text-decoration: underline;
+      text-decoration-color: var(--sec, var(--ink));
+      text-underline-offset: 3px;
+    }
+  }
+  @media (max-width: 600px) {
+    .breves ol {
+      columns: 1;
+    }
+    .front-section-h h2 {
+      font-size: 22px;
+    }
+  }
+}
+
+/* v1.5 · Una breve se lee en 10 segundos: 3 líneas como máximo. */
+@layer components {
+  .breve-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* v1.5 · Barra: botones, alto 64px, se esconde al bajar y la lente sigue al dedo (doc 08 §5.1). */
+@layer components {
+  @media (max-width: 860px) {
+    .mobile-bar button {
+      height: 54px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mobile-bar svg {
+      width: 22px;
+      height: 22px;
+    }
+    .mobile-bar.is-hidden {
+      transform: translateY(calc(100% + 24px));
+      transition: transform 380ms var(--ease-drawer);
+    }
+    .mobile-bar.is-dragging::before {
+      transition: none;
+      scale: 1.08 0.94;
+    }
+    .mobile-bar {
+      touch-action: pan-y;
+    }
+  }
+  @media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+    .mobile-bar.is-hidden {
+      transition: none;
+    }
+    .mobile-bar.is-dragging::before {
+      scale: 1;
     }
   }
 }

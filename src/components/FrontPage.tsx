@@ -7,6 +7,8 @@ import { TerminalProvider } from '@/components/TerminalContext';
 import { MastheadAndTicker, type FrontFilters } from '@/components/MastheadAndTicker';
 import { LeadHeroDossier } from '@/components/LeadHeroDossier';
 import { OneMinuteBrief } from '@/components/OneMinuteBrief';
+import { FrontSections } from '@/components/FrontSections';
+import { buildFrontSections } from '@/lib/front-sections';
 import { MobileSectionBar } from '@/components/MobileSectionBar';
 import { DossierCard } from '@/components/DossierCard';
 import { CausalMarketChart } from '@/components/CausalMarketChart';
@@ -151,7 +153,9 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
   const lead = arranged[0];
   const rest = arranged.slice(1);
   const hasAudit = Boolean(profile?.profile.sundayAuditSummaryEs);
-  const storyLayout = useMemo(() => layoutStories(rest, hasAudit), [rest, hasAudit]);
+  const unfiltered = filters.timeMode === 'EDICION' && !filters.query && !filters.category && !filters.thread && filters.geo === 'TODO';
+  const front = useMemo(() => (unfiltered ? buildFrontSections(rest) : null), [unfiltered, rest]);
+  const storyLayout = useMemo(() => layoutStories(front ? front.top : rest, hasAudit), [front, rest, hasAudit]);
   const readIds = useReadIds(edition.edition_date);
   const markets = edition.markets_snapshot;
 
@@ -187,6 +191,11 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
     },
     [registerCardClick, edition.edition_date],
   );
+  // v1.5: noticia anterior y siguiente en el orden de la portada (para deslizar dentro del dossier).
+  const neighbors = useMemo(() => {
+    const i = active ? arranged.findIndex((a) => a.dossier.id === active.id) : -1;
+    return { prev: i > 0 ? arranged[i - 1]!.dossier : null, next: i >= 0 && i < arranged.length - 1 ? arranged[i + 1]!.dossier : null };
+  }, [active, arranged]);
   const openById = useCallback(
     (id: string) => {
       const d = dossiers.find((x) => x.id === id);
@@ -272,6 +281,9 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
                     ),
                   )}
                 </div>
+                {front ? (
+                  <FrontSections layout={front} readIds={readIds} focusedId={focusedId} preferredFormat={preferredFormat} onOpen={openDossier} />
+                ) : null}
                 <p className="mt-4 hidden border-t border-rule pt-2 text-[12.5px] text-muted [@media(pointer:fine)]:block">
                   J / K para moverte · Enter abre · L alterna ES ⇄ EN · Esc cierra · Ctrl K pregunta al analista
                 </p>
@@ -324,6 +336,8 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
         lang={lang}
         onToggleLang={toggleLang}
         telemetry={{ counterweightRef: telemetry.counterweightRef, thesisRefA, thesisRefB, markOutletOpened: telemetry.markOutletOpened }}
+        onPrev={active && neighbors.prev ? () => openDossier(neighbors.prev!) : undefined}
+        onNext={active && neighbors.next ? () => openDossier(neighbors.next!) : undefined}
       />
       <AskAiConsole open={isAdmin && consoleState.open} initialMode={consoleState.mode} onClose={() => setConsoleState((s) => ({ ...s, open: false }))} />
       <MobileSectionBar />

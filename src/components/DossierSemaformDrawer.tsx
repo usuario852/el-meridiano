@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Drawer } from 'vaul';
 import type { DossierSemaform, SourceDivergenceItem, SteelmanThesis } from '@/types/meridiano';
 import { DossierMedia } from '@/components/DossierMedia';
@@ -234,15 +234,54 @@ export function DossierSemaformDrawer({
   lang,
   onToggleLang,
   telemetry,
+  onPrev,
+  onNext,
 }: {
   dossier: DossierSemaform | null;
   onClose: () => void;
   lang: LangMode;
   onToggleLang: () => void;
   telemetry: DrawerTelemetry;
+  /** v1.5: noticia anterior y siguiente de la portada (gesto de deslizar en el celular). */
+  onPrev?: () => void;
+  onNext?: () => void;
 }) {
   const desktop = useIsDesktop();
   useModalOpen(Boolean(dossier));
+  // Deslizar a izquierda o derecha en el cuerpo: siguiente o anterior noticia (doc 08 §5.3).
+  // Solo cuenta si el gesto es claramente horizontal (|dx| > 1.6·|dy|) y de más de 90px.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [swipeDx, setSwipeDx] = useState(0);
+  // La distancia vive también en una ref: al soltar, el estado puede no haberse vuelto a pintar.
+  const dxRef = useRef(0);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touch.current = t ? { x: t.clientX, y: t.clientY } : null;
+    dxRef.current = 0;
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    if (!touch.current || !t) return;
+    const dx = t.clientX - touch.current.x;
+    const dy = t.clientY - touch.current.y;
+    if (Math.abs(dx) > 1.6 * Math.abs(dy)) {
+      const blocked = (dx < 0 && !onNext) || (dx > 0 && !onPrev);
+      dxRef.current = blocked ? 0 : dx;
+      setSwipeDx(blocked ? dx * 0.25 : dx);
+    }
+  };
+  const onTouchEnd = () => {
+    const dx = dxRef.current;
+    dxRef.current = 0;
+    touch.current = null;
+    setSwipeDx(0);
+    if (dx < -90 && onNext) onNext();
+    else if (dx > 90 && onPrev) onPrev();
+  };
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [dossier?.id]);
   const { authenticated, isAdmin, requestPin } = useReaderSession();
   const chambers = isAdmin ? 6 : 5;
   const [vote, setVote] = useState<-1 | 0 | 1>(0);
@@ -326,7 +365,14 @@ export function DossierSemaformDrawer({
                 </Drawer.Close>
               </header>
 
-              <div className="dr-body">
+              <div
+                ref={bodyRef}
+                className="dr-body"
+                onTouchStart={onTouchStart}
+                onTouchMove={onTouchMove}
+                onTouchEnd={onTouchEnd}
+                style={swipeDx ? { transform: `translateX(${swipeDx}px)`, transition: 'none' } : { transition: 'transform 260ms var(--ease-out)' }}
+              >
                 <div className="dr-intro">
                   {dossier.isIntradayUpdate && dossier.whatChangedTodayBanner ? (
                     <div className="update">

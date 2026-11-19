@@ -95,3 +95,35 @@ export async function mergeClustersSemantically(
   merged.sort((x, y) => y.articles.reduce((s, a) => s + (a.priorityWeight || 1), 0) - x.articles.reduce((s, a) => s + (a.priorityWeight || 1), 0));
   return { clusters: merged, merges };
 }
+
+/**
+ * v1.5 · Deduplicación después de redactar. Dos clústeres del mismo hecho (por ejemplo, notas de la
+ * mañana y de la noche que no se unieron) acababan como dos dossiers casi idénticos en portada.
+ * Se comparan titular + bajada ya escritos; si se parecen (≥ 0.75, calibrado con la edición del 17/11), queda la nota con más medios,
+ * de mayor nivel, y suma las fuentes de la otra. Si falla la API, no se toca nada.
+ */
+export async function dedupeDossiers<T extends { id: string; headlineEs: string; deckSummaryEs: string; storyTier?: 'A' | 'B' | 'C'; sourceMatrix: Array<{ url: string; outletName: string }> }>(
+  dossiers: T[],
+  threshold = 0.75,
+): Promise<{ dossiers: T[]; removed: number }> {
+  if (!process.env.OPENAI_API_KEY || dossiers.length < 2) return { dossiers, removed: 0 };
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const res = await client.embeddings.create({ model: EMBEDDING_MODEL, input: dossiers.map((d) => `${d.headlineEs}. ${d.deckSummaryEs}`.slice(0, 600)) });
+  const vectors = res.data.map((x) => x.embedding);
+  const tierRank = (d: T) => (d.storyTier === 'A' ? 3 : d.storyTier === 'B' ? 2 : 1);
+  const strength = (d: T) => new Set(d.sourceMatrix.map((s) => s.outletName)).size * 10 + tierRank(d);
+  const dropped = new Set<number>();
+  const merged = dossiers.map((d) => ({ ...d, sourceMatrix: [...d.sourceMatrix] }));
+  for (let i = 0; i < dossiers.length; i++) {
+    if (dropped.has(i)) continue;
+    for (let j = i + 1; j < dossiers.length; j++) {
+      if (dropped.has(j) || cosine(vectors[i]!, vectors[j]!) < threshold) continue;
+      const [keep, drop] = strength(merged[i]!) >= strength(merged[j]!) ? [i, j] : [j, i];
+      const urls = new Set(merged[keep]!.sourceMatrix.map((s) => s.url));
+      merged[keep]!.sourceMatrix.push(...merged[drop]!.sourceMatrix.filter((s) => !urls.has(s.url)));
+      dropped.add(drop);
+      if (drop === i) break;
+    }
+  }
+  return { dossiers: merged.filter((_, i) => !dropped.has(i)), removed: dropped.size };
+}
