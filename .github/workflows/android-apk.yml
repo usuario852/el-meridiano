@@ -102,6 +102,9 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
+          # La plantilla solo declara google(): las dependencias de Kotlin viven en Maven Central.
+          grep -q "mavenCentral()" build.gradle || sed -i 's/google()/google()\n        mavenCentral()/g' build.gradle
+          grep -n "google()\|mavenCentral()" build.gradle
           bubblewrap build --skipPwaValidation --manifest=./twa-manifest.json
           ls -la *.apk
 
