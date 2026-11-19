@@ -208,6 +208,17 @@ function AccountButton() {
             className="min-h-10 rounded-float px-2.5 text-left font-head font-semibold hover:bg-box"
             onClick={() => {
               setMenu(false);
+              window.dispatchEvent(new Event('meridiano:instalar'));
+            }}
+          >
+            App y avisos
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="min-h-10 rounded-float px-2.5 text-left font-head font-semibold hover:bg-box"
+            onClick={() => {
+              setMenu(false);
               void logout();
             }}
           >

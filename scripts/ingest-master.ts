@@ -20,6 +20,7 @@ import { collectCulture } from '@/lib/collectors/culture';
 import { collectLimaWeather } from '@/lib/collectors/weather';
 import { clusterRawArticles, distinctOutlets } from '@/lib/news-clusterer';
 import { dedupeDossiers, mergeClustersSemantically } from '@/lib/semantic-merge';
+import { isPushConfigured, sendPush } from '@/lib/push-sender';
 import { rankByImportance, readFrontPages } from '@/lib/importance';
 import { assignLeadStory, buildPriceEventDrafts, computeElasticityMode, markMegaDossiers, rankClustersForSynthesis } from '@/lib/edition-rules';
 import { isLlmConfigured, synthesizeAllClustersInBatches, synthesizeOneMinuteBrief, type OneMinuteItem, type SynthesisCluster } from '@/lib/llm-synthesizer';
@@ -271,6 +272,20 @@ async function main() {
       log.info('0 dossiers nuevos: se conservan los dossiers existentes de hoy');
     }
     console.log(`    edición ${editionId} · ${dossiers.length} dossiers`);
+
+    // v1.5 · Aviso «Tu edición está lista»: solo en la mañana y con edición completa. La etiqueta por
+    // fecha hace que el celular reemplace (no duplique) el aviso si la edición se vuelve a correr.
+    const hourLima = Number(new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', hour12: false }).format(new Date()));
+    const lead = dossiers.find((d) => d.isLeadStory);
+    if (isPushConfigured() && store.client && lead && dossiers.length >= 15 && hourLima >= 5 && hourLima < 9) {
+      const r = await sendPush(store.client, 'edicion', {
+        title: 'Tu edición de El Meridiano está lista',
+        body: `${lead.headlineEs} · y ${dossiers.length - 1} noticias más`,
+        url: '/',
+        tag: `edicion-${editionDate}`,
+      }).catch((e) => (log.warn('Avisos', e), { sent: 0, removed: 0, failed: 0 }));
+      console.log(`    avisos: ${r.sent} enviados · ${r.removed} bajas · ${r.failed} fallidos`);
+    }
   }
 
   console.log(`\nListo en ${report.elapsedSeconds}s · ${report.counts.dossiers} dossiers · ${log.warnings.length} avisos · modo ${elasticityMode}`);

@@ -1,0 +1,118 @@
+name: "El Meridiano — App Android (APK)"
+
+# Compila la app Android (Trusted Web Activity) con Bubblewrap, la firma con la llave guardada en
+# los secretos y la publica en /descargas/el-meridiano.apk. Se lanza a mano cuando cambia el ícono
+# o el manifiesto (la app muestra siempre la web en vivo: las noticias no requieren recompilar).
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Número de versión (entero que sube en cada publicación)"
+        required: true
+        default: "1"
+      version_name:
+        description: "Versión visible (ej. 1.0.0)"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Preparar Bubblewrap (sin preguntas)
+        run: |
+          npm install -g @bubblewrap/cli@1
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Llave de firma
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          mkdir -p twa
+          echo "$ANDROID_KEYSTORE_B64" | base64 -d > twa/meridiano.p12
+
+      - name: Manifiesto de la app
+        working-directory: twa
+        run: |
+          cat > twa-manifest.json <<JSON
+          {
+            "packageId": "app.vercel.elmeridiano.twa",
+            "host": "el-meridiano.vercel.app",
+            "name": "El Meridiano",
+            "launcherName": "Meridiano",
+            "display": "standalone",
+            "orientation": "portrait",
+            "themeColor": "#F4F0E7",
+            "themeColorDark": "#141311",
+            "navigationColor": "#F4F0E7",
+            "navigationColorDark": "#141311",
+            "navigationDividerColor": "#F4F0E7",
+            "navigationDividerColorDark": "#141311",
+            "backgroundColor": "#F4F0E7",
+            "enableNotifications": true,
+            "startUrl": "/",
+            "iconUrl": "https://el-meridiano.vercel.app/brand/icon-512.png",
+            "maskableIconUrl": "https://el-meridiano.vercel.app/brand/icon-maskable-512.png",
+            "splashScreenFadeOutDuration": 300,
+            "signingKey": { "path": "./meridiano.p12", "alias": "meridiano" },
+            "appVersionName": "${{ github.event.inputs.version_name }}",
+            "appVersionCode": ${{ github.event.inputs.version_code }},
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "https://el-meridiano.vercel.app/manifest.webmanifest",
+            "fallbackType": "customtabs",
+            "features": {},
+            "alphaDependencies": { "enabled": false },
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "isMetaQuest": false,
+            "fullScopeUrl": "https://el-meridiano.vercel.app/",
+            "minSdkVersion": 24,
+            "fingerprints": [],
+            "additionalTrustedOrigins": [],
+            "retainedBundles": [],
+            "appVersion": "${{ github.event.inputs.version_name }}"
+          }
+          JSON
+
+      - name: Compilar y firmar
+        working-directory: twa
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
+          bubblewrap build --skipPwaValidation --manifest=./twa-manifest.json
+          ls -la *.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: el-meridiano-apk
+          path: twa/app-release-signed.apk
+
+      - name: Publicar en la web (/descargas/el-meridiano.apk)
+        run: |
+          mkdir -p public/descargas
+          cp twa/app-release-signed.apk public/descargas/el-meridiano.apk
+          git config user.name "el-meridiano-bot"
+          git config user.email "el-meridiano-bot@users.noreply.github.com"
+          git add public/descargas/el-meridiano.apk
+          git commit -m "App Android ${{ github.event.inputs.version_name }} (versión ${{ github.event.inputs.version_code }})" || exit 0
+          git push

@@ -8,6 +8,7 @@ import { MastheadAndTicker, type FrontFilters } from '@/components/MastheadAndTi
 import { LeadHeroDossier } from '@/components/LeadHeroDossier';
 import { OneMinuteBrief } from '@/components/OneMinuteBrief';
 import { FrontSections } from '@/components/FrontSections';
+import { InstallSheet, InstallStrip } from '@/components/InstallAndAlerts';
 import { buildFrontSections } from '@/lib/front-sections';
 import { MobileSectionBar } from '@/components/MobileSectionBar';
 import { DossierCard } from '@/components/DossierCard';
@@ -130,6 +131,13 @@ function SundayAuditBox() {
 
 function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageProps) {
   const { profile, isAdmin, prefs } = useReaderSession();
+  // v1.5: hoja «El Meridiano en tu celular» (instalar + avisos); también se abre desde el menú de cuenta.
+  const [installOpen, setInstallOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setInstallOpen(true);
+    window.addEventListener('meridiano:instalar', open);
+    return () => window.removeEventListener('meridiano:instalar', open);
+  }, []);
   // v1.5: los mercados se destacan solo para quien los pidió (y para el editor).
   const showMarkets = isAdmin || Boolean(prefs?.showMarkets) || Boolean(prefs?.topics.includes('MERCADOS'));
   const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '', timeMode: 'EDICION' });
@@ -260,7 +268,10 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
             {lead ? (
               <>
                 {filters.timeMode === 'EDICION' && !filters.query && !filters.category && !filters.thread && filters.geo === 'TODO' ? (
-                  <OneMinuteBrief items={edition.one_minute_brief ?? []} onOpen={openById} />
+                  <>
+                    <InstallStrip onOpen={() => setInstallOpen(true)} />
+                    <OneMinuteBrief items={edition.one_minute_brief ?? []} onOpen={openById} />
+                  </>
                 ) : null}
                 <LeadHeroDossier dossier={lead.dossier} onOpen={openDossier} focused={focusedId === lead.dossier.id} />
                 <div className="stories">
@@ -326,7 +337,10 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
         <footer className="border-t-[3px] border-rule-strong py-4 text-[13px] leading-[1.45] text-muted">
           Datos: BCRP, FRED, BVL, NYSE vía Yahoo Finance, SBS, ESPN, Jolpica F1, Kiosko.net, Teleticket, MALI y Open-Meteo
           {dossiers.length ? ` · Prensa: ${new Set(dossiers.flatMap((d) => d.sourceMatrix.map((s) => s.outletName))).size} medios` : ''}. Última actualización:{' '}
-          {edition.updated_at.slice(0, 16).replace('T', ' ')} UTC.
+          {edition.updated_at.slice(0, 16).replace('T', ' ')} UTC.{' '}
+          <button type="button" onClick={() => setInstallOpen(true)} className="font-semibold text-ink underline underline-offset-2">
+            App para tu celular y avisos
+          </button>
         </footer>
       </main>
 
@@ -341,6 +355,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
       />
       <AskAiConsole open={isAdmin && consoleState.open} initialMode={consoleState.mode} onClose={() => setConsoleState((s) => ({ ...s, open: false }))} />
       <MobileSectionBar />
+      <InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} />
       <DayOneCalibrationModal />
       <PinDialog />
     </>

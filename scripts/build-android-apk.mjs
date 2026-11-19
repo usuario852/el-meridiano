@@ -58,14 +58,15 @@ const body = {
   },
 };
 
-const res = await fetch('https://pwabuilder-cloudapk.azurewebsites.net/generateAppPackage', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
-});
-if (!res.ok) throw new Error(`PWABuilder respondió ${res.status}: ${(await res.text()).replace(/&#39;/g, "'").slice(0, 6000)}`);
+// El servicio compila con Gradle y tarda varios minutos: `fetch` de Node corta antes, así que se usa curl.
 await mkdir(out, { recursive: true });
 const zip = path.join(out, 'el-meridiano-android.zip');
-await writeFile(zip, Buffer.from(await res.arrayBuffer()));
+const req = path.join(out, 'peticion.json');
+await writeFile(req, JSON.stringify(body));
+const { execFileSync } = await import('node:child_process');
+const status = execFileSync('curl', ['-s', '-o', zip, '-w', '%{http_code}', '--max-time', '900', '-X', 'POST', '-H', 'Content-Type: application/json', '--data-binary', `@${req}`, 'https://pwabuilder-cloudapk.azurewebsites.net/generateAppPackage'], { encoding: 'utf8' });
+const { readFile, rm } = await import('node:fs/promises');
+await rm(req);
+if (status !== '200') throw new Error(`PWABuilder respondió ${status}: ${(await readFile(zip, 'utf8')).replace(/&#39;/g, "'").slice(0, 3000)}`);
 await writeFile(path.join(out, 'firma-LEEME.txt'), `Llave de firma de la app Android de El Meridiano\nalias: meridiano\ncontraseña (store y key): ${pass}\nGuárdala: sin ella no se pueden publicar actualizaciones.\n`);
 console.log('ok', zip);

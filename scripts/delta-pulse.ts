@@ -32,6 +32,7 @@ import {
 } from '@/lib/edition-store';
 import { daysAgoIsoLima, hourMinuteLima, todayIsoLima } from '@/lib/lima-time';
 import { RunLog, errorMessage } from '@/lib/net';
+import { isPushConfigured, sendPush } from '@/lib/push-sender';
 
 loadEnvConfig(process.cwd());
 
@@ -170,6 +171,20 @@ async function main() {
     });
     for (const d of updates) await updateDossier(store, d, edition.id);
     for (const d of created) await insertDossier(store, edition.id, d);
+
+    // v1.5 · «Última hora»: solo hechos nuevos muy grandes (magnitud ≥ 90) confirmados por 2+ medios.
+    const breaking = created
+      .filter((d) => d.objectiveMagnitudeScore >= 90 && new Set(d.sourceMatrix.map((s) => s.outletName)).size >= 2)
+      .sort((a, b) => b.objectiveMagnitudeScore - a.objectiveMagnitudeScore)[0];
+    if (breaking && store.client && isPushConfigured()) {
+      const r = await sendPush(store.client, 'ultima_hora', {
+        title: `Última hora · ${pulseHour}`,
+        body: breaking.headlineEs,
+        url: '/',
+        tag: `ultima-${breaking.semanticHash}`,
+      }).catch((e) => (log.warn('Avisos', e), { sent: 0, removed: 0, failed: 0 }));
+      console.log(`  avisos de última hora: ${r.sent} enviados`);
+    }
   }
   console.log(`\nPulso listo · ${updates.length} actualizados · ${created.length} nuevos · ${llmCalls} llamadas IA · ${log.warnings.length} avisos`);
 }

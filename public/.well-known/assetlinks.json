@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.elmeridiano.twa",
+      "sha256_cert_fingerprints": ["2B:3A:CF:41:85:61:0C:92:28:83:DB:FA:53:DA:17:67:BC:39:62:F2:B1:EE:4C:AD:30:72:E3:2C:D2:8E:5E:C0"]
+    }
+  }
+]

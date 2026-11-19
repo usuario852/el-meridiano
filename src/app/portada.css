@@ -896,3 +896,21 @@
     }
   }
 }
+
+/* v1.5 · Franja «Instala El Meridiano» (solo celular, fuera de la app instalada). */
+@layer components {
+  .install-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 16px;
+    padding: 10px 6px 10px 12px;
+    background: var(--box);
+    border-top: 3px solid var(--ink);
+  }
+  @media (min-width: 861px) {
+    .install-strip {
+      display: none;
+    }
+  }
+}
