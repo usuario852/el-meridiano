@@ -40,6 +40,9 @@ jobs:
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          # Bubblewrap valida el SDK buscando la carpeta antigua «tools»; los runners solo traen cmdline-tools.
+          if [ ! -e "$ANDROID_HOME/tools" ]; then sudo ln -s "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"; fi
+          ls "$ANDROID_HOME" "$ANDROID_HOME/build-tools" | head -20
 
       - name: Llave de firma
         env:
