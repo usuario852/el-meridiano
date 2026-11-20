@@ -26,7 +26,7 @@ export function DailyAgendaTimeline({ agenda }: { agenda: EditionMasterPayload['
   const next = now == null ? -1 : agenda.findIndex((a) => toMinutes(a.timeLima) > now);
 
   return (
-    <section aria-label="Agenda del día" className="sect">
+    <section id="agenda" aria-label="Agenda del día" className="sect">
       <SectionHead title="Agenda del día" note="Hora de Lima" />
       {agenda.length ? (
         <ol className="agenda">

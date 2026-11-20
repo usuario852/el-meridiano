@@ -1,6 +1,75 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useReaderSession } from '@/components/ReaderSession';
+import { useModalOpen } from '@/hooks/useModalOpen';
+
+/** Destinos del índice «Secciones», en el orden en que aparecen en la página. Solo se listan los que existen hoy. */
+const PLACES: Array<{ id: string; title: string; note: string; color?: string }> = [
+  { id: 'portada', title: 'Portada', note: 'Lo más importante del día', color: 'ECONOMIA' },
+  { id: 'seccion-econ_pe', title: 'Economía y negocios', note: 'Perú', color: 'ECONOMIA' },
+  { id: 'seccion-pol_pe', title: 'Política y país', note: 'Perú', color: 'POLITICA' },
+  { id: 'seccion-latam', title: 'América Latina', note: 'La región', color: 'POLITICA' },
+  { id: 'seccion-mundo', title: 'Mundo', note: 'Internacional', color: 'POLITICA' },
+  { id: 'seccion-deportes', title: 'Deportes', note: 'Notas del día', color: 'DEPORTES' },
+  { id: 'seccion-cultura', title: 'Cultura y vida', note: 'Cine, música, ciencia y salud', color: 'CULTURA' },
+  { id: 'seccion-breves', title: 'Breves', note: 'Noticias en un párrafo' },
+  { id: 'mercados', title: 'Mercados', note: 'Dólar, bolsa, bancos y metales', color: 'ECONOMIA' },
+  { id: 'quiosco', title: 'Quiosco', note: 'Portadas impresas de hoy' },
+  { id: 'agenda', title: 'Agenda del día', note: 'Hora de Lima' },
+  { id: 'deportes', title: 'Resultados y partidos', note: 'Fútbol, F1 y más', color: 'DEPORTES' },
+  { id: 'cultura', title: 'Cartelera de Lima', note: 'Teatro, conciertos y museos', color: 'CULTURA' },
+];
+
+/** Hoja con el índice del diario: cada fila lleva a su sección y cierra la hoja. */
+function SectionsSheet({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (id: string) => void }) {
+  useModalOpen(open);
+  const [found, setFound] = useState<Array<(typeof PLACES)[number] & { count: string | null }>>([]);
+  useEffect(() => {
+    if (!open) return;
+    setFound(
+      PLACES.flatMap((pl) => {
+        const el = document.getElementById(pl.id);
+        if (!el) return [];
+        const meta = el.querySelector(':scope > .front-section-h span')?.textContent ?? '';
+        const n = meta.match(/(\d+)\s+(notas?|noticias)/);
+        return [{ ...pl, count: n ? n[1]! : null }];
+      }),
+    );
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[92] flex items-end justify-center bg-[var(--scrim)]" role="dialog" aria-modal="true" aria-labelledby="sections-title" onClick={onClose}>
+      <div
+        className="modal-scroll max-h-[82dvh] w-full max-w-md rounded-t-sheet bg-paper-hi px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] shadow-[0_-14px_40px_rgba(0,0,0,0.22)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <i aria-hidden="true" className="mx-auto mb-3 block h-1 w-10 rounded-[2px] bg-rule-2" />
+        <div className="flex items-baseline justify-between border-b-[3px] border-rule-strong pb-2">
+          <h2 id="sections-title" className="m-0 font-head text-[22px] leading-[1.15] font-extrabold tracking-[-0.02em] text-ink">
+            Secciones
+          </h2>
+          <button type="button" onClick={onClose} className="min-h-10 px-2 font-head text-[14px] font-semibold text-muted">
+            Cerrar
+          </button>
+        </div>
+        <ul className="sections-index m-0 list-none p-0">
+          {found.map((pl) => (
+            <li key={pl.id} className={pl.color ? `sec-${pl.color}` : ''}>
+              <button type="button" onClick={() => onPick(pl.id)}>
+                <span className="si-title">{pl.title}</span>
+                <span className="si-note">{pl.note}</span>
+                {pl.count ? <span className="si-count num">{pl.count}</span> : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 type TabId = 'portada' | 'secciones' | 'mercados' | 'buscar' | 'tu';
 
@@ -15,7 +84,10 @@ const TABS: Array<{ id: TabId; label: string; icon: string }> = [
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function scrollToEl(el: Element | null) {
-  el?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+  if (!el) return;
+  // Saltos largos (más de 3 pantallas) son instantáneos: un desplazamiento suave de 20 000 px tarda segundos.
+  const far = Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 3;
+  el.scrollIntoView({ behavior: reduced() || far ? 'auto' : 'smooth', block: 'start' });
 }
 
 /**
@@ -28,6 +100,7 @@ export function MobileSectionBar() {
   const [active, setActive] = useState<TabId>('portada');
   const [hidden, setHidden] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
+  const [sheet, setSheet] = useState(false);
   const lockUntil = useRef(0);
   const barRef = useRef<HTMLElement>(null);
   const lastIndex = useRef<number | null>(null);
@@ -74,9 +147,9 @@ export function MobileSectionBar() {
 
   const go = (id: TabId) => {
     lockUntil.current = Date.now() + 1600;
-    if (id !== 'buscar' && id !== 'tu') setActive(id);
+    if (id !== 'buscar' && id !== 'tu' && id !== 'secciones') setActive(id);
     if (id === 'portada') scrollToEl(document.getElementById('portada'));
-    if (id === 'secciones') scrollToEl(document.querySelector('.front-section') ?? document.getElementById('portada'));
+    if (id === 'secciones') setSheet(true);
     if (id === 'mercados') scrollToEl(document.getElementById('mercados'));
     if (id === 'buscar') {
       const input = document.querySelector<HTMLInputElement>('input[type="search"], nav input');
@@ -96,7 +169,16 @@ export function MobileSectionBar() {
   };
   const activeIndex = drag ?? TABS.findIndex((t) => t.id === active);
 
+  const pick = (target: string) => {
+    setSheet(false);
+    lockUntil.current = Date.now() + 1600;
+    setActive(target === 'portada' ? 'portada' : target === 'mercados' ? 'mercados' : 'secciones');
+    // Se espera a que la hoja se cierre y se libere el bloqueo de desplazamiento.
+    setTimeout(() => scrollToEl(document.getElementById(target)), 60);
+  };
+
   return (
+    <>
     <nav
       ref={barRef}
       aria-label="Navegación"
@@ -135,5 +217,7 @@ export function MobileSectionBar() {
         </button>
       ))}
     </nav>
+    <SectionsSheet open={sheet} onClose={() => setSheet(false)} onPick={pick} />
+    </>
   );
 }

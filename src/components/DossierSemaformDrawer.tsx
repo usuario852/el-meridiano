@@ -8,7 +8,7 @@ import { HighlightLoadedWords, SourceHoverPeek } from '@/components/SourceHoverP
 import { MarkdownAnswer } from '@/components/MarkdownAnswer';
 import { useReaderSession } from '@/components/ReaderSession';
 import { useModalOpen } from '@/hooks/useModalOpen';
-import { KeyFacts, StoryByline } from '@/components/StoryByline';
+import { KeyFacts, StoryByline, UpdateNote } from '@/components/StoryByline';
 import { CATEGORY_LABEL, GEO_LABEL, overlineLabel, storyKicker } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
 
@@ -374,12 +374,7 @@ export function DossierSemaformDrawer({
                 style={swipeDx ? { transform: `translateX(${swipeDx}px)`, transition: 'none' } : { transition: 'transform 260ms var(--ease-out)' }}
               >
                 <div className="dr-intro">
-                  {dossier.isIntradayUpdate && dossier.whatChangedTodayBanner ? (
-                    <div className="update">
-                      <b>Qué cambió hoy, {dossier.pulseHour}.</b>
-                      {dossier.whatChangedTodayBanner}
-                    </div>
-                  ) : null}
+                  <UpdateNote dossier={dossier} />
                   <Drawer.Title asChild>
                     <h2>{english && dossier.headlineOriginalEn ? dossier.headlineOriginalEn : dossier.headlineEs}</h2>
                   </Drawer.Title>

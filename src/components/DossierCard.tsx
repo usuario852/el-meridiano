@@ -4,7 +4,7 @@ import { DossierMedia, hasVisual } from '@/components/DossierMedia';
 import { TextWithPills } from '@/components/InlineTickerPill';
 import { overlineLabel, outletsOf, sourcesCountLabel, storyKicker } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
-import { StoryTime } from '@/components/StoryByline';
+import { StoryTime, UpdateNote } from '@/components/StoryByline';
 
 /**
  * Historia de la columna central (MD #2 v1.2 §4.1): sobrelínea, kicker de color con barra,
@@ -49,12 +49,7 @@ export function DossierCard({
     <article data-testid="dossier-card" data-dossier-id={dossier.id} className={classes} onClick={onOpen ? () => onOpen(dossier) : undefined}>
       {art ? <DossierMedia dossier={dossier} variant="card" /> : null}
       <div className="min-w-0">
-        {dossier.isIntradayUpdate && dossier.whatChangedTodayBanner ? (
-          <div className="update">
-            <b>{dossier.pulseHour}.</b>
-            {dossier.whatChangedTodayBanner}
-          </div>
-        ) : null}
+        <UpdateNote dossier={dossier} />
         <div className="sobrelinea">
           {isBlindSpot ? <span className="blindtag">Punto ciego</span> : null}
           <span>{overlineLabel(dossier)}</span>

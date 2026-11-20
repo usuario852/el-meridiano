@@ -6,7 +6,7 @@ import { SourceHoverPeek } from '@/components/SourceHoverPeek';
 import { TextWithPills } from '@/components/InlineTickerPill';
 import { overlineLabel, outletsOf, sourcesCountLabel } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
-import { StoryByline, StoryTime } from '@/components/StoryByline';
+import { StoryByline, StoryTime, UpdateNote } from '@/components/StoryByline';
 
 const MEGA_TABS = ['Minuto a minuto', 'Mercados y bancos', 'Voces', 'Contexto'] as const;
 
@@ -99,12 +99,7 @@ export function LeadHeroDossier({
       data-dossier-id={dossier.id}
       className={`lead sec-${dossier.category} ${focused ? 'is-focused' : ''}`}
     >
-      {dossier.isIntradayUpdate && dossier.whatChangedTodayBanner ? (
-        <div className="update">
-          <b>Actualización {dossier.pulseHour}.</b>
-          {dossier.whatChangedTodayBanner}
-        </div>
-      ) : null}
+      <UpdateNote dossier={dossier} />
       <div className="sobrelinea">
         <span>{overlineLabel(dossier)}</span>
         <span className="src-n">{sourcesCountLabel(outlets.length)}</span>

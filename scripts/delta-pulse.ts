@@ -33,6 +33,7 @@ import {
 import { daysAgoIsoLima, hourMinuteLima, todayIsoLima } from '@/lib/lima-time';
 import { RunLog, errorMessage } from '@/lib/net';
 import { isPushConfigured, sendPush } from '@/lib/push-sender';
+import { findDuplicateDossier } from '@/lib/semantic-merge';
 
 loadEnvConfig(process.cwd());
 
@@ -117,18 +118,23 @@ async function main() {
     llmCalls++;
     try {
       if (plan.kind === 'B_ACTUALIZAR') {
-        const delta = await synthesizeDeltaUpdate(plan.dossier, plan.cluster, pulseHour);
+        // Si otra novedad del mismo pulso ya tocó esta nota, se construye sobre esa versión (no se pisa).
+        const at = updates.findIndex((u) => u.id === plan.dossier.id);
+        const base = at >= 0 ? updates[at]! : plan.dossier;
+        const delta = await synthesizeDeltaUpdate(base, plan.cluster, pulseHour);
         if (!delta.hasRealChange) continue;
-        updates.push({
-          ...plan.dossier,
-          headlineEs: delta.updatedHeadlineEs ?? plan.dossier.headlineEs,
+        const next: DossierSemaform = {
+          ...base,
+          headlineEs: delta.updatedHeadlineEs ?? base.headlineEs,
           whatChangedTodayBanner: delta.whatChangedTodayBanner ?? undefined,
           verifiedFactsParagraphsEs: delta.appendedVerifiedParagraphEs
-            ? [...plan.dossier.verifiedFactsParagraphsEs, delta.appendedVerifiedParagraphEs]
-            : plan.dossier.verifiedFactsParagraphsEs,
+            ? [...base.verifiedFactsParagraphsEs, delta.appendedVerifiedParagraphEs]
+            : base.verifiedFactsParagraphsEs,
           isIntradayUpdate: true,
           pulseHour,
-        });
+        };
+        if (at >= 0) updates[at] = next;
+        else updates.push(next);
       } else {
         const [fresh] = await synthesizeAllClustersInBatches(
           [plan.cluster],
@@ -136,7 +142,20 @@ async function main() {
           (_, err) => log.warn('OpenAI nuevo dossier', err),
         );
         if (fresh && fresh.informationDensityScore >= 6) {
-          created.push({ ...fresh, isIntradayUpdate: true, whatChangedTodayBanner: `[ÚLTIMA HORA — ${pulseHour}]` });
+          // v1.6: si el hecho ya está en la portada de hoy (mismo suceso con otras palabras), no se
+          // publica una segunda nota: la de la mañana suma las fuentes nuevas y queda «Actualizada».
+          const dup = await findDuplicateDossier(fresh, todays).catch((e) => (log.warn('Duplicados', e), -1));
+          if (dup >= 0) {
+            const host = updates.find((u) => u.id === todays[dup]!.id) ?? todays[dup]!;
+            const urls = new Set(host.sourceMatrix.map((s) => s.url));
+            const merged = { ...host, sourceMatrix: [...host.sourceMatrix, ...fresh.sourceMatrix.filter((s) => !urls.has(s.url))], isIntradayUpdate: true, pulseHour };
+            const at = updates.findIndex((u) => u.id === host.id);
+            if (at >= 0) updates[at] = merged;
+            else updates.push(merged);
+            console.log(`    ya publicada → se actualiza: ${host.headlineEs.slice(0, 80)}`);
+          } else {
+            created.push({ ...fresh, isIntradayUpdate: true, whatChangedTodayBanner: `[ÚLTIMA HORA — ${pulseHour}]` });
+          }
         }
       }
     } catch (err) {

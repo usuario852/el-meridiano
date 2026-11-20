@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'El Meridiano',
     short_name: 'Meridiano',
-    description: 'Lo que pasó, lo que dicen todos los lados y lo que viene. Lima, 06:45.',
+    description: 'Diario digital de Lima: el Perú y el mundo cada mañana a las 06:45.',
     lang: 'es-PE',
     start_url: '/',
     scope: '/',

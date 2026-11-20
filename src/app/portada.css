@@ -914,3 +914,44 @@
     }
   }
 }
+
+/* v1.6 · Índice «Secciones» (hoja de la barra inferior). */
+@layer components {
+  .sections-index li {
+    border-bottom: 1px solid var(--rule);
+  }
+  .sections-index button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'title count' 'note count';
+    align-items: center;
+    column-gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 9px 0 9px 12px;
+    text-align: left;
+    border-left: 3px solid var(--sec, var(--rule-2));
+  }
+  .sections-index button:active {
+    background: var(--box);
+  }
+  .sections-index .si-title {
+    grid-area: title;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--ink);
+  }
+  .sections-index .si-note {
+    grid-area: note;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .sections-index .si-count {
+    grid-area: count;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+}

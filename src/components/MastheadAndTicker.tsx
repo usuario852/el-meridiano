@@ -8,14 +8,12 @@ import { hourMinuteLima, LIMA_TIME_ZONE } from '@/lib/lima-time';
 import { useReaderSession } from '@/components/ReaderSession';
 
 export type GeoFilter = 'TODO' | 'PERU' | 'MUNDO';
-export type TimeMode = 'EDICION' | 'PULSO';
 
 export interface FrontFilters {
   geo: GeoFilter;
   category: DossierCategory | null;
   thread: MacroThreadSlug | null;
   query: string;
-  timeMode: TimeMode;
 }
 
 const PULSES = ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00'];
@@ -319,33 +317,26 @@ export function MastheadAndTicker({
           <h1 className="type-masthead text-ink">
             El Meridiano<span className="text-eco">.</span>
           </h1>
-          <p className="mt-2 mb-0 text-[14px] text-muted italic">Lo que pasó, lo que dicen todos los lados y lo que viene</p>
         </div>
         <div className="text-center text-[13.5px] leading-[1.35] text-ink-2 min-[861px]:justify-self-end min-[861px]:text-right">
           <b className="mb-[3px] hidden font-head text-[12px] font-bold tracking-[0.06em] text-ink uppercase min-[861px]:block">Esta edición</b>
-          <span className="hidden min-[861px]:inline">
-            Cerrada a las 06:45. Próxima actualización: <strong className="num">{nextPulse ?? ' '}</strong>
+          {/* v1.6: sin selector «Edición / En vivo». Las notas nuevas del día entran a la portada y las
+              actualizadas reemplazan a su versión anterior en el mismo lugar. */}
+          <span className="text-muted min-[861px]:text-ink-2">
+            Cerrada a las 06:45 · se actualiza durante el día
+            {nextPulse ? (
+              <>
+                {'. Próxima: '}
+                <strong className="num">{nextPulse}</strong>
+              </>
+            ) : null}
+            {intradayCount ? (
+              <>
+                {' · '}
+                <span className="num">{intradayCount}</span> {intradayCount === 1 ? 'novedad' : 'novedades'}
+              </>
+            ) : null}
           </span>
-          <div>
-            <div role="group" aria-label="Momento de la edición" className="mt-2 inline-flex rounded-cap border border-rule-2 p-0.5">
-              {(
-                [
-                  ['EDICION', 'Edición 06:45'],
-                  ['PULSO', `En vivo c/2h${intradayCount ? ` (${intradayCount})` : ''}`],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={filters.timeMode === key}
-                  onClick={() => set({ timeMode: key })}
-                  className={`instant rounded-cap px-[11px] py-1 font-head text-[12.5px] font-semibold ${filters.timeMode === key ? 'bg-ink text-paper' : 'text-ink-2'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 

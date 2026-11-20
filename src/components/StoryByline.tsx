@@ -88,3 +88,24 @@ export function KeyFacts({ dossier }: { dossier: DossierSemaform }) {
     </aside>
   );
 }
+
+/**
+ * v1.6 · Marca de novedad del día. Una nota nueva del pulso dice «Nueva · 14:00»; una nota de la
+ * mañana que cambió dice «Actualizada · 14:00» y, si hay, qué cambió. Ocupa el lugar de la nota
+ * vieja: no hay una sección aparte de «en vivo».
+ */
+export function UpdateNote({ dossier }: { dossier: DossierSemaform }) {
+  if (!dossier.isIntradayUpdate) return null;
+  const banner = (dossier.whatChangedTodayBanner ?? '').trim();
+  const isNew = /^\[?ÚLTIMA HORA/i.test(banner);
+  const detail = isNew ? '' : banner.replace(/^ACTUALIZACI[ÓO]N[^:]*:\s*/i, '');
+  return (
+    <div className="update">
+      <b>
+        {isNew ? 'Nueva' : 'Actualizada'} · <span className="num">{dossier.pulseHour}</span>
+        {detail ? '. ' : ''}
+      </b>
+      {detail}
+    </div>
+  );
+}

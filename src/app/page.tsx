@@ -30,7 +30,6 @@ export default async function HomePage() {
         <h1 className="type-masthead mt-3 text-ink">
           El Meridiano<span className="text-eco">.</span>
         </h1>
-        <p className="mt-2 text-[14px] text-muted italic">Lo que pasó, lo que dicen todos los lados y lo que viene</p>
       </header>
       <div className="border-t-[3px] border-b border-rule-strong py-[3px]" aria-hidden="true" />
       <section aria-live="polite" className="border-b border-rule py-5">

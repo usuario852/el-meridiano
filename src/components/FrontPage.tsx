@@ -43,7 +43,6 @@ function matchesFilters(d: DossierSemaform, f: FrontFilters): boolean {
   if (f.geo === 'MUNDO' && d.geography === 'PERU') return false;
   if (f.category && d.category !== f.category) return false;
   if (f.thread && d.macroThreadSlug !== f.thread) return false;
-  if (f.timeMode === 'PULSO' && !d.isIntradayUpdate) return false;
   const q = f.query.trim().toLowerCase();
   if (q && ![d.headlineEs, d.deckSummaryEs, ...d.tags].join(' ').toLowerCase().includes(q)) return false;
   return true;
@@ -140,7 +139,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
   }, []);
   // v1.5: los mercados se destacan solo para quien los pidió (y para el editor).
   const showMarkets = isAdmin || Boolean(prefs?.showMarkets) || Boolean(prefs?.topics.includes('MERCADOS'));
-  const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '', timeMode: 'EDICION' });
+  const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '' });
   const [active, setActive] = useState<DossierSemaform | null>(null);
   const [lang, setLang] = useState<LangMode>('ES');
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -150,8 +149,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
   const tagScores = useMemo(() => new Map(Object.entries(profile?.tagScores ?? {})), [profile]);
   const arranged = useMemo(() => {
     const filtered = dossiers.filter((d) => matchesFilters(d, filters));
-    const list = arrangeFrontPage(filtered, tagScores, edition.elasticity_mode, undefined, prefs);
-    return filters.timeMode === 'PULSO' ? [...list].sort((a, b) => b.dossier.pulseHour.localeCompare(a.dossier.pulseHour)) : list;
+    return arrangeFrontPage(filtered, tagScores, edition.elasticity_mode, undefined, prefs);
   }, [dossiers, filters, tagScores, edition.elasticity_mode, prefs]);
   // Prominencia de formato: el formato con mayor peso (si ya se diferenció, ≥ 0.40) resalta su titular.
   const preferredFormat = useMemo(() => {
@@ -161,7 +159,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
   const lead = arranged[0];
   const rest = arranged.slice(1);
   const hasAudit = Boolean(profile?.profile.sundayAuditSummaryEs);
-  const unfiltered = filters.timeMode === 'EDICION' && !filters.query && !filters.category && !filters.thread && filters.geo === 'TODO';
+  const unfiltered = !filters.query && !filters.category && !filters.thread && filters.geo === 'TODO';
   const front = useMemo(() => (unfiltered ? buildFrontSections(rest) : null), [unfiltered, rest]);
   const storyLayout = useMemo(() => layoutStories(front ? front.top : rest, hasAudit), [front, rest, hasAudit]);
   const readIds = useReadIds(edition.edition_date);
@@ -267,7 +265,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
           <section id="portada" aria-label="Dossiers del día" className="col col-center">
             {lead ? (
               <>
-                {filters.timeMode === 'EDICION' && !filters.query && !filters.category && !filters.thread && filters.geo === 'TODO' ? (
+                {unfiltered ? (
                   <>
                     <InstallStrip onOpen={() => setInstallOpen(true)} />
                     <OneMinuteBrief items={edition.one_minute_brief ?? []} onOpen={openById} />

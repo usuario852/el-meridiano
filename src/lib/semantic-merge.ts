@@ -127,3 +127,29 @@ export async function dedupeDossiers<T extends { id: string; headlineEs: string;
   }
   return { dossiers: merged.filter((_, i) => !dropped.has(i)), removed: dropped.size };
 }
+
+/**
+ * v1.6 · ¿La nota nueva del pulso ya existe en la edición de hoy? Devuelve el índice de la nota de
+ * hoy más parecida si pasa el umbral de `dedupeDossiers`; si no hay API o falla, -1 (se publica).
+ */
+export async function findDuplicateDossier(
+  candidate: { headlineEs: string; deckSummaryEs: string },
+  pool: Array<{ headlineEs: string; deckSummaryEs: string }>,
+  threshold = 0.75,
+): Promise<number> {
+  if (!process.env.OPENAI_API_KEY || !pool.length) return -1;
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const text = (d: { headlineEs: string; deckSummaryEs: string }) => `${d.headlineEs}. ${d.deckSummaryEs}`.slice(0, 600);
+  const res = await client.embeddings.create({ model: EMBEDDING_MODEL, input: [text(candidate), ...pool.map(text)] });
+  const [first, ...rest] = res.data.map((x) => x.embedding);
+  let best = -1;
+  let bestScore = threshold;
+  rest.forEach((v, i) => {
+    const s = cosine(first!, v);
+    if (s >= bestScore) {
+      best = i;
+      bestScore = s;
+    }
+  });
+  return best;
+}
