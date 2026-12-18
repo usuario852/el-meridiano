@@ -101,7 +101,10 @@ export function InstallSheet({ open, onClose }: { open: boolean; onClose: () => 
   useEffect(() => {
     if (!open) return;
     void fetch(APK_URL, { method: 'HEAD' }).then((r) => setApk(r.ok)).catch(() => setApk(false));
-  }, [open]);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
   const alerts = useAlerts(env?.platform ?? 'desktop', env?.standalone ?? false, env?.pushSupported ?? false);
   if (!open || !env) return null;
 

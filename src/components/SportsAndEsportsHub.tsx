@@ -65,7 +65,7 @@ function MatchRow({ match, highlight = false }: { match: MatchScoreItem; highlig
  * Deportes (MD #3 §5.2; v1.5 para todos): el club destacado es el que eligió cada lector; sin club
  * elegido, solo la tabla y los resultados. Resultados directos, sin blur anti-spoiler.
  */
-export function SportsAndEsportsHub({ hub, team }: { hub: Hub; team?: string | null }) {
+export function SportsAndEsportsHub({ hub, team, hideHeader = false }: { hub: Hub; team?: string | null; hideHeader?: boolean }) {
   const [tab, setTab] = useState<TabKey>('LIGA1');
   const active = TABS.find((t) => t.key === tab)!;
   const matches = hub.matches.filter((m) => active.competitions.includes(m.competition));
@@ -83,7 +83,7 @@ export function SportsAndEsportsHub({ hub, team }: { hub: Hub; team?: string | n
 
   return (
     <section id="deportes" aria-label="Deportes" className="sect sec-DEPORTES">
-      <SectionHead title="Deportes" note="Resultados al día" />
+      {!hideHeader ? <SectionHead title="Deportes" note="Resultados al día" /> : null}
 
       {t ? (
         <>

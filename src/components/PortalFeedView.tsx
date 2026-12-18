@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { DossierSemaform, EditionMasterPayload, MarketsSnapshot } from '@/types/meridiano';
 import { DossierCard } from '@/components/DossierCard';
@@ -9,8 +9,6 @@ import { PeruvianBigFourBanksTable } from '@/components/PeruvianBigFourBanksTabl
 import { MarketAssetsTable } from '@/components/MarketAssetsTable';
 import { CurrencyCalculator } from '@/components/CurrencyCalculator';
 import { SportsAndEsportsHub } from '@/components/SportsAndEsportsHub';
-import { PinDialog, ReaderSessionProvider } from '@/components/ReaderSession';
-import { TerminalProvider } from '@/components/TerminalContext';
 import { useEditorialTelemetry } from '@/hooks/useEditorialTelemetry';
 
 interface PortalFeedViewProps {
@@ -44,6 +42,7 @@ function PortalFeedInner({
   emptyMessage = 'No se encontraron noticias para esta selección.',
 }: PortalFeedViewProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [items, setItems] = useState<DossierSemaform[]>(initialItems);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
@@ -113,19 +112,26 @@ function PortalFeedInner({
           onSubmit={(e) => {
             e.preventDefault();
             const q = queryInput.trim();
-            router.push(q ? `/buscar?q=${encodeURIComponent(q)}` : '/buscar');
+            startTransition(() => {
+              router.push(q ? `/buscar?q=${encodeURIComponent(q)}` : '/buscar');
+            });
           }}
         >
           <input
             type="search"
+            enterKeyHint="search"
             value={queryInput}
             onChange={(e) => setQueryInput(e.target.value)}
             placeholder="Busca en todas las ediciones: BCRP, Congreso, Nvidia, cobre, Alianza Lima…"
             aria-label="Buscar en toda la hemeroteca"
             className="min-w-[240px] flex-1 rounded-cap border border-rule-2 bg-paper-hi px-4 py-2 text-[16px] text-ink outline-none focus:border-ink"
           />
-          <button type="submit" className="pressable-editorial rounded-cap bg-ink px-5 py-2 font-head text-[14.5px] font-bold text-paper">
-            Buscar
+          <button
+            type="submit"
+            disabled={isPending}
+            className="pressable-editorial rounded-cap bg-ink px-5 py-2 font-head text-[14.5px] font-bold text-paper disabled:opacity-60"
+          >
+            {isPending ? 'Buscando…' : 'Buscar'}
           </button>
         </form>
       ) : null}
@@ -152,15 +158,20 @@ function PortalFeedInner({
 
       {sportsHub ? (
         <div className="mb-8 border-b-[3px] border-rule-strong pb-4">
-          <SportsAndEsportsHub hub={sportsHub} />
+          <SportsAndEsportsHub hub={sportsHub} hideHeader />
         </div>
       ) : null}
 
       {items.length ? (
-        <>
+        <div className={isPending ? 'opacity-55 transition-opacity duration-150' : 'transition-opacity duration-150'}>
           <div className="portal-grid">
             {items.map((d, i) => (
-              <DossierCard key={d.id} dossier={d} wide={i === 0} onOpen={openDossier} />
+              <DossierCard
+                key={d.id}
+                dossier={d}
+                wide={i === 0 && items.length >= 2 && (items.length + 1) % 3 === 0}
+                onOpen={openDossier}
+              />
             ))}
           </div>
 
@@ -181,7 +192,7 @@ function PortalFeedInner({
               <p className="m-0 text-[13px] text-muted">Llegaste al final de los registros recientes en esta vista.</p>
             )}
           </div>
-        </>
+        </div>
       ) : (
         <p className="py-10 text-[17px] text-ink-2">{emptyMessage}</p>
       )}
@@ -195,17 +206,10 @@ function PortalFeedInner({
         onPrev={active && neighbors.prev ? () => openDossier(neighbors.prev!) : undefined}
         onNext={active && neighbors.next ? () => openDossier(neighbors.next!) : undefined}
       />
-      <PinDialog />
     </main>
   );
 }
 
 export function PortalFeedView(props: PortalFeedViewProps) {
-  return (
-    <ReaderSessionProvider>
-      <TerminalProvider>
-        <PortalFeedInner {...props} />
-      </TerminalProvider>
-    </ReaderSessionProvider>
-  );
+  return <PortalFeedInner {...props} />;
 }

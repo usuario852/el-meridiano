@@ -9,9 +9,10 @@ import { TextWithPills } from '@/components/InlineTickerPill';
 import { HighlightLoadedWords, SourceHoverPeek } from '@/components/SourceHoverPeek';
 import { MarkdownAnswer } from '@/components/MarkdownAnswer';
 import { useReaderSession } from '@/components/ReaderSession';
+import { useReaderExtras } from '@/components/AppProviders';
 import { useModalOpen } from '@/hooks/useModalOpen';
 import { KeyFacts, StoryByline, UpdateNote } from '@/components/StoryByline';
-import { CATEGORY_LABEL, GEO_LABEL, overlineLabel, storyKicker } from '@/lib/labels';
+import { CATEGORY_LABEL, GEO_LABEL, cleanOutletName, storyKicker } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
 
 export type LangMode = 'ES' | 'EN';
@@ -219,16 +220,6 @@ function AnalystChamber({ dossier }: { dossier: DossierSemaform }) {
   );
 }
 
-function buildClipping(d: DossierSemaform): string {
-  const lines = [`EL MERIDIANO · ${overlineLabel(d).toUpperCase()} · ${d.editionDate}`, '', d.headlineEs.toUpperCase(), '', ...d.keyFiguresGrid.map((k) => `▪ ${k.label}: ${k.value} (${k.deltaOrContext})`), '', d.deckSummaryEs];
-  if (d.steelmanDebate) {
-    lines.push('', 'LAS DOS POSTURAS');
-    for (const t of [d.steelmanDebate.thesisA, d.steelmanDebate.thesisB]) lines.push(`• ${t.thesisTitle}: ${t.coreArgumentEs} [Dato: ${t.empiricalBackingData}]`);
-  }
-  lines.push('', 'FUENTES', ...d.sourceMatrix.map((s) => `↗ ${s.outletName}: ${s.url}`));
-  return lines.join('\n');
-}
-
 /** El dossier como página de artículo (MD #3 §3, prototipo v1.2): 720px a la derecha, hoja inferior en móvil. */
 export function DossierSemaformDrawer({
   dossier,
@@ -250,41 +241,52 @@ export function DossierSemaformDrawer({
 }) {
   const desktop = useIsDesktop();
   useModalOpen(Boolean(dossier));
-  // Deslizar a izquierda o derecha en el cuerpo: siguiente o anterior noticia (doc 08 §5.3).
-  // Solo cuenta si el gesto es claramente horizontal (|dx| > 1.6·|dy|) y de más de 90px.
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  // Deslizar a izquierda o derecha en el cuerpo: siguiente o anterior noticia con velocidad e inercia.
+  const touch = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [swipeDx, setSwipeDx] = useState(0);
-  // La distancia vive también en una ref: al soltar, el estado puede no haberse vuelto a pintar.
   const dxRef = useRef(0);
   const onTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) {
+      touch.current = null;
+      return;
+    }
     const t = e.touches[0];
-    touch.current = t ? { x: t.clientX, y: t.clientY } : null;
+    touch.current = t ? { x: t.clientX, y: t.clientY, t: Date.now(), id: t.identifier } : null;
     dxRef.current = 0;
   };
   const onTouchMove = (e: React.TouchEvent) => {
+    if (!touch.current || e.touches.length !== 1) return;
     const t = e.touches[0];
-    if (!touch.current || !t) return;
+    if (!t || t.identifier !== touch.current.id) return;
     const dx = t.clientX - touch.current.x;
     const dy = t.clientY - touch.current.y;
-    if (Math.abs(dx) > 1.6 * Math.abs(dy)) {
+    if (Math.abs(dx) > 1.5 * Math.abs(dy) && Math.abs(dx) > 12) {
       const blocked = (dx < 0 && !onNext) || (dx > 0 && !onPrev);
       dxRef.current = blocked ? 0 : dx;
-      setSwipeDx(blocked ? dx * 0.25 : dx);
+      setSwipeDx(blocked ? dx * 0.2 : Math.max(-140, Math.min(140, dx)));
     }
   };
   const onTouchEnd = () => {
     const dx = dxRef.current;
+    const dt = touch.current ? Math.max(1, Date.now() - touch.current.t) : 999;
+    const velocity = Math.abs(dx) / dt;
     dxRef.current = 0;
     touch.current = null;
     setSwipeDx(0);
-    if (dx < -90 && onNext) onNext();
-    else if (dx > 90 && onPrev) onPrev();
+    if ((dx < -72 || (dx < -35 && velocity > 0.35)) && onNext) {
+      navigator.vibrate?.(6);
+      onNext();
+    } else if ((dx > 72 || (dx > 35 && velocity > 0.35)) && onPrev) {
+      navigator.vibrate?.(6);
+      onPrev();
+    }
   };
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
   }, [dossier?.id]);
   const { authenticated, isAdmin, requestPin } = useReaderSession();
+  const { isBookmarked, toggleBookmark, fontScale, setFontScale } = useReaderExtras();
   const chambers = isAdmin ? 6 : 5;
   const [vote, setVote] = useState<-1 | 0 | 1>(0);
   const [copied, setCopied] = useState(false);
@@ -292,6 +294,22 @@ export function DossierSemaformDrawer({
     setVote(0);
     setCopied(false);
   }, [dossier?.id]);
+
+  const saved = dossier ? isBookmarked(dossier.id) : false;
+  const articleUrl = dossier ? `/noticia/${dossier.slug ?? dossierSlug(dossier.headlineEs, dossier.id)}` : '/';
+  const shareDossier = async () => {
+    if (!dossier) return;
+    const fullUrl = `${window.location.origin}${articleUrl}`;
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: dossier.headlineEs, url: fullUrl });
+        return;
+      } catch {}
+    }
+    await navigator.clipboard?.writeText(fullUrl).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const hasEnglish = Boolean(dossier && (dossier.headlineOriginalEn || dossier.verifiedFactsParagraphsEn?.length || dossier.quotes.some((q) => q.quoteOriginalEn)));
   const outlets = useMemo(() => (dossier ? new Set(dossier.sourceMatrix.map((s) => s.outletName.replace(/\s*\(.*\)$/, ''))).size : 0), [dossier]);
@@ -340,40 +358,64 @@ export function DossierSemaformDrawer({
                     · {CATEGORY_LABEL[dossier.category]} · {GEO_LABEL[dossier.geography]} · {outlets} {outlets === 1 ? 'fuente' : 'fuentes'}
                   </span>
                 </span>
-                <button type="button" className="ibtn instant" aria-pressed={vote === 1} onClick={() => sendVote(1)} title="Más de este tema" aria-label="Más de este tema">
-                  ▲
+                <button
+                  type="button"
+                  className="ibtn"
+                  aria-pressed={saved}
+                  onClick={() => void toggleBookmark(dossier.id)}
+                  title={saved ? 'Quitar de guardados' : 'Guardar para leer después'}
+                  aria-label={saved ? 'Quitar de guardados' : 'Guardar para leer después'}
+                >
+                  <svg viewBox="0 0 16 16" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
+                    <path d="M3.5 2.5h9v11.5L8 11l-4.5 3V2.5z" />
+                  </svg>
+                  <span className="lbl">{saved ? 'Guardada' : 'Guardar'}</span>
                 </button>
-                <button type="button" className="ibtn instant" aria-pressed={vote === -1} onClick={() => sendVote(-1)} title="Menos de este tema" aria-label="Menos de este tema">
-                  ▼
+                <button
+                  type="button"
+                  className="ibtn"
+                  title="Compartir o copiar enlace"
+                  aria-label="Compartir o copiar enlace"
+                  onClick={() => void shareDossier()}
+                >
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
+                    <path d="M8 2v7.5M5 5l3-3 3 3M3 9.5v4h10v-4" />
+                  </svg>
+                  <span className="lbl">{copied ? 'Copiado ✓' : 'Compartir'}</span>
                 </button>
                 {hasEnglish ? (
                   <button type="button" data-testid="bilingual-toggle" className="ibtn instant" aria-pressed={lang === 'EN'} onClick={onToggleLang} title="Alternar idioma (L)">
                     {lang === 'ES' ? 'ES ⇄ EN' : 'EN ⇄ ES'}
                   </button>
                 ) : null}
-                <Link
-                  href={`/noticia/${dossier.slug ?? dossierSlug(dossier.headlineEs, dossier.id)}`}
-                  className="ibtn no-underline"
-                  title="Abrir página propia de esta noticia"
-                >
-                  <span aria-hidden="true">↗</span>
-                  <span className="lbl">Enlace</span>
-                </Link>
                 <button
                   type="button"
-                  className="ibtn"
-                  title="Copiar la ficha del dossier"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(buildClipping(dossier)).then(() => setCopied(true));
-                  }}
+                  className="ibtn max-[600px]:hidden"
+                  aria-pressed={fontScale === 'large'}
+                  onClick={() => setFontScale(fontScale === 'large' ? 'normal' : 'large')}
+                  title="Cambiar tamaño de letra"
+                  aria-label="Cambiar tamaño de letra"
                 >
-                  <span aria-hidden="true">{copied ? '✓' : '⧉'}</span>
-                  <span className="lbl">{copied ? 'Copiada' : 'Ficha'}</span>
+                  {fontScale === 'large' ? 'A−' : 'A+'}
                 </button>
+                <Link href={articleUrl} className="ibtn no-underline max-[600px]:hidden" title="Abrir página propia de esta noticia">
+                  <span aria-hidden="true">↗</span>
+                  <span className="lbl">Abrir</span>
+                </Link>
                 <Drawer.Close className="ibtn" aria-label="Cerrar (Esc)">
                   ✕
                 </Drawer.Close>
               </header>
+
+              {Math.abs(swipeDx) > 36 ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 z-20 -translate-y-1/2 rounded-cap bg-ink px-3 py-1.5 font-head text-[12.5px] font-bold text-paper shadow-md"
+                  style={swipeDx > 0 ? { left: 14 } : { right: 14 }}
+                >
+                  {swipeDx > 0 ? (onPrev ? '← Anterior' : 'Inicio') : onNext ? 'Siguiente →' : 'Fin'}
+                </div>
+              ) : null}
 
               <div
                 ref={bodyRef}
@@ -438,7 +480,7 @@ export function DossierSemaformDrawer({
                           <blockquote>
                             <p>{english && q.quoteOriginalEn ? q.quoteOriginalEn : q.quoteEs}</p>
                             <cite>
-                              <b>{q.speakerName}</b>, {q.speakerRole}, citado por {q.sourceOutlet}
+                              <b>{q.speakerName}</b>, {q.speakerRole}, citado por {cleanOutletName(q.sourceOutlet)}
                             </cite>
                           </blockquote>
                           {q.hemerotecaContradiction ? (
@@ -583,7 +625,7 @@ export function DossierSemaformDrawer({
                   <div className="sources">
                     {dossier.sourceMatrix.map((s) => (
                       <SourceHoverPeek key={s.url} source={s} onOpenOriginal={() => telemetry.markOutletOpened(s.outletName)}>
-                        <span>{s.outletName} ↗</span>
+                        <span>{cleanOutletName(s.outletName)} ↗</span>
                         <span>
                           {s.originalLanguage === 'EN' ? 'En inglés' : s.originalLanguage === 'PT' ? 'En portugués' : 'En español'} · {s.isPaywall ? 'con suscripción' : 'acceso libre'}
                         </span>
@@ -591,6 +633,40 @@ export function DossierSemaformDrawer({
                     ))}
                   </div>
                 </Chamber>
+
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-4">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[13px] text-muted">¿Te interesa este tema?</span>
+                    <button type="button" className="ibtn instant" aria-pressed={vote === 1} onClick={() => sendVote(1)} title="Ver más de este tema">
+                      ▲ Más
+                    </button>
+                    <button type="button" className="ibtn instant" aria-pressed={vote === -1} onClick={() => sendVote(-1)} title="Ver menos de este tema">
+                      ▼ Menos
+                    </button>
+                  </div>
+                  <Link href={articleUrl} className="font-head text-[13.5px] font-bold text-ink underline underline-offset-2">
+                    Abrir página propia ↗
+                  </Link>
+                </div>
+
+                {onPrev || onNext ? (
+                  <nav aria-label="Seguir leyendo noticias" className="mt-5 grid grid-cols-2 gap-3 border-t-[3px] border-rule-strong pt-4">
+                    <div>
+                      {onPrev ? (
+                        <button type="button" onClick={onPrev} className="pressable-editorial flex min-h-11 w-full items-center justify-start gap-1.5 rounded-float border border-rule-2 px-3 font-head text-[14px] font-bold text-ink hover:bg-box">
+                          ← Anterior
+                        </button>
+                      ) : null}
+                    </div>
+                    <div>
+                      {onNext ? (
+                        <button type="button" onClick={onNext} className="pressable-editorial flex min-h-11 w-full items-center justify-end gap-1.5 rounded-float border border-rule-2 px-3 font-head text-[14px] font-bold text-ink hover:bg-box">
+                          Siguiente →
+                        </button>
+                      ) : null}
+                    </div>
+                  </nav>
+                ) : null}
               </div>
             </>
           ) : (

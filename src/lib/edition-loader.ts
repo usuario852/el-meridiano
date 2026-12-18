@@ -96,7 +96,7 @@ export interface EditionIndexItem {
   leadHeadline: string | null;
 }
 
-/** Índice de la Hemeroteca: ediciones publicadas (las más recientes primero) con su titular de portada. */
+/** Índice de la Hemeroteca: ediciones publicadas (más recientes primero) con conteo exacto y titular de portada. */
 export async function loadEditionIndex(limit = 90): Promise<EditionIndexItem[] | { error: string }> {
   if (!isSupabaseConfigured()) return { error: 'Supabase no configurado' };
   const supabase = createSupabaseReadClient();
@@ -106,20 +106,67 @@ export async function loadEditionIndex(limit = 90): Promise<EditionIndexItem[] |
     .order('edition_date', { ascending: false })
     .limit(limit);
   if (error) return { error: error.message };
-  const ids = (editions ?? []).map((e: { id: string }) => e.id);
-  const { data: dossiers, error: dError } = ids.length
-    ? await supabase.from('dossiers').select('edition_id, headline_es, is_lead_story').in('edition_id', ids)
-    : { data: [], error: null };
-  if (dError) return { error: dError.message };
-  return (editions ?? []).map((e: { id: string; edition_date: string; elasticity_mode: string }) => {
-    const own = (dossiers ?? []).filter((d: { edition_id: string }) => d.edition_id === e.id) as Array<{ headline_es: string; is_lead_story: boolean }>;
-    return {
-      editionDate: e.edition_date,
-      elasticityMode: e.elasticity_mode,
-      dossierCount: own.length,
-      leadHeadline: own.find((d) => d.is_lead_story)?.headline_es ?? null,
-    };
-  });
+  const rows = (editions ?? []) as Array<{ id: string; edition_date: string; elasticity_mode: string }>;
+  const ids = rows.map((e) => e.id);
+  if (!ids.length) return [];
+
+  // Consulta 1: solo los titulares de Gran Portada (≤ 90 filas, nunca supera el tope de 1,000 de PostgREST).
+  const leadPromise = supabase
+    .from('dossiers')
+    .select('edition_id, headline_es')
+    .in('edition_id', ids)
+    .eq('is_lead_story', true);
+
+  // Consulta 2: conteo exacto por bloques de 8 ediciones para no tocar el límite de 1,000 filas por consulta.
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 8) chunks.push(ids.slice(i, i + 8));
+  const [leadRes, ...countResponses] = await Promise.all([
+    leadPromise,
+    ...chunks.map((chunk) => supabase.from('dossiers').select('edition_id, headline_es').in('edition_id', chunk).limit(1000)),
+  ]);
+
+  if (leadRes.error) return { error: leadRes.error.message };
+  const leadByEdition = new Map<string, string>();
+  for (const r of (leadRes.data ?? []) as Array<{ edition_id: string; headline_es: string }>) {
+    if (!leadByEdition.has(r.edition_id)) leadByEdition.set(r.edition_id, r.headline_es);
+  }
+
+  const countByEdition = new Map<string, number>();
+  const fallbackHeadline = new Map<string, string>();
+  for (const res of countResponses) {
+    if (res.error) continue;
+    for (const r of (res.data ?? []) as Array<{ edition_id: string; headline_es: string }>) {
+      countByEdition.set(r.edition_id, (countByEdition.get(r.edition_id) ?? 0) + 1);
+      if (!fallbackHeadline.has(r.edition_id) && r.headline_es) fallbackHeadline.set(r.edition_id, r.headline_es);
+    }
+  }
+
+  return rows.map((e) => ({
+    editionDate: e.edition_date,
+    elasticityMode: e.elasticity_mode,
+    dossierCount: countByEdition.get(e.id) ?? 0,
+    leadHeadline: leadByEdition.get(e.id) ?? fallbackHeadline.get(e.id) ?? null,
+  }));
+}
+
+/** Carga únicamente los metadatos de la última edición (mercados, deportes, clima) sin descargar 100 dossiers. */
+export async function loadLatestEditionMeta(): Promise<EditionRow | null> {
+  if (!isSupabaseConfigured()) return null;
+  const supabase = createSupabaseReadClient();
+  const { data } = await supabase.from('editions').select('*').order('edition_date', { ascending: false }).limit(1).maybeSingle();
+  return (data as EditionRow | null) ?? null;
+}
+
+/** Hidrata dossiers concretos por UUID (para `/guardados` y `/api/bookmarks`). */
+export async function loadDossiersByIds(ids: string[]): Promise<DossierSemaform[]> {
+  if (!isSupabaseConfigured() || !ids.length) return [];
+  const clean = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 60);
+  if (!clean.length) return [];
+  const supabase = createSupabaseReadClient();
+  const { data, error } = await supabase.from('dossiers').select('*').in('id', clean);
+  if (error || !data) return [];
+  const map = new Map(((data as DossierRow[]).map(rowToDossier).map(withSlug)).map((d) => [d.id, d]));
+  return clean.map((id) => map.get(id)).filter((d): d is DossierSemaform => Boolean(d));
 }
 
 // ---------------------------------------------------------------------------
@@ -235,12 +282,15 @@ export async function loadDossiersFeed({
   const qText = query?.trim() ?? '';
   const tagText = tag?.trim() ?? '';
   const needsMemoryFilter =
+    mode === 'live' ||
     Boolean(section && ['mercados', 'latam', 'mundo', 'tecnologia', 'ciencia', 'politica'].includes(section)) ||
     Boolean(tagText) ||
     Boolean(qText);
-  const fetchWindow = needsMemoryFilter ? Math.min(500, Math.max(250, (safeOffset + safeLimit) * 4 + 120)) : safeLimit + 1;
+  const fetchWindow = needsMemoryFilter
+    ? Math.min(500, Math.max(mode === 'live' ? 240 : 250, (safeOffset + safeLimit) * 4 + 120))
+    : safeLimit + 1;
 
-  let q = supabase.from('dossiers').select('*').gte('edition_date', daysAgoIsoLima(qText || tagText ? 90 : daysBack));
+  let q = supabase.from('dossiers').select('*').gte('edition_date', daysAgoIsoLima(qText || tagText ? 90 : mode === 'live' ? 7 : daysBack));
   if (excludeEditionDate) q = q.neq('edition_date', excludeEditionDate);
 
   // Filtros SQL directos que reducen el conjunto sin perder cobertura.
@@ -250,7 +300,7 @@ export async function loadDossiersFeed({
   else if (section === 'latam' || section === 'mundo') q = q.eq('geography', 'MUNDO');
 
   if (mode === 'live') {
-    q = q.order('created_at', { ascending: false });
+    q = q.order('edition_date', { ascending: false }).order('created_at', { ascending: false });
   } else {
     q = q.order('edition_date', { ascending: false }).order('objective_magnitude_score', { ascending: false });
   }
@@ -293,13 +343,15 @@ export async function loadDossiersFeed({
     });
   }
 
-  // En modo live, priorizamos las marcas reales de publicación/actualización más recientes.
+  // En modo live, orden cronológico estricto por la marca real más reciente de publicación o actualización intradía.
   if (mode === 'live') {
-    dossiers.sort((a, b) => {
-      const ta = Date.parse(b.lastSourceAt ?? b.firstReportedAt ?? `${b.editionDate}T12:00:00Z`) || 0;
-      const tb = Date.parse(a.lastSourceAt ?? a.firstReportedAt ?? `${a.editionDate}T12:00:00Z`) || 0;
-      return ta - tb;
-    });
+    const liveTs = (d: DossierSemaform): number => {
+      const first = d.firstReportedAt ? Date.parse(d.firstReportedAt) : 0;
+      const last = d.lastSourceAt ? Date.parse(d.lastSourceAt) : 0;
+      const fallback = Date.parse(`${d.editionDate}T11:45:00Z`) || 0;
+      return Math.max(Number.isFinite(first) ? first : 0, Number.isFinite(last) ? last : 0) || fallback;
+    };
+    dossiers.sort((a, b) => liveTs(b) - liveTs(a));
   }
 
   // Deduplica por semanticHash entre ediciones consecutivas si apareciera el mismo hilo.

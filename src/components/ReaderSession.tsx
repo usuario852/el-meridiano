@@ -220,7 +220,12 @@ export function PinDialog() {
         onClick={(e) => e.stopPropagation()}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (mode === 'create' && pin !== confirm) return setError('Los dos PIN no coinciden.');
+          if (mode === 'create') {
+            if (pin !== confirm) return setError('Los dos PIN no coinciden.');
+            if (/^(\d)\1{3}$/.test(pin) || ['1234', '4321', '0123', '9876'].includes(pin)) {
+              return setError('Elige un PIN menos obvio (sin 1234 ni números repetidos).');
+            }
+          }
           setBusy(true);
           setError(await login(cleanUser, pin, mode));
           setBusy(false);

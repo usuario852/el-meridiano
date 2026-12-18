@@ -1,145 +1,328 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useReaderSession } from '@/components/ReaderSession';
+import { useReaderExtras } from '@/components/AppProviders';
 import { useModalOpen } from '@/hooks/useModalOpen';
 
-/** Destinos del índice «Secciones», en el orden en que aparecen en la página. Solo se listan los que existen hoy. */
-const PLACES: Array<{ id: string; title: string; note: string; color?: string }> = [
-  { id: 'portada', title: 'Portada', note: 'Lo más importante del día', color: 'ECONOMIA' },
-  { id: 'seccion-econ_pe', title: 'Economía y negocios', note: 'Perú', color: 'ECONOMIA' },
-  { id: 'seccion-pol_pe', title: 'Política y país', note: 'Perú', color: 'POLITICA' },
-  { id: 'seccion-latam', title: 'América Latina', note: 'La región', color: 'POLITICA' },
-  { id: 'seccion-mundo', title: 'Mundo', note: 'Internacional', color: 'POLITICA' },
-  { id: 'seccion-tech', title: 'Tecnología e IA', note: 'Innovación y digital', color: 'ECONOMIA' },
-  { id: 'seccion-ciencia', title: 'Ciencia y salud', note: 'Investigación y clima', color: 'CULTURA' },
-  { id: 'seccion-deportes', title: 'Deportes', note: 'Notas del día', color: 'DEPORTES' },
-  { id: 'seccion-cultura', title: 'Cultura y vida', note: 'Cine, música y arte', color: 'CULTURA' },
-  { id: 'seccion-breves', title: 'Breves', note: 'Noticias en un párrafo' },
-  { id: 'mercados', title: 'Mercados', note: 'Dólar, bolsa, bancos y metales', color: 'ECONOMIA' },
-  { id: 'quiosco', title: 'Quiosco', note: 'Portadas impresas de hoy' },
-  { id: 'agenda', title: 'Agenda del día', note: 'Hora de Lima' },
-  { id: 'deportes', title: 'Resultados y partidos', note: 'Fútbol, F1 y más', color: 'DEPORTES' },
-  { id: 'cultura', title: 'Cartelera de Lima', note: 'Teatro, conciertos y museos', color: 'CULTURA' },
+const SECTIONS_NAV: Array<{ slug: string; anchor?: string; title: string; note: string; color: string }> = [
+  { slug: 'peru', anchor: 'seccion-pol_pe', title: 'Perú', note: 'Política, Lima y regiones', color: 'POLITICA' },
+  { slug: 'economia', anchor: 'seccion-econ_pe', title: 'Economía y negocios', note: 'Bolsillo, empresas y finanzas', color: 'ECONOMIA' },
+  { slug: 'mercados', anchor: 'mercados', title: 'Mercados y banca', note: 'Dólar BCRP, BVL y 4 bancos', color: 'ECONOMIA' },
+  { slug: 'latam', anchor: 'seccion-latam', title: 'América Latina', note: 'Actualidad regional', color: 'POLITICA' },
+  { slug: 'mundo', anchor: 'seccion-mundo', title: 'Mundo', note: 'Geopolítica y comercio global', color: 'POLITICA' },
+  { slug: 'tecnologia', anchor: 'seccion-tech', title: 'Tecnología e IA', note: 'Chips, software e innovación', color: 'ECONOMIA' },
+  { slug: 'ciencia', anchor: 'seccion-ciencia', title: 'Ciencia y salud', note: 'Medicina, clima e investigación', color: 'CULTURA' },
+  { slug: 'deportes', anchor: 'seccion-deportes', title: 'Deportes', note: 'Liga 1, Europa, F1, NBA y tenis', color: 'DEPORTES' },
+  { slug: 'cultura', anchor: 'seccion-cultura', title: 'Cultura y vida', note: 'Cine, libros, música y cartelera', color: 'CULTURA' },
 ];
 
-/** Hoja con el índice del diario: cada fila lleva a su sección y cierra la hoja. */
-function SectionsSheet({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (id: string) => void }) {
+/** Hoja inferior con gesto nativo de arrastrar hacia abajo (con velocidad e inercia) y cierre por Escape. */
+function DraggableSheet({
+  open,
+  onClose,
+  labelledBy,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  labelledBy: string;
+  title: string;
+  children: ReactNode;
+}) {
   useModalOpen(open);
-  const [found, setFound] = useState<Array<(typeof PLACES)[number] & { count: string | null }>>([]);
+  const [dragY, setDragY] = useState(0);
+  const startRef = useRef<{ y: number; t: number; pointerId: number } | null>(null);
+
   useEffect(() => {
     if (!open) return;
-    setFound(
-      PLACES.flatMap((pl) => {
-        const el = document.getElementById(pl.id);
-        if (!el) return [];
-        const meta = el.querySelector(':scope > .front-section-h span')?.textContent ?? '';
-        const n = meta.match(/(\d+)\s+(notas?|noticias)/);
-        return [{ ...pl, count: n ? n[1]! : null }];
-      }),
-    );
+    setDragY(0);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
   if (!open) return null;
+
   return (
-    <div className="fixed inset-0 z-[92] flex items-end justify-center bg-[var(--scrim)]" role="dialog" aria-modal="true" aria-labelledby="sections-title" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[92] flex items-end justify-center bg-[var(--scrim)]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={labelledBy}
+      onClick={onClose}
+    >
       <div
-        className="modal-scroll max-h-[82dvh] w-full max-w-md rounded-t-sheet bg-paper-hi px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] shadow-[0_-14px_40px_rgba(0,0,0,0.22)]"
+        className="modal-scroll max-h-[84dvh] w-full max-w-md rounded-t-sheet bg-paper-hi px-5 pt-2.5 pb-[max(22px,env(safe-area-inset-bottom))] shadow-[0_-14px_40px_rgba(0,0,0,0.22)]"
+        style={{
+          transform: dragY ? `translateY(${dragY}px)` : 'translateY(0)',
+          transition: startRef.current ? 'none' : 'transform 240ms var(--ease-drawer)',
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        <i aria-hidden="true" className="mx-auto mb-3 block h-1 w-10 rounded-[2px] bg-rule-2" />
+        <div
+          className="cursor-grab py-2 active:cursor-grabbing"
+          style={{ touchAction: 'none' }}
+          onPointerDown={(e) => {
+            if (startRef.current) return;
+            startRef.current = { y: e.clientY, t: Date.now(), pointerId: e.pointerId };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!startRef.current || startRef.current.pointerId !== e.pointerId) return;
+            const dy = e.clientY - startRef.current.y;
+            setDragY(dy < 0 ? dy * 0.18 : dy);
+          }}
+          onPointerUp={(e) => {
+            if (!startRef.current || startRef.current.pointerId !== e.pointerId) return;
+            const dy = e.clientY - startRef.current.y;
+            const dt = Math.max(1, Date.now() - startRef.current.t);
+            const velocity = dy / dt;
+            startRef.current = null;
+            if (dy > 85 || velocity > 0.35) {
+              setDragY(0);
+              onClose();
+            } else {
+              setDragY(0);
+            }
+          }}
+          onPointerCancel={() => {
+            startRef.current = null;
+            setDragY(0);
+          }}
+        >
+          <i aria-hidden="true" className="mx-auto block h-1 w-10 rounded-full bg-rule-2" />
+        </div>
         <div className="flex items-baseline justify-between border-b-[3px] border-rule-strong pb-2">
-          <h2 id="sections-title" className="m-0 font-head text-[22px] leading-[1.15] font-extrabold tracking-[-0.02em] text-ink">
-            Secciones
+          <h2 id={labelledBy} className="m-0 font-head text-[22px] leading-[1.15] font-extrabold tracking-[-0.02em] text-ink">
+            {title}
           </h2>
-          <button type="button" onClick={onClose} className="min-h-10 px-2 font-head text-[14px] font-semibold text-muted">
+          <button type="button" onClick={onClose} className="pressable-editorial min-h-10 px-2 font-head text-[14px] font-semibold text-muted">
             Cerrar
           </button>
         </div>
-        <div className="mt-3 mb-2 flex flex-wrap gap-2">
-          <Link href="/en-vivo" onClick={onClose} className="rounded-cap bg-ink px-3.5 py-1.5 font-head text-[13.5px] font-bold text-paper no-underline">
-            ● En vivo
-          </Link>
-          <Link href="/buscar" onClick={onClose} className="rounded-cap border border-rule-2 px-3.5 py-1.5 font-head text-[13.5px] font-semibold text-ink no-underline">
-            Buscar en archivo
-          </Link>
-          <Link href="/hemeroteca" onClick={onClose} className="rounded-cap border border-rule-2 px-3.5 py-1.5 font-head text-[13.5px] font-semibold text-ink no-underline">
-            Hemeroteca
-          </Link>
-        </div>
-        <ul className="sections-index m-0 list-none p-0">
-          {found.map((pl) => (
-            <li key={pl.id} className={pl.color ? `sec-${pl.color}` : ''}>
-              <button type="button" onClick={() => onPick(pl.id)}>
-                <span className="si-title">{pl.title}</span>
-                <span className="si-note">{pl.note}</span>
-                {pl.count ? <span className="si-count num">{pl.count}</span> : null}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {children}
       </div>
     </div>
   );
 }
 
-type TabId = 'portada' | 'secciones' | 'mercados' | 'buscar' | 'tu';
+function SectionsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { bookmarkIds } = useReaderExtras();
+  return (
+    <DraggableSheet open={open} onClose={onClose} labelledBy="sections-title" title="Secciones">
+      <div className="mt-3 mb-2 flex flex-wrap gap-2">
+        <Link href="/en-vivo" onClick={onClose} className="pressable-editorial inline-flex min-h-10 items-center gap-1.5 rounded-cap bg-ink px-3.5 font-head text-[13.5px] font-bold text-paper no-underline">
+          <span className="inline-block h-2 w-2 rounded-full bg-eco" aria-hidden="true" />
+          En vivo
+        </Link>
+        <Link href="/guardados" onClick={onClose} className="pressable-editorial inline-flex min-h-10 items-center gap-1.5 rounded-cap border border-rule-2 px-3.5 font-head text-[13.5px] font-semibold text-ink no-underline">
+          Guardados{bookmarkIds.length ? ` (${bookmarkIds.length})` : ''}
+        </Link>
+        <Link href="/hemeroteca" onClick={onClose} className="pressable-editorial inline-flex min-h-10 items-center rounded-cap border border-rule-2 px-3.5 font-head text-[13.5px] font-semibold text-ink no-underline">
+          Hemeroteca
+        </Link>
+      </div>
+      <ul className="sections-index m-0 list-none p-0">
+        {SECTIONS_NAV.map((sec) => (
+          <li key={sec.slug} className={`sec-${sec.color}`}>
+            <Link
+              href={`/seccion/${sec.slug}`}
+              onClick={onClose}
+              className="flex min-h-[54px] items-center justify-between gap-3 border-l-[3px] border-sec py-2 pl-3 text-left no-underline active:bg-box"
+            >
+              <span>
+                <span className="block font-head text-[16.5px] leading-[1.2] font-bold text-ink">{sec.title}</span>
+                <span className="block text-[13px] text-muted">{sec.note}</span>
+              </span>
+              <span aria-hidden="true" className="font-head text-[16px] font-bold text-muted">
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </DraggableSheet>
+  );
+}
+
+function ReaderSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { authenticated, username, isAdmin, requestPin, openPrefs, logout } = useReaderSession();
+  const { bookmarkIds, fontScale, setFontScale, openInstallSheet } = useReaderExtras();
+  const [night, setNight] = useState(false);
+
+  useEffect(() => {
+    if (open) setNight(document.documentElement.dataset.ink === 'night');
+  }, [open]);
+
+  const toggleNight = () => {
+    const next = !night;
+    setNight(next);
+    document.documentElement.dataset.ink = next ? 'night' : 'day';
+    document.getElementById('theme-color')?.setAttribute('content', next ? '#141311' : '#F4F0E7');
+    try {
+      localStorage.setItem('meridiano:tinta', next ? 'night' : 'day');
+    } catch {}
+  };
+
+  return (
+    <DraggableSheet open={open} onClose={onClose} labelledBy="reader-sheet-title" title={authenticated ? username ?? 'Tu cuenta' : 'Tu lectura'}>
+      <div className="mt-4 space-y-3">
+        {authenticated ? (
+          <div className="flex items-center justify-between border-b border-rule pb-3">
+            <div>
+              <p className="m-0 font-head text-[14px] font-bold text-ink">{isAdmin ? 'Cuenta de editor' : 'Sesión activa'}</p>
+              <p className="m-0 text-[13px] text-muted">Tus temas y guardados se sincronizan en tus dispositivos.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openPrefs();
+              }}
+              className="pressable-editorial min-h-10 shrink-0 rounded-cap border border-rule-2 px-3.5 font-head text-[13.5px] font-bold text-ink"
+            >
+              Tus temas
+            </button>
+          </div>
+        ) : (
+          <div className="border-b border-rule pb-3.5">
+            <p className="m-0 text-[14.5px] leading-[1.45] text-ink-2">
+              Con tu cuenta, la portada prioriza tus temas y sincroniza tus noticias guardadas. Sin ella, la lees igual.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                requestPin('Con tu cuenta, la portada se arma con tus temas y sincroniza tus guardados.');
+              }}
+              className="pressable-editorial mt-3 min-h-11 w-full rounded-cap bg-ink font-head text-[14.5px] font-bold text-paper"
+            >
+              Entrar o crear cuenta
+            </button>
+          </div>
+        )}
+
+        <div className="divide-y divide-rule">
+          <Link
+            href="/guardados"
+            onClick={onClose}
+            className="flex min-h-[52px] items-center justify-between py-2 font-head text-[15.5px] font-bold text-ink no-underline active:bg-box"
+          >
+            <span>Noticias guardadas</span>
+            <span className="num text-[14px] font-semibold text-muted">{bookmarkIds.length} →</span>
+          </Link>
+
+          <div className="flex min-h-[52px] items-center justify-between py-2">
+            <span className="font-head text-[15.5px] font-bold text-ink">Tamaño de lectura</span>
+            <div className="inline-flex rounded-cap border border-rule-2 p-0.5">
+              {(
+                [
+                  ['normal', 'Normal'],
+                  ['large', 'Grande'],
+                ] as const
+              ).map(([scale, label]) => (
+                <button
+                  key={scale}
+                  type="button"
+                  aria-pressed={fontScale === scale}
+                  onClick={() => setFontScale(scale)}
+                  className={`min-h-8 rounded-cap px-3 font-head text-[13px] font-bold ${
+                    fontScale === scale ? 'bg-ink text-paper' : 'text-ink-2'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleNight}
+            className="flex min-h-[52px] w-full items-center justify-between py-2 text-left font-head text-[15.5px] font-bold text-ink active:bg-box"
+          >
+            <span>Apariencia</span>
+            <span className="text-[14px] font-semibold text-muted">{night ? 'Modo noche' : 'Modo día'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              openInstallSheet();
+            }}
+            className="flex min-h-[52px] w-full items-center justify-between py-2 text-left font-head text-[15.5px] font-bold text-ink active:bg-box"
+          >
+            <span>App y avisos 06:45</span>
+            <span className="text-[14px] font-semibold text-muted">Configurar →</span>
+          </button>
+
+          {authenticated ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                void logout();
+              }}
+              className="flex min-h-[50px] w-full items-center justify-between py-2 text-left font-head text-[15px] font-semibold text-down active:bg-box"
+            >
+              <span>Cerrar sesión</span>
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </DraggableSheet>
+  );
+}
+
+type TabId = 'portada' | 'secciones' | 'envivo' | 'buscar' | 'tu';
 
 const TABS: Array<{ id: TabId; label: string; icon: string }> = [
   { id: 'portada', label: 'Portada', icon: 'M3 4h10M3 8h10M3 12h6' },
   { id: 'secciones', label: 'Secciones', icon: 'M2.5 3h4.5v4.5H2.5zM9 3h4.5v4.5H9zM2.5 9.5h4.5V14H2.5zM9 9.5h4.5V14H9z' },
-  { id: 'mercados', label: 'Mercados', icon: 'M2 12l3.5-4 3 2.5L14 4' },
+  { id: 'envivo', label: 'En vivo', icon: 'M8 8m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4.5 4.5a5 5 0 0 0 0 7M11.5 4.5a5 5 0 0 1 0 7' },
   { id: 'buscar', label: 'Buscar', icon: 'M7 2.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 0 0 0-9zM10.4 10.4L14 14' },
   { id: 'tu', label: 'Tú', icon: 'M8 2.7a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 0 0 0-5.6zM2.8 14c.7-2.7 2.7-4.2 5.2-4.2s4.5 1.5 5.2 4.2' },
 ];
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function scrollToEl(el: Element | null) {
-  if (!el) return;
-  // Saltos largos (más de 3 pantallas) son instantáneos: un desplazamiento suave de 20 000 px tarda segundos.
-  const far = Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 3;
-  el.scrollIntoView({ behavior: reduced() || far ? 'auto' : 'smooth', block: 'start' });
+function routeToTab(pathname: string): TabId {
+  if (pathname === '/' || pathname.startsWith('/hemeroteca/')) return 'portada';
+  if (pathname.startsWith('/en-vivo')) return 'envivo';
+  if (pathname.startsWith('/buscar')) return 'buscar';
+  if (pathname.startsWith('/guardados')) return 'tu';
+  if (pathname.startsWith('/seccion/') || pathname.startsWith('/hemeroteca') || pathname.startsWith('/tema/')) return 'secciones';
+  return 'portada';
 }
 
 /**
- * Barra inferior de vidrio líquido para teléfonos (doc 08 §5.1): Portada · Secciones · Mercados ·
- * Buscar · Tú. La lente se desliza con un leve rebote, sigue al dedo si se arrastra sobre la barra,
- * y la barra se esconde al bajar y vuelve al subir. Solo existe bajo 861px.
+ * Barra inferior persistente en móvil/tablet (< 861px) en TODAS las páginas de El Meridiano:
+ * Portada · Secciones · En vivo · Buscar · Tú.
+ * Lente animada solo por GPU (`transform`), arrastre de dedo con captura de puntero y hojas nativas.
  */
 export function MobileSectionBar() {
-  const { authenticated, requestPin, openPrefs } = useReaderSession();
-  const [active, setActive] = useState<TabId>('portada');
+  const pathname = usePathname() ?? '/';
+  const router = useRouter();
   const [hidden, setHidden] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
-  const [sheet, setSheet] = useState(false);
-  const lockUntil = useRef(0);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const [readerOpen, setReaderOpen] = useState(false);
   const barRef = useRef<HTMLElement>(null);
   const lastIndex = useRef<number | null>(null);
+  const activePointer = useRef<number | null>(null);
 
-  // Pestaña activa según lo que se ve (pausada 1.6 s después de un toque, para no pelear con el scroll suave).
+  const active: TabId = sectionsOpen ? 'secciones' : readerOpen ? 'tu' : routeToTab(pathname);
+
+  // Al cambiar de ruta, asegura que la barra reaparezca arriba.
   useEffect(() => {
-    const targets: Array<[TabId, Element | null]> = [
-      ['portada', document.getElementById('portada')],
-      ['secciones', document.querySelector('.front-section')],
-      ['mercados', document.getElementById('mercados')],
-    ];
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (Date.now() < lockUntil.current) return;
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        const hit = visible && targets.find(([, el]) => el === visible.target);
-        if (hit) setActive(hit[0]);
-      },
-      { rootMargin: '-40% 0px -50% 0px' },
-    );
-    targets.forEach(([, el]) => el && io.observe(el));
-    return () => io.disconnect();
-  }, []);
+    setHidden(false);
+  }, [pathname]);
 
-  // Se esconde al bajar (más de 24px acumulados) y vuelve al subir (más de 14px) o cerca del inicio.
+  // Se esconde suavemente al bajar (>28px) y reaparece al subir (>14px) o cerca del tope.
   useEffect(() => {
     let last = window.scrollY;
     let acc = 0;
@@ -147,12 +330,12 @@ export function MobileSectionBar() {
       const y = window.scrollY;
       const dy = y - last;
       last = y;
-      if (y < 120) {
+      if (y < 100) {
         acc = 0;
         return setHidden(false);
       }
       acc = Math.sign(dy) === Math.sign(acc) ? acc + dy : dy;
-      if (acc > 24) setHidden(true);
+      if (acc > 28) setHidden(true);
       else if (acc < -14) setHidden(false);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -160,78 +343,94 @@ export function MobileSectionBar() {
   }, []);
 
   const go = (id: TabId) => {
-    lockUntil.current = Date.now() + 1600;
-    if (id !== 'buscar' && id !== 'tu' && id !== 'secciones') setActive(id);
-    if (id === 'portada') scrollToEl(document.getElementById('portada'));
-    if (id === 'secciones') setSheet(true);
-    if (id === 'mercados') scrollToEl(document.getElementById('mercados'));
+    if (id === 'portada') {
+      if (pathname === '/') window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+      else router.push('/');
+      return;
+    }
+    if (id === 'secciones') {
+      setReaderOpen(false);
+      setSectionsOpen(true);
+      return;
+    }
+    if (id === 'envivo') {
+      if (pathname === '/en-vivo') window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+      else router.push('/en-vivo');
+      return;
+    }
     if (id === 'buscar') {
-      const input = document.querySelector<HTMLInputElement>('input[type="search"], nav input');
-      window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
-      setTimeout(() => input?.focus(), reduced() ? 0 : 350);
+      if (pathname === '/buscar') {
+        window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+        document.querySelector<HTMLInputElement>('main input[type="search"]')?.focus();
+      } else {
+        router.push('/buscar');
+      }
+      return;
     }
     if (id === 'tu') {
-      if (authenticated) openPrefs();
-      else requestPin('Con tu cuenta, la portada se arma con tus temas y aprende de lo que lees. Sin ella, la lees igual.');
+      setSectionsOpen(false);
+      setReaderOpen(true);
     }
   };
 
-  // Deslizar el dedo sobre la barra: la lente sigue al dedo y la pestaña se activa al soltar.
   const indexAt = (clientX: number) => {
     const r = barRef.current!.getBoundingClientRect();
     return Math.max(0, Math.min(TABS.length - 1, Math.floor(((clientX - r.left) / r.width) * TABS.length)));
   };
-  const activeIndex = drag ?? TABS.findIndex((t) => t.id === active);
-
-  const pick = (target: string) => {
-    setSheet(false);
-    lockUntil.current = Date.now() + 1600;
-    setActive(target === 'portada' ? 'portada' : target === 'mercados' ? 'mercados' : 'secciones');
-    // Se espera a que la hoja se cierre y se libere el bloqueo de desplazamiento.
-    setTimeout(() => scrollToEl(document.getElementById(target)), 60);
-  };
+  const activeIndex = drag ?? Math.max(0, TABS.findIndex((t) => t.id === active));
 
   return (
     <>
-    <nav
-      ref={barRef}
-      aria-label="Navegación"
-      className={`mobile-bar ${hidden ? 'is-hidden' : ''} ${drag !== null ? 'is-dragging' : ''}`}
-      style={{ ['--active' as string]: activeIndex }}
-      onPointerDown={(e) => {
-        if (e.pointerType === 'mouse') return;
-        lastIndex.current = indexAt(e.clientX);
-      }}
-      onPointerMove={(e) => {
-        if (e.pointerType === 'mouse' || lastIndex.current === null) return;
-        const i = indexAt(e.clientX);
-        if (i !== lastIndex.current) {
-          if (drag === null) e.currentTarget.setPointerCapture(e.pointerId);
-          lastIndex.current = i;
-          setDrag(i);
-          navigator.vibrate?.(6);
-        }
-      }}
-      onPointerUp={() => {
-        if (drag !== null) go(TABS[drag]!.id);
-        setDrag(null);
-        lastIndex.current = null;
-      }}
-      onPointerCancel={() => {
-        setDrag(null);
-        lastIndex.current = null;
-      }}
-    >
-      {TABS.map((t) => (
-        <button key={t.id} type="button" aria-current={active === t.id ? 'true' : undefined} onClick={() => drag === null && go(t.id)}>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={t.icon} />
-          </svg>
-          <span>{t.label}</span>
-        </button>
-      ))}
-    </nav>
-    <SectionsSheet open={sheet} onClose={() => setSheet(false)} onPick={pick} />
+      <nav
+        ref={barRef}
+        aria-label="Navegación principal"
+        className={`mobile-bar ${hidden ? 'is-hidden' : ''} ${drag !== null ? 'is-dragging' : ''}`}
+        onPointerDown={(e) => {
+          if (e.pointerType === 'mouse' || activePointer.current !== null) return;
+          activePointer.current = e.pointerId;
+          lastIndex.current = indexAt(e.clientX);
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType === 'mouse' || activePointer.current !== e.pointerId || lastIndex.current === null) return;
+          const i = indexAt(e.clientX);
+          if (i !== lastIndex.current) {
+            if (drag === null) e.currentTarget.setPointerCapture(e.pointerId);
+            lastIndex.current = i;
+            setDrag(i);
+            navigator.vibrate?.(6);
+          }
+        }}
+        onPointerUp={(e) => {
+          if (activePointer.current !== e.pointerId) return;
+          if (drag !== null) go(TABS[drag]!.id);
+          setDrag(null);
+          lastIndex.current = null;
+          activePointer.current = null;
+        }}
+        onPointerCancel={() => {
+          setDrag(null);
+          lastIndex.current = null;
+          activePointer.current = null;
+        }}
+      >
+        <span
+          aria-hidden="true"
+          className="mobile-lens"
+          style={{
+            transform: `translateX(${activeIndex * 100}%) ${drag !== null ? 'scale(1.04, 0.94)' : 'scale(1)'}`,
+          }}
+        />
+        {TABS.map((t) => (
+          <button key={t.id} type="button" aria-current={active === t.id ? 'page' : undefined} onClick={() => drag === null && go(t.id)}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={t.icon} />
+            </svg>
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </nav>
+      <SectionsSheet open={sectionsOpen} onClose={() => setSectionsOpen(false)} />
+      <ReaderSheet open={readerOpen} onClose={() => setReaderOpen(false)} />
     </>
   );
 }

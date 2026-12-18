@@ -5,14 +5,12 @@ import type { DossierSemaform } from '@/types/meridiano';
 import type { EditionRow } from '@/lib/edition-mapping';
 import { arrangeFrontPage } from '@/lib/algorithm-engine';
 import { outletsOf } from '@/lib/labels';
-import { TerminalProvider } from '@/components/TerminalContext';
 import { MastheadAndTicker, type FrontFilters } from '@/components/MastheadAndTicker';
 import { LeadHeroDossier } from '@/components/LeadHeroDossier';
 import { OneMinuteBrief } from '@/components/OneMinuteBrief';
 import { FrontSections } from '@/components/FrontSections';
-import { InstallSheet, InstallStrip } from '@/components/InstallAndAlerts';
+import { InstallStrip } from '@/components/InstallAndAlerts';
 import { buildFrontSections } from '@/lib/front-sections';
-import { MobileSectionBar } from '@/components/MobileSectionBar';
 import { DossierCard } from '@/components/DossierCard';
 import { CausalMarketChart } from '@/components/CausalMarketChart';
 import { PeruvianBigFourBanksTable } from '@/components/PeruvianBigFourBanksTable';
@@ -25,8 +23,8 @@ import { LimaCultureAgenda } from '@/components/LimaCultureAgenda';
 import { DossierSemaformDrawer, type LangMode } from '@/components/DossierSemaformDrawer';
 import { AskAiConsole, type ConsoleMode } from '@/components/AskAiConsole';
 import { CognitiveMirrorPanel } from '@/components/CognitiveMirrorPanel';
-import { DayOneCalibrationModal } from '@/components/DayOneCalibrationModal';
-import { PinDialog, ReaderSessionProvider, useReaderSession } from '@/components/ReaderSession';
+import { useReaderSession } from '@/components/ReaderSession';
+import { useReaderExtras } from '@/components/AppProviders';
 import { useEditorialTelemetry } from '@/hooks/useEditorialTelemetry';
 import { useKeyboardNavigation } from '@/hooks/useKeyboardNavigation';
 
@@ -206,12 +204,7 @@ function ArchiveContinuation({
 
 function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageProps) {
   const { profile, isAdmin, prefs } = useReaderSession();
-  const [installOpen, setInstallOpen] = useState(false);
-  useEffect(() => {
-    const open = () => setInstallOpen(true);
-    window.addEventListener('meridiano:instalar', open);
-    return () => window.removeEventListener('meridiano:instalar', open);
-  }, []);
+  const { openInstallSheet } = useReaderExtras();
   const showMarkets = isAdmin || Boolean(prefs?.showMarkets) || Boolean(prefs?.topics.includes('MERCADOS'));
   const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '' });
   const [active, setActive] = useState<DossierSemaform | null>(null);
@@ -341,15 +334,25 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
           </aside>
 
           <section id="portada" aria-label="Dossiers del día" className="col col-center">
+            {!unfiltered ? (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2.5 text-[14px]">
+                <span className="text-ink-2">
+                  Mostrando <b className="num text-ink">{arranged.length}</b> {arranged.length === 1 ? 'noticia' : 'noticias'} con filtro activo
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFilters({ geo: 'TODO', category: null, thread: null, query: '' })}
+                  className="pressable-editorial rounded-cap border border-rule-2 px-3 py-1 font-head text-[13px] font-bold text-ink hover:bg-box"
+                >
+                  Ver toda la portada ✕
+                </button>
+              </div>
+            ) : null}
             {lead ? (
               <>
-                {unfiltered ? (
-                  <>
-                    <InstallStrip onOpen={() => setInstallOpen(true)} />
-                    <OneMinuteBrief items={edition.one_minute_brief ?? []} onOpen={openById} />
-                  </>
-                ) : null}
+                {unfiltered ? <OneMinuteBrief items={edition.one_minute_brief ?? []} onOpen={openById} /> : null}
                 <LeadHeroDossier dossier={lead.dossier} onOpen={openDossier} focused={focusedId === lead.dossier.id} />
+                {unfiltered ? <InstallStrip onOpen={openInstallSheet} /> : null}
                 <div className="stories">
                   {storyLayout.map((item) =>
                     item.kind === 'audit' ? (
@@ -436,14 +439,14 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
         ) : null}
 
         <p className="mt-4 hidden border-t border-rule pt-2 text-[12.5px] text-muted [@media(pointer:fine)]:block">
-          J / K para moverte · Enter abre · L alterna ES ⇄ EN · Esc cierra · Ctrl K pregunta al analista
+          J / K para moverte · Enter abre · L alterna ES ⇄ EN · Esc cierra{isAdmin ? ' · Ctrl K pregunta al analista' : ''}
         </p>
 
         <footer className="border-t-[3px] border-rule-strong py-4 text-[13px] leading-[1.45] text-muted">
           Datos: BCRP, FRED, BVL, NYSE vía Yahoo Finance, SBS, ESPN, Jolpica F1, Kiosko.net, Teleticket, MALI y Open-Meteo
           {totalOutlets ? ` · Prensa: ${totalOutlets} medios` : ''}. Última actualización:{' '}
           {edition.updated_at.slice(0, 16).replace('T', ' ')} UTC.{' '}
-          <button type="button" onClick={() => setInstallOpen(true)} className="font-semibold text-ink underline underline-offset-2">
+          <button type="button" onClick={openInstallSheet} className="font-semibold text-ink underline underline-offset-2">
             App para tu celular y avisos
           </button>
         </footer>
@@ -459,20 +462,10 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
         onNext={active && neighbors.next ? () => openDossier(neighbors.next!) : undefined}
       />
       <AskAiConsole open={isAdmin && consoleState.open} initialMode={consoleState.mode} onClose={() => setConsoleState((s) => ({ ...s, open: false }))} />
-      <MobileSectionBar />
-      <InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} />
-      <DayOneCalibrationModal />
-      <PinDialog />
     </>
   );
 }
 
 export function FrontPage(props: FrontPageProps) {
-  return (
-    <ReaderSessionProvider>
-      <TerminalProvider>
-        <FrontPageInner {...props} />
-      </TerminalProvider>
-    </ReaderSessionProvider>
-  );
+  return <FrontPageInner {...props} />;
 }

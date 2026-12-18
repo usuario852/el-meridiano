@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import type { DossierSemaform } from '@/types/meridiano';
 import { FRONT_SECTIONS, sectionOf, type FrontLayout } from '@/lib/front-sections';
+import { stripInlineMarkdown } from '@/lib/labels';
 import { DossierCard } from '@/components/DossierCard';
 import { StoryTime } from '@/components/StoryByline';
 
@@ -17,15 +18,16 @@ interface Shared {
   onOpen: (d: DossierSemaform) => void;
 }
 
-/** Retícula editorial de ancho completo (3 col escritorio, 2 tablet, 1 móvil); la primera nota va ancha. */
+/** Retícula editorial de ancho completo (3 col escritorio, 2 tablet, 1 móvil); usa ancha solo si equilibra la fila sin huérfanas. */
 function SectionGrid({ items, shared }: { items: Item[]; shared: Shared }) {
+  const useWideLead = items.length >= 2 && (items.length + 1) % 3 === 0;
   return (
     <div className="portal-grid">
       {items.map((a, i) => (
         <DossierCard
           key={a.dossier.id}
           dossier={a.dossier}
-          wide={i === 0 && items.length >= 3}
+          wide={i === 0 && useWideLead}
           read={shared.readIds.has(a.dossier.id)}
           onOpen={shared.onOpen}
           focused={shared.focusedId === a.dossier.id}
@@ -92,7 +94,7 @@ export function FrontSections({ layout, ...shared }: { layout: FrontLayout<Item>
                     {d.headlineEs}
                   </button>
                 </h3>
-                <p className="breve-text">{d.verifiedFactsParagraphsEs[0] ?? d.deckSummaryEs}</p>
+                <p className="breve-text">{stripInlineMarkdown(d.verifiedFactsParagraphsEs[0] ?? d.deckSummaryEs)}</p>
               </li>
             ))}
           </ol>

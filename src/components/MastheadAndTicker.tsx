@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DossierCategory, EditionMasterPayload, ElasticityMode, MacroThreadSlug, MarketsSnapshot } from '@/types/meridiano';
 import { CATEGORY_LABEL } from '@/lib/labels';
 import { changeArrow, changeTone, fmtNumber, fmtPrice } from '@/lib/format';
 import { hourMinuteLima, LIMA_TIME_ZONE } from '@/lib/lima-time';
 import { useReaderSession } from '@/components/ReaderSession';
+import { useReaderExtras } from '@/components/AppProviders';
 
 export type GeoFilter = 'TODO' | 'PERU' | 'MUNDO';
 
@@ -50,8 +51,15 @@ function dateParts(editionDate: string) {
   const long = new Intl.DateTimeFormat('es-PE', { timeZone: LIMA_TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     .format(date)
     .replace(/,/g, '');
+  const compact = new Intl.DateTimeFormat('es-PE', { timeZone: LIMA_TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short' })
+    .format(date)
+    .replace(/,/g, '');
   const [y, m, d] = editionDate.split('-');
-  return { long: long.charAt(0).toUpperCase() + long.slice(1), short: `${d}.${m}.${y}` };
+  return {
+    long: long.charAt(0).toUpperCase() + long.slice(1),
+    compact: compact.charAt(0).toUpperCase() + compact.slice(1),
+    short: `${d}.${m}.${y}`,
+  };
 }
 
 /** Ícono ilustrado del clima: sol, nube o ambos según el texto de condición. */
@@ -92,8 +100,12 @@ function ProgressBar({ editionDate, totalMain }: { editionDate: string; totalMai
   const fraction = totalMain ? Math.min(1, opened / totalMain) : 0;
   return (
     <div
-      className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-eco"
-      style={{ transform: `scaleX(${fraction})`, transition: 'transform 380ms var(--ease-out)' }}
+      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-eco"
+      style={{
+        transform: `scaleX(${fraction})`,
+        opacity: fraction > 0 ? 1 : 0,
+        transition: 'transform 380ms var(--ease-out), opacity 200ms ease',
+      }}
       role="progressbar"
       aria-label="Progreso de lectura de la edición"
       aria-valuemin={0}
@@ -189,6 +201,9 @@ function AccountButton() {
             {isAdmin ? 'Editor · ' : ''}
             {username}
           </span>
+          <Link href="/guardados" role="menuitem" onClick={() => setMenu(false)} className="flex min-h-10 items-center justify-between rounded-float px-2.5 font-head font-semibold text-ink no-underline hover:bg-box">
+            <span>Guardados</span>
+          </Link>
           <button
             type="button"
             role="menuitem"
@@ -257,7 +272,9 @@ export function MastheadAndTicker({
 }) {
   const set = (patch: Partial<FrontFilters>) => onFilters({ ...filters, ...patch });
   const { isAdmin } = useReaderSession();
-  const { long, short } = dateParts(editionDate);
+  const { bookmarkIds } = useReaderExtras();
+  const { long, compact, short } = dateParts(editionDate);
+  const tickerRef = useRef<HTMLDivElement>(null);
   const [nextPulse, setNextPulse] = useState<string | null>(null);
   useEffect(() => {
     const now = hourMinuteLima();
@@ -272,24 +289,39 @@ export function MastheadAndTicker({
       <ProgressBar editionDate={editionDate} totalMain={mainDossierCount} />
 
       {/* Franja superior en papel */}
-      <div className="flex items-center justify-between gap-3 border-b border-rule py-2.5 text-[13.5px] text-ink-2 max-[600px]:py-1.5">
-        <div className="flex min-w-0 flex-wrap gap-x-3.5 gap-y-1">
-          <b className="truncate font-semibold text-ink first-letter:uppercase">{long}</b>
-          <span className="max-[600px]:hidden">Lima, Perú</span>
+      <div className="flex items-center justify-between gap-2 border-b border-rule py-2.5 text-[13.5px] text-ink-2 max-[600px]:py-1.5">
+        <div className="flex min-w-0 items-baseline gap-x-3 whitespace-nowrap">
+          <b className="hidden truncate font-semibold text-ink first-letter:uppercase min-[601px]:inline">{long}</b>
+          <b className="font-semibold text-ink first-letter:uppercase min-[601px]:hidden">{compact}</b>
+          <span className="hidden min-[861px]:inline">Lima, Perú</span>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 max-[600px]:gap-0.5">
-          <Link href="/en-vivo" className={CAP_BTN} aria-label="Últimas noticias en vivo">
+        <div className="flex shrink-0 items-center gap-1.5 max-[600px]:gap-1">
+          <Link
+            href="/en-vivo"
+            className="pressable-editorial inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-cap border border-rule-2 px-2.5 py-1 font-head text-[12.5px] font-bold text-ink no-underline max-[600px]:min-h-9 max-[600px]:px-2.5 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-box"
+            aria-label="Últimas noticias en vivo"
+          >
             <span className="inline-block h-2 w-2 rounded-full bg-eco" aria-hidden="true" />
-            <span className="max-[600px]:sr-only">En vivo</span>
+            <span>En vivo</span>
           </Link>
-          <Link href="/buscar" className={CAP_BTN} aria-label="Buscar en toda la hemeroteca">
+          <Link href="/buscar" className={`${CAP_BTN} max-[600px]:hidden`} aria-label="Buscar en toda la hemeroteca">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="h-3.5 w-3.5">
               <circle cx="7" cy="7" r="4.6" />
               <path d="m10.5 10.5 4 4" />
             </svg>
             <span className="max-[600px]:sr-only">Archivo</span>
           </Link>
-          <Link href="/hemeroteca" className={CAP_BTN} aria-label="Hemeroteca">
+          <Link
+            href="/guardados"
+            className="pressable-editorial hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-cap px-2.5 py-1 font-head text-[13px] font-semibold text-ink no-underline min-[768px]:inline-flex [@media(hover:hover)_and_(pointer:fine)]:hover:bg-box"
+            aria-label="Noticias guardadas"
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
+              <path d="M3.5 2.5h9v11.5L8 11l-4.5 3V2.5z" />
+            </svg>
+            <span>Guardados{bookmarkIds.length ? ` (${bookmarkIds.length})` : ''}</span>
+          </Link>
+          <Link href="/hemeroteca" className={`${CAP_BTN} max-[600px]:hidden`} aria-label="Hemeroteca">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
               <rect x="2" y="3" width="12" height="11" rx="1.5" />
               <path d="M2 6.5h12M5 1.5v3M11 1.5v3" />
@@ -374,8 +406,8 @@ export function MastheadAndTicker({
         <span className="num max-[600px]:hidden">Lima, {short}</span>
       </div>
 
-      {/* Navegación de secciones (0 ms) */}
-      <nav aria-label="Secciones y filtros" className="fade-edge relative flex items-center gap-[22px] overflow-x-auto border-b border-rule">
+      {/* Navegación de secciones (0 ms): «Portada» limpia todos los filtros activos. */}
+      <nav aria-label="Secciones y filtros" className="fade-edge relative flex items-center gap-[18px] overflow-x-auto border-b border-rule">
         <div role="group" aria-label="Geografía" className="flex gap-0.5 whitespace-nowrap">
           {(
             [
@@ -383,11 +415,24 @@ export function MastheadAndTicker({
               ['PERU', 'Perú'],
               ['MUNDO', 'Mundo'],
             ] as const
-          ).map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={filters.geo === key} onClick={() => set({ geo: key })} className={`${navBtn(filters.geo === key)} text-ink-2`}>
-              {label}
-            </button>
-          ))}
+          ).map(([key, label]) => {
+            const isActive = key === 'TODO' ? filters.geo === 'TODO' && !filters.category && !filters.thread && !filters.query : filters.geo === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() =>
+                  key === 'TODO'
+                    ? onFilters({ geo: 'TODO', category: null, thread: null, query: '' })
+                    : set({ geo: key })
+                }
+                className={`${navBtn(isActive)} text-ink-2`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
         <div role="group" aria-label="Sección" className="flex gap-0.5 whitespace-nowrap">
           {(Object.keys(CATEGORY_LABEL) as DossierCategory[]).map((c) => (
@@ -433,23 +478,35 @@ export function MastheadAndTicker({
         </label>
       </nav>
 
-      {/* Franja de mercados sobre papel */}
-      <div aria-label="Mercados al cierre" className="fade-edge flex items-baseline gap-[26px] overflow-x-auto border-b border-rule py-[9px] text-[14px] whitespace-nowrap">
-        <span className="font-head text-[12px] font-extrabold tracking-[0.06em] uppercase">Mercados</span>
-        {STRIP.map(({ symbol, label }) => {
-          const a = markets.assets.find((x) => x.symbol === symbol);
-          if (!a) return null;
-          const price = a.unit === 'S/' ? fmtNumber(a.price, 3) : a.unit === 'pts' ? fmtNumber(a.price, 0) : fmtPrice(a.price, a.unit).replace('$', 'US$ ');
-          return (
-            <span key={symbol} className="num inline-flex items-baseline gap-1.5">
-              <span className="text-muted">{label}</span>
-              <b className="font-semibold">{price}</b>
-              <span className={`text-[13px] ${changeTone(a.changePercent)}`}>
-                {changeArrow(a.changePercent)} {fmtNumber(Math.abs(a.changePercent), 2)}%
+      {/* Franja de mercados sobre papel con control discreto para avanzar hacia metales y Bitcoin */}
+      <div className="relative border-b border-rule">
+        <div ref={tickerRef} aria-label="Mercados al cierre" className="fade-edge flex items-baseline gap-[24px] overflow-x-auto py-[9px] pr-10 text-[14px] whitespace-nowrap">
+          <Link href="/seccion/mercados" className="font-head text-[12px] font-extrabold tracking-[0.06em] text-ink uppercase no-underline hover:underline">
+            Mercados
+          </Link>
+          {STRIP.map(({ symbol, label }) => {
+            const a = markets.assets.find((x) => x.symbol === symbol);
+            if (!a) return null;
+            const price = a.unit === 'S/' ? fmtNumber(a.price, 3) : a.unit === 'pts' ? fmtNumber(a.price, 0) : fmtPrice(a.price, a.unit).replace('$', 'US$ ');
+            return (
+              <span key={symbol} className="num inline-flex items-baseline gap-1.5">
+                <span className="text-muted">{label}</span>
+                <b className="font-semibold">{price}</b>
+                <span className={`text-[13px] ${changeTone(a.changePercent)}`}>
+                  {changeArrow(a.changePercent)} {fmtNumber(Math.abs(a.changePercent), 2)}%
+                </span>
               </span>
-            </span>
-          );
-        })}
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          aria-label="Ver más mercados en la franja"
+          onClick={() => tickerRef.current?.scrollBy({ left: 260, behavior: 'smooth' })}
+          className="pressable-editorial hidden h-7 w-7 items-center justify-center rounded-full border border-rule-2 bg-paper-hi font-head text-[15px] font-bold text-ink shadow-sm min-[601px]:absolute min-[601px]:top-1/2 min-[601px]:right-0 min-[601px]:flex min-[601px]:-translate-y-1/2"
+        >
+          ›
+        </button>
       </div>
     </header>
   );

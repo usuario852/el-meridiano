@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DossierSemaform, InlineTickerPill } from '@/types/meridiano';
 import { fmtNumber } from '@/lib/format';
+import { cleanOutletName } from '@/lib/labels';
 
 /**
  * Imagen de un dossier (MD #2 v1.2 §5): FOTO REAL → GRÁFICO DE DATOS → ILUSTRACIÓN → LÁMINA.
@@ -234,7 +235,7 @@ export function DossierMedia({ dossier, variant }: { dossier: DossierSemaform; v
             />
           </div>
           <Caption>
-            <b className="font-semibold text-ink-2">{visual.credit.replace(/^Foto:\s*/i, 'Foto: ')}</b>
+            <b className="font-semibold text-ink-2">Foto: {cleanOutletName(visual.credit.replace(/^Foto:\s*/i, ''))}</b>
           </Caption>
         </figure>
       );

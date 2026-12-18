@@ -39,7 +39,14 @@ function resolveSeries(markets: MarketsSnapshot, selection: ReturnType<typeof us
   }
   const asset = markets.assets.find((a) => a.symbol === selection.symbol) ?? markets.assets[0];
   if (!asset) return null;
-  return { title: asset.name, symbol: asset.symbol, unit: asset.unit, price: asset.price, history: asset.history, markers: asset.eventMarkers };
+  return {
+    title: asset.name.replace(/\s*\(venta\)$/i, ''),
+    symbol: asset.symbol,
+    unit: asset.unit,
+    price: asset.price,
+    history: asset.history,
+    markers: asset.eventMarkers,
+  };
 }
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];

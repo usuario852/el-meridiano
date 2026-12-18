@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Libre_Franklin, Source_Sans_3 } from 'next/font/google';
 import { EditorialInkFilter } from '@/components/EditorialInkFilter';
+import { AppProviders } from '@/components/AppProviders';
 import './globals.css';
 import './portada.css';
 import './modulos.css';
@@ -25,6 +26,11 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F4F0E7' },
+    { media: '(prefers-color-scheme: dark)', color: '#141311' },
+  ],
 };
 
 /**
@@ -43,7 +49,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <EditorialInkFilter />
-        {children}
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

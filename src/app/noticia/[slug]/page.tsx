@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PortalHeader } from '@/components/PortalHeader';
 import { DossierMedia } from '@/components/DossierMedia';
+import { ArticleActions } from '@/components/ArticleActions';
 import { KeyFacts, StoryByline, UpdateNote } from '@/components/StoryByline';
 import { loadDossierBySlugOrId } from '@/lib/edition-loader';
-import { CATEGORY_LABEL, GEO_LABEL, outletsOf, sourcesCountLabel } from '@/lib/labels';
+import { CATEGORY_LABEL, GEO_LABEL, cleanOutletName, outletsOf, sourcesCountLabel } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
 import { dossierSlug } from '@/lib/edition-rules';
 
@@ -57,6 +58,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           </h1>
           <p className="standfirst mt-3">{dossier.deckSummaryEs}</p>
           <StoryByline dossier={dossier} />
+          <ArticleActions dossierId={dossier.id} title={dossier.headlineEs} />
 
           <div className="my-5">
             <DossierMedia dossier={dossier} variant="drawer" />
@@ -86,13 +88,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
           {dossier.quotes.length ? (
             <section aria-label="Quién lo dijo" className="mt-8 border-t-[3px] border-rule-strong pt-4">
-              <h2 className="m-0 mb-3 font-head text-[19px] font-extrabold text-ink">Quién lo dijo</h2>
-              <div className="space-y-4">
+              <h2 className="m-0 mb-4 font-head text-[19px] font-extrabold text-ink">Quién lo dijo</h2>
+              <div className="space-y-5">
                 {dossier.quotes.map((q, i) => (
-                  <blockquote key={i} className="m-0 border-l-[3px] border-sec pl-4">
+                  <blockquote key={i} className="m-0 border-l-[3px] border-sec bg-paper-hi py-2.5 pr-4 pl-4">
                     <p className="m-0 font-head text-[19px] leading-[1.35] text-ink">“{q.quoteEs}”</p>
-                    <footer className="mt-1.5 text-[14px] text-muted">
-                      <b className="text-ink">{q.speakerName}</b>, {q.speakerRole} · citado por {q.sourceOutlet}
+                    <footer className="mt-2 text-[14px] text-muted">
+                      <b className="text-ink">{q.speakerName}</b>, {q.speakerRole} · citado por {cleanOutletName(q.sourceOutlet)}
                     </footer>
                   </blockquote>
                 ))}
@@ -142,7 +144,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               {dossier.sourceMatrix.map((s) => (
                 <li key={s.url} className="py-3">
                   <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-head text-[16px] font-bold text-ink underline decoration-rule-2 underline-offset-4 hover:decoration-ink">
-                    {s.outletName}: {s.originalHeadline} ↗
+                    {cleanOutletName(s.outletName)}: {s.originalHeadline} ↗
                   </a>
                   <p className="mt-1 mb-0 text-[14px] text-ink-2">{s.angleSummaryEs}</p>
                   <p className="mt-1 mb-0 text-[12.5px] text-muted">

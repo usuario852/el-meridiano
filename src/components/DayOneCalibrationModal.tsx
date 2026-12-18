@@ -24,7 +24,6 @@ export function DayOneCalibrationModal() {
   const open = authenticated && (prefsOpen || (calibrated === false && !dismissed));
   useModalOpen(open);
 
-  // Al abrir, parte de lo que el lector ya eligió.
   useEffect(() => {
     if (!open) return;
     setStep(1);
@@ -34,7 +33,15 @@ export function DayOneCalibrationModal() {
     setTeam(prefs?.team ? (known ? prefs.team : 'otro') : null);
     setOtherTeam(prefs?.team && !known ? prefs.team : '');
     setShowMarkets(prefs?.showMarkets ?? false);
-  }, [open, prefs]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDismissed(true);
+        closePrefs();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, prefs, closePrefs]);
 
   if (!open) return null;
 
@@ -63,8 +70,8 @@ export function DayOneCalibrationModal() {
     `instant min-h-11 rounded-cap border px-4 text-left font-head text-[15px] font-semibold ${on ? 'border-ink bg-ink text-paper' : 'border-rule-2 bg-paper text-ink'}`;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="calibration-title">
-      <div className="flex h-[100dvh] w-full max-w-3xl flex-col bg-paper-hi shadow-[0_24px_70px_rgba(0,0,0,0.28)] sm:h-auto sm:max-h-[92dvh] sm:rounded-modal">
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="calibration-title" onClick={close}>
+      <div className="flex h-[100dvh] w-full max-w-3xl flex-col bg-paper-hi shadow-[0_24px_70px_rgba(0,0,0,0.28)] sm:h-auto sm:max-h-[92dvh] sm:rounded-modal" onClick={(e) => e.stopPropagation()}>
         <header className="shrink-0 border-b border-rule px-5 pt-[max(16px,env(safe-area-inset-top))] pb-3 sm:pt-4">
           <p className="m-0 font-head text-[13px] font-bold text-eco">Arma tu portada · Paso {step} de 2</p>
           <h2 id="calibration-title" className="mt-1 mb-0 font-head text-[24px] leading-[1.1] font-extrabold tracking-[-0.02em] text-ink">
@@ -73,7 +80,7 @@ export function DayOneCalibrationModal() {
           <p className="mt-1.5 mb-0 text-[15px] leading-[1.4] text-ink-2">
             {step === 1
               ? 'Marca los que quieras ver más arriba. Las noticias grandes del día siempre aparecen, elijas lo que elijas.'
-              : 'Si sigues a un club, sus noticias suben en tu portada. Los mercados (dólar, bolsa, bancos) solo se destacan si los pides.'}
+              : 'Si sigues a un club, sus noticias suben en tu portada. También puedes desplegar todas las tablas de divisas y metales desde el inicio.'}
           </p>
         </header>
 

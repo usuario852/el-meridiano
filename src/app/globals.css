@@ -179,6 +179,19 @@
 
   /* Los controles heredan la familia de su contexto (test 1 v1.2: cero familias del sistema). */
   button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  button,
   input,
   select,
   textarea {
@@ -526,6 +539,13 @@ html [data-vaul-drawer] {
 html [data-vaul-overlay] {
   transition-duration: 380ms;
   animation-duration: 380ms;
+}
+
+/* Escala de lectura grande elegida por el lector (A+ en Drawer, /noticia y hoja «Tú»). */
+[data-read-scale="large"] .facts p,
+[data-read-scale="large"] .dr-intro .standfirst {
+  font-size: 20.5px;
+  line-height: 1.68;
 }
 
 /* Acciones de teclado (Enter / Esc): el Drawer abre y cierra en 0 ms (MD #2 §6.1). */
