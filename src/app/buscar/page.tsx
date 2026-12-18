@@ -22,6 +22,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         color="ECONOMIA"
       />
       <PortalFeedView
+        key={q || '__all__'}
         initialItems={items}
         initialHasMore={hasMore}
         apiParams={{ q: q || undefined, mode: 'recent' }}

@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { DossierSemaform, EditionMasterPayload, MarketsSnapshot } from '@/types/meridiano';
 import { DossierCard } from '@/components/DossierCard';
@@ -50,6 +50,12 @@ function PortalFeedInner({
   const [queryInput, setQueryInput] = useState(initialQuery);
   const [active, setActive] = useState<DossierSemaform | null>(null);
   const [lang, setLang] = useState<LangMode>('ES');
+
+  useEffect(() => {
+    setItems(initialItems);
+    setHasMore(initialHasMore);
+    setQueryInput(initialQuery);
+  }, [initialItems, initialHasMore, initialQuery]);
 
   const telemetry = useEditorialTelemetry(active);
   const thesisRefA = useMemo(() => telemetry.thesisRef('A'), [telemetry]);

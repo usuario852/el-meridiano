@@ -234,8 +234,11 @@ export async function loadDossiersFeed({
 
   const qText = query?.trim() ?? '';
   const tagText = tag?.trim() ?? '';
-  const needsMemoryFilter = Boolean(section && ['mercados', 'latam', 'mundo', 'tecnologia', 'ciencia', 'politica'].includes(section)) || Boolean(tagText);
-  const fetchWindow = needsMemoryFilter ? Math.min(450, (safeOffset + safeLimit) * 4 + 80) : safeLimit + 1;
+  const needsMemoryFilter =
+    Boolean(section && ['mercados', 'latam', 'mundo', 'tecnologia', 'ciencia', 'politica'].includes(section)) ||
+    Boolean(tagText) ||
+    Boolean(qText);
+  const fetchWindow = needsMemoryFilter ? Math.min(500, Math.max(250, (safeOffset + safeLimit) * 4 + 120)) : safeLimit + 1;
 
   let q = supabase.from('dossiers').select('*').gte('edition_date', daysAgoIsoLima(qText || tagText ? 90 : daysBack));
   if (excludeEditionDate) q = q.neq('edition_date', excludeEditionDate);
@@ -245,11 +248,6 @@ export async function loadDossiersFeed({
   else if (section === 'economia') q = q.eq('category', 'ECONOMIA');
   else if (section === 'peru') q = q.in('geography', ['PERU', 'AMBOS']);
   else if (section === 'latam' || section === 'mundo') q = q.eq('geography', 'MUNDO');
-
-  if (qText) {
-    const escaped = qText.replace(/[%_(),]/g, ' ').trim();
-    if (escaped) q = q.or(`headline_es.ilike.%${escaped}%,deck_summary_es.ilike.%${escaped}%`);
-  }
 
   if (mode === 'live') {
     q = q.order('created_at', { ascending: false });
@@ -265,6 +263,24 @@ export async function loadDossiersFeed({
   let dossiers = (data as DossierRow[]).map(rowToDossier).map(withSlug);
 
   if (section) dossiers = dossiers.filter((d) => matchesPortalSection(d, section));
+  if (qText) {
+    const tokens = qText
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .split(/\s+/)
+      .filter((t) => t.length >= 2);
+    if (tokens.length) {
+      dossiers = dossiers.filter((d) => {
+        const hay = [d.headlineEs, d.deckSummaryEs, ...d.tags, d.team ?? '', ...d.verifiedFactsParagraphsEs.slice(0, 2)]
+          .join(' ')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return tokens.every((t) => hay.includes(t));
+      });
+    }
+  }
   if (tagText) {
     const needle = tagText.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     dossiers = dossiers.filter((d) => {

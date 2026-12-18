@@ -42,7 +42,7 @@ export function PortalHeader({
         </div>
       </div>
 
-      <nav aria-label="Secciones de El Meridiano" className="fade-edge flex items-center gap-1 overflow-x-auto border-b-[3px] border-rule-strong">
+      <nav aria-label="Secciones de El Meridiano" className="fade-edge flex items-center gap-0.5 overflow-x-auto border-b-[3px] border-rule-strong pr-4">
         {NAV_LINKS.map((item) => {
           const isActive = activeKey === item.key;
           return (
@@ -50,7 +50,7 @@ export function PortalHeader({
               key={item.key}
               href={item.href}
               aria-current={isActive ? 'page' : undefined}
-              className={`instant whitespace-nowrap border-b-4 px-2.5 pt-2.5 pb-2 font-head text-[14.5px] font-semibold ${
+              className={`instant whitespace-nowrap border-b-4 px-2 pt-2.5 pb-2 font-head text-[13.5px] font-semibold ${
                 isActive ? 'border-eco text-ink' : 'border-transparent text-ink-2 hover:text-ink'
               }`}
             >
