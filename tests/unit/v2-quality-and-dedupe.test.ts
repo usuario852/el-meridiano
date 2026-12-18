@@ -17,6 +17,7 @@ import {
 import { clusterVectorsByCentroid } from '@/lib/semantic-merge';
 import { computeEditorialScore, selectBalancedClusters } from '@/lib/importance';
 import { dossierSlug, leadCandidates } from '@/lib/edition-rules';
+import { sanitizeForPostgres } from '@/lib/edition-store';
 
 const nowIso = '2026-12-17T12:00:00.000Z';
 const makeArticle = (p: Partial<RawArticle>): RawArticle => ({
@@ -201,5 +202,18 @@ describe('v2.0 Ranking calibrado, frescura y balance por sección/país', () => 
     );
     assert.equal(picked.length, 1);
     assert.equal(picked[0]!.firstReportedAt, '2026-12-17T12:00:00Z');
+  });
+
+  it('sanitizeForPostgres limpia bytes NUL y surrogates UTF-16 rotos conservando emojis válidos', () => {
+    const brokenSlice = 'Perú 🔥'.slice(0, 6); // corta el par surrogate de 🔥 por la mitad
+    const dirty = {
+      headline: `Dólar\u0000 sube\u0007 en Lima\n${brokenSlice}`,
+      nested: [{ note: 'Texto válido 🇵🇪 y acentos áéíóúñ', trailingLow: '\udd25fin' }],
+    };
+    const clean = sanitizeForPostgres(dirty);
+    assert.equal(clean.headline, 'Dólar sube en Lima\nPerú ');
+    assert.equal(clean.nested[0]!.note, 'Texto válido 🇵🇪 y acentos áéíóúñ');
+    assert.equal(clean.nested[0]!.trailingLow, 'fin');
+    assert.doesNotMatch(JSON.stringify(clean), /\\u0000|\\ud[89a-f][0-9a-f]{2}/i);
   });
 });

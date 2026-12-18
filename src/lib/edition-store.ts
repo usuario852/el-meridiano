@@ -117,10 +117,47 @@ function requireWriter(store: EditionStore): SupabaseClient {
   return store.client;
 }
 
+/**
+ * Elimina bytes NUL (`\u0000`), caracteres de control C0 inválidos y surrogates UTF-16
+ * huérfanos (p. ej. al recortar emojis con `.slice()`), que provocan el error
+ * `unsupported Unicode escape sequence` al insertar JSONB/text en PostgreSQL.
+ */
+export function sanitizePgString(input: string): string {
+  let out = '';
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < input.length ? input.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        out += input[i]! + input[i + 1]!;
+        i++;
+      }
+      continue;
+    }
+    if (code >= 0xdc00 && code <= 0xdfff) continue;
+    if (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) continue;
+    out += input[i]!;
+  }
+  return out;
+}
+
+export function sanitizeForPostgres<T>(value: T): T {
+  if (typeof value === 'string') return sanitizePgString(value) as T;
+  if (Array.isArray(value)) return value.map((v) => sanitizeForPostgres(v)) as T;
+  if (value && typeof value === 'object') {
+    const clean: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      clean[k] = sanitizeForPostgres(v);
+    }
+    return clean as T;
+  }
+  return value;
+}
+
 export async function upsertEdition(store: EditionStore, row: Omit<EditionRow, 'id'>): Promise<string> {
   const { data, error } = await requireWriter(store)
     .from('editions')
-    .upsert(row, { onConflict: 'edition_date' })
+    .upsert(sanitizeForPostgres(row), { onConflict: 'edition_date' })
     .select('id')
     .single();
   if (error) throw new Error(`Supabase upsert editions: ${error.message}`);
@@ -128,7 +165,7 @@ export async function upsertEdition(store: EditionStore, row: Omit<EditionRow, '
 }
 
 export async function updateEditionFields(store: EditionStore, editionDate: string, fields: Partial<Omit<EditionRow, 'id' | 'edition_date'>>): Promise<void> {
-  const { error } = await requireWriter(store).from('editions').update(fields).eq('edition_date', editionDate);
+  const { error } = await requireWriter(store).from('editions').update(sanitizeForPostgres(fields)).eq('edition_date', editionDate);
   if (error) throw new Error(`Supabase update editions: ${error.message}`);
 }
 
@@ -137,7 +174,8 @@ export async function replaceEditionDossiers(store: EditionStore, editionId: str
   const client = requireWriter(store);
   const { data: existing, error: readError } = await client.from('dossiers').select('id').eq('edition_date', editionDate);
   if (readError) throw new Error(`Supabase dossiers: ${readError.message}`);
-  const { error: insertError } = await client.from('dossiers').insert(dossiers.map((d) => dossierToRow(d, editionId)));
+  const rows = dossiers.map((d) => sanitizeForPostgres(dossierToRow(d, editionId)));
+  const { error: insertError } = await client.from('dossiers').insert(rows);
   if (insertError) throw new Error(`Supabase insert dossiers: ${insertError.message}`);
   const oldIds = (existing ?? []).map((r: { id: string }) => r.id);
   if (oldIds.length) {
@@ -147,12 +185,12 @@ export async function replaceEditionDossiers(store: EditionStore, editionId: str
 }
 
 export async function insertDossier(store: EditionStore, editionId: string, dossier: DossierSemaform): Promise<void> {
-  const { error } = await requireWriter(store).from('dossiers').insert(dossierToRow(dossier, editionId));
+  const { error } = await requireWriter(store).from('dossiers').insert(sanitizeForPostgres(dossierToRow(dossier, editionId)));
   if (error) throw new Error(`Supabase insert dossier: ${error.message}`);
 }
 
 export async function updateDossier(store: EditionStore, dossier: DossierSemaform, editionId: string): Promise<void> {
-  const { id, ...row } = dossierToRow(dossier, editionId);
+  const { id, ...row } = sanitizeForPostgres(dossierToRow(dossier, editionId));
   const { error } = await requireWriter(store).from('dossiers').update(row).eq('id', id);
   if (error) throw new Error(`Supabase update dossier: ${error.message}`);
 }
@@ -177,7 +215,7 @@ export async function replaceHemerotecaQuotes(store: EditionStore, editionDate: 
   const { error: deleteError } = await client.from('speaker_hemeroteca').delete().eq('quoted_date', editionDate);
   if (deleteError) throw new Error(`Supabase hemeroteca: ${deleteError.message}`);
   if (!rows.length) return 0;
-  const { error } = await client.from('speaker_hemeroteca').insert(rows);
+  const { error } = await client.from('speaker_hemeroteca').insert(sanitizeForPostgres(rows));
   if (error) throw new Error(`Supabase hemeroteca: ${error.message}`);
   return rows.length;
 }
@@ -192,14 +230,16 @@ export async function replacePriceEvents(store: EditionStore, drafts: PriceEvent
     if (error) throw new Error(`Supabase market_price_events: ${error.message}`);
   }
   const { error } = await client.from('market_price_events').insert(
-    drafts.map((d) => ({
-      ticker: d.ticker,
-      event_date: d.eventDate,
-      price: d.price,
-      change_percent: d.changePercent,
-      caused_by_dossier_id: d.dossierId,
-      headline_short: d.headlineShort,
-    })),
+    sanitizeForPostgres(
+      drafts.map((d) => ({
+        ticker: d.ticker,
+        event_date: d.eventDate,
+        price: d.price,
+        change_percent: d.changePercent,
+        caused_by_dossier_id: d.dossierId,
+        headline_short: d.headlineShort,
+      })),
+    ),
   );
   if (error) throw new Error(`Supabase market_price_events: ${error.message}`);
   return drafts.length;
