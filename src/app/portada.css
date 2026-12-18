@@ -766,9 +766,10 @@
   }
   .front-section-h {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 10px;
+    gap: 6px 12px;
     border-top: 4px solid var(--sec, var(--ink));
     padding-top: 8px;
     margin-bottom: 4px;
@@ -782,10 +783,9 @@
     letter-spacing: -0.02em;
     color: var(--ink);
   }
-  .front-section-h span {
+  .front-section-h > div > span {
     font-size: 13px;
     color: var(--muted);
-    white-space: nowrap;
   }
   .breves ol {
     list-style: none;

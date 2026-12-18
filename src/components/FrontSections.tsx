@@ -57,7 +57,8 @@ export function FrontSections({ layout, ...shared }: { layout: FrontLayout<Item>
                 </span>
               </div>
               <Link href={`/seccion/${meta.slug}`} className="font-head text-[13.5px] font-bold text-sec whitespace-nowrap hover:underline">
-                Ver más en {meta.title} →
+                <span className="max-[600px]:hidden">Ver más en {meta.title} →</span>
+                <span className="hidden max-[600px]:inline">Ver sección →</span>
               </Link>
             </header>
             <SectionGrid items={s.items} shared={shared} />
