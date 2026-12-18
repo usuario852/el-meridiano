@@ -2,7 +2,14 @@ import 'server-only';
 import type { DossierSemaform } from '@/types/meridiano';
 import { rowToDossier, type DossierRow, type EditionRow } from '@/lib/edition-mapping';
 import { dossierSlug } from '@/lib/edition-rules';
-import { isLatinAmerica } from '@/lib/front-sections';
+import {
+  isNormaLegalDossier,
+  matchesPortalSection,
+  PORTAL_SECTIONS,
+  type PortalSectionSlug,
+  type SectionDefinition,
+} from '@/lib/portal-sections';
+export { isNormaLegalDossier, matchesPortalSection, PORTAL_SECTIONS, type PortalSectionSlug, type SectionDefinition };
 import { daysAgoIsoLima } from '@/lib/lima-time';
 import { createSupabaseReadClient, isSupabaseConfigured } from '@/lib/supabase-server';
 
@@ -170,81 +177,8 @@ export async function loadDossiersByIds(ids: string[]): Promise<DossierSemaform[
 }
 
 // ---------------------------------------------------------------------------
-// v2.0 · Cargadores de plataforma íntegra: secciones, /en-vivo, /noticia/[slug], /tema/[tag] y /buscar
+// v3.0 · Cargadores de plataforma íntegra: secciones, /normas, /para-ti, /en-vivo, /noticia/[slug], /tema/[tag] y /buscar
 // ---------------------------------------------------------------------------
-
-export type PortalSectionSlug =
-  | 'peru'
-  | 'economia'
-  | 'mercados'
-  | 'politica'
-  | 'latam'
-  | 'mundo'
-  | 'tecnologia'
-  | 'ciencia'
-  | 'deportes'
-  | 'cultura';
-
-export interface SectionDefinition {
-  slug: PortalSectionSlug;
-  title: string;
-  subtitle: string;
-  color: 'ECONOMIA' | 'POLITICA' | 'DEPORTES' | 'CULTURA';
-}
-
-export const PORTAL_SECTIONS: Record<PortalSectionSlug, SectionDefinition> = {
-  peru: { slug: 'peru', title: 'Perú', subtitle: 'Política nacional, Lima, regiones, leyes y servicios', color: 'POLITICA' },
-  economia: { slug: 'economia', title: 'Economía y negocios', subtitle: 'Bolsillo, empleo, empresas, minería y finanzas en el Perú', color: 'ECONOMIA' },
-  mercados: { slug: 'mercados', title: 'Mercados y banca', subtitle: 'Dólar BCRP, BVL, cuatro grandes bancos, materias primas y Wall Street', color: 'ECONOMIA' },
-  politica: { slug: 'politica', title: 'Política y Congreso', subtitle: 'Ejecutivo, Congreso, justicia, elecciones y fiscalización', color: 'POLITICA' },
-  latam: { slug: 'latam', title: 'América Latina', subtitle: 'Economía, elecciones y actualidad en la región', color: 'POLITICA' },
-  mundo: { slug: 'mundo', title: 'Mundo', subtitle: 'Geopolítica, potencias, comercio global y diplomacia', color: 'POLITICA' },
-  tecnologia: { slug: 'tecnologia', title: 'Tecnología e IA', subtitle: 'Inteligencia artificial, semiconductores, ciberseguridad e industria digital', color: 'ECONOMIA' },
-  ciencia: { slug: 'ciencia', title: 'Ciencia y salud', subtitle: 'Medicina, clima, medioambiente e investigación científica', color: 'CULTURA' },
-  deportes: { slug: 'deportes', title: 'Deportes', subtitle: 'Liga 1, Selección peruana, Europa, F1, NBA, tenis y esports', color: 'DEPORTES' },
-  cultura: { slug: 'cultura', title: 'Cultura y vida', subtitle: 'Cine, música, libros, arte y espectáculos en Lima y el mundo', color: 'CULTURA' },
-};
-
-export function matchesPortalSection(d: DossierSemaform, section: PortalSectionSlug): boolean {
-  switch (section) {
-    case 'peru':
-      return d.geography === 'PERU' || d.geography === 'AMBOS';
-    case 'economia':
-      return d.category === 'ECONOMIA' || d.topic === 'ECONOMIA' || d.topic === 'MERCADOS';
-    case 'mercados':
-      return (
-        d.topic === 'MERCADOS' ||
-        d.macroThreadSlug === 'banca-bcrp' ||
-        d.inlineTickers.length > 0 ||
-        /\b(bcrp|bvl|d[oó]lar|banco|banca|bolsa|cobre|oro|tasa|inflaci[oó]n|acciones|bonos|fed)\b/i.test(`${d.headlineEs} ${d.tags.join(' ')}`)
-      );
-    case 'politica':
-      return (d.category === 'POLITICA' || d.topic === 'POLITICA' || d.topic === 'LIMA_REGIONES') && d.geography !== 'MUNDO';
-    case 'latam':
-      return d.geography === 'MUNDO' && isLatinAmerica(d);
-    case 'mundo':
-      return d.geography === 'MUNDO' && !isLatinAmerica(d);
-    case 'tecnologia':
-      return (
-        d.topic === 'TECNOLOGIA' ||
-        /\b(inteligencia artificial|\bia\b|openai|nvidia|google|apple|microsoft|meta|chips?|semiconduct|ciber|software|tecnolog)/i.test(
-          `${d.headlineEs} ${d.tags.join(' ')}`,
-        )
-      );
-    case 'ciencia':
-      return (
-        d.topic === 'CIENCIA_SALUD' ||
-        d.topic === 'CLIMA_DESASTRES' ||
-        /\b(salud|minsa|oms|ciencia|dengue|vacuna|c[aá]ncer|clima|sismo|senamhi|el ni[ñn]o|nasa|amazon[ií]a)\b/i.test(
-          `${d.headlineEs} ${d.tags.join(' ')}`,
-        )
-      );
-    case 'deportes':
-      return d.category === 'DEPORTES' || d.topic === 'DEPORTES';
-    case 'cultura':
-      return d.category === 'CULTURA' || d.topic === 'ENTRETENIMIENTO';
-  }
-}
 
 export interface DossierFeedResult {
   items: DossierSemaform[];
@@ -259,6 +193,8 @@ export async function loadDossiersFeed({
   section,
   query,
   tag,
+  terms,
+  normasOnly = false,
   mode = 'recent',
   excludeEditionDate,
   offset = 0,
@@ -268,6 +204,8 @@ export async function loadDossiersFeed({
   section?: PortalSectionSlug;
   query?: string;
   tag?: string;
+  terms?: string[];
+  normasOnly?: boolean;
   mode?: 'recent' | 'live';
   excludeEditionDate?: string;
   offset?: number;
@@ -281,13 +219,16 @@ export async function loadDossiersFeed({
 
   const qText = query?.trim() ?? '';
   const tagText = tag?.trim() ?? '';
+  const cleanTerms = (terms ?? []).map((t) => t.trim()).filter((t) => t.length >= 2).slice(0, 20);
   const needsMemoryFilter =
     mode === 'live' ||
-    Boolean(section && ['mercados', 'latam', 'mundo', 'tecnologia', 'ciencia', 'politica'].includes(section)) ||
+    normasOnly ||
+    Boolean(section && ['regiones', 'mercados', 'geopolitica', 'latam', 'mundo', 'tecnologia', 'ciencia', 'politica'].includes(section)) ||
     Boolean(tagText) ||
-    Boolean(qText);
+    Boolean(qText) ||
+    cleanTerms.length > 0;
   const fetchWindow = needsMemoryFilter
-    ? Math.min(500, Math.max(mode === 'live' ? 240 : 250, (safeOffset + safeLimit) * 4 + 120))
+    ? Math.min(600, Math.max(mode === 'live' ? 240 : 300, (safeOffset + safeLimit) * 4 + 140))
     : safeLimit + 1;
 
   let q = supabase.from('dossiers').select('*').gte('edition_date', daysAgoIsoLima(qText || tagText ? 90 : mode === 'live' ? 7 : daysBack));
@@ -296,7 +237,7 @@ export async function loadDossiersFeed({
   // Filtros SQL directos que reducen el conjunto sin perder cobertura.
   if (section === 'deportes') q = q.eq('category', 'DEPORTES');
   else if (section === 'economia') q = q.eq('category', 'ECONOMIA');
-  else if (section === 'peru') q = q.in('geography', ['PERU', 'AMBOS']);
+  else if (section === 'peru' || section === 'regiones' || normasOnly) q = q.in('geography', ['PERU', 'AMBOS']);
   else if (section === 'latam' || section === 'mundo') q = q.eq('geography', 'MUNDO');
 
   if (mode === 'live') {
@@ -313,6 +254,20 @@ export async function loadDossiersFeed({
   let dossiers = (data as DossierRow[]).map(rowToDossier).map(withSlug);
 
   if (section) dossiers = dossiers.filter((d) => matchesPortalSection(d, section));
+  if (normasOnly) dossiers = dossiers.filter(isNormaLegalDossier);
+  if (cleanTerms.length) {
+    const normalized = cleanTerms.map((t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+    dossiers = dossiers.filter((d) => {
+      // Si el término corresponde exactamente a una sección del portal, usa su matcher dedicado.
+      if (normalized.some((t) => t in PORTAL_SECTIONS && matchesPortalSection(d, t as PortalSectionSlug))) return true;
+      const hay = [d.headlineEs, d.deckSummaryEs, ...d.tags, d.team ?? '', ...d.sourceMatrix.map((s) => s.outletName)]
+        .join(' ')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      return normalized.some((t) => hay.includes(t));
+    });
+  }
   if (qText) {
     const tokens = qText
       .toLowerCase()

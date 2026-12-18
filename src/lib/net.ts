@@ -60,14 +60,14 @@ export class RunLog {
 }
 
 /** `Promise.allSettled` con concurrencia limitada (para no saturar sitios de prensa ni r.jina.ai). */
-export async function settleWithConcurrency<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+export async function settleWithConcurrency<T, R>(items: T[], limit: number, worker: (item: T, index: number) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
   const results: PromiseSettledResult<R>[] = new Array(items.length);
   let next = 0;
   const lane = async () => {
     while (next < items.length) {
       const i = next++;
       try {
-        results[i] = { status: 'fulfilled', value: await worker(items[i]!) };
+        results[i] = { status: 'fulfilled', value: await worker(items[i]!, i) };
       } catch (reason) {
         results[i] = { status: 'rejected', reason };
       }

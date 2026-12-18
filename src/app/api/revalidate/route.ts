@@ -14,6 +14,7 @@ export async function POST(req: Request) {
   }
   revalidatePath('/', 'layout');
   revalidatePath('/en-vivo');
+  revalidatePath('/normas');
   revalidatePath('/hemeroteca');
   return NextResponse.json({ revalidated: true, at: new Date().toISOString() });
 }

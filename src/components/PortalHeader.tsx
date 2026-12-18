@@ -1,15 +1,19 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useReaderSession } from '@/components/ReaderSession';
 import { useReaderExtras } from '@/components/AppProviders';
 
 const NAV_LINKS: Array<{ href: string; label: string; key: string; color: 'ECONOMIA' | 'POLITICA' | 'DEPORTES' | 'CULTURA' }> = [
   { href: '/', label: 'Portada', key: 'portada', color: 'ECONOMIA' },
+  { href: '/para-ti', label: 'Para ti', key: 'para-ti', color: 'ECONOMIA' },
   { href: '/en-vivo', label: 'En vivo', key: 'en-vivo', color: 'ECONOMIA' },
   { href: '/seccion/peru', label: 'Perú', key: 'peru', color: 'POLITICA' },
+  { href: '/seccion/regiones', label: 'Regiones', key: 'regiones', color: 'POLITICA' },
+  { href: '/normas', label: 'Normas', key: 'normas', color: 'POLITICA' },
   { href: '/seccion/economia', label: 'Economía', key: 'economia', color: 'ECONOMIA' },
   { href: '/seccion/mercados', label: 'Mercados', key: 'mercados', color: 'ECONOMIA' },
+  { href: '/seccion/geopolitica', label: 'Geopolítica', key: 'geopolitica', color: 'POLITICA' },
   { href: '/seccion/latam', label: 'América Latina', key: 'latam', color: 'POLITICA' },
   { href: '/seccion/mundo', label: 'Mundo', key: 'mundo', color: 'POLITICA' },
   { href: '/seccion/tecnologia', label: 'Tecnología', key: 'tecnologia', color: 'ECONOMIA' },
@@ -104,6 +108,9 @@ function PortalAccountButton() {
             {isAdmin ? 'Editor · ' : ''}
             {username}
           </span>
+          <Link href="/para-ti" role="menuitem" onClick={() => setMenu(false)} className="flex min-h-10 items-center justify-between rounded-float px-2.5 font-head font-semibold text-ink no-underline hover:bg-box">
+            <span>Para ti</span>
+          </Link>
           <Link href="/guardados" role="menuitem" onClick={() => setMenu(false)} className="flex min-h-10 items-center justify-between rounded-float px-2.5 font-head font-semibold text-ink no-underline hover:bg-box">
             <span>Guardados</span>
             <span className="num text-[12.5px] text-muted">{bookmarkIds.length}</span>
@@ -153,11 +160,13 @@ export function PortalHeader({
   title,
   subtitle,
   color = 'ECONOMIA',
+  action,
 }: {
   activeKey?: string;
   title?: string;
   subtitle?: string;
   color?: 'ECONOMIA' | 'POLITICA' | 'DEPORTES' | 'CULTURA';
+  action?: ReactNode;
 }) {
   const { bookmarkIds } = useReaderExtras();
 
@@ -213,11 +222,14 @@ export function PortalHeader({
       </nav>
 
       {title ? (
-        <div className={`sec-${color} border-b border-rule pt-5 pb-4`}>
-          <h1 className="m-0 font-head text-[clamp(1.85rem,1rem+2vw,2.75rem)] leading-[1.06] font-extrabold tracking-[-0.03em] text-ink">
-            {title}
-          </h1>
-          {subtitle ? <p className="mt-1.5 mb-0 text-[16.5px] leading-[1.45] text-ink-2">{subtitle}</p> : null}
+        <div className={`sec-${color} flex flex-wrap items-end justify-between gap-3 border-b border-rule pt-5 pb-4`}>
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 font-head text-[clamp(1.85rem,1rem+2vw,2.75rem)] leading-[1.06] font-extrabold tracking-[-0.03em] text-ink">
+              {title}
+            </h1>
+            {subtitle ? <p className="mt-1.5 mb-0 text-[16.5px] leading-[1.45] text-ink-2">{subtitle}</p> : null}
+          </div>
+          {action ? <div className="shrink-0">{action}</div> : null}
         </div>
       ) : null}
     </header>

@@ -25,6 +25,7 @@ import { dedupeDossiers, matchClustersAgainstPublished, mergeClustersSemanticall
 import { isPushConfigured, sendPush } from '@/lib/push-sender';
 import { rankByImportance, readFrontPages, selectBalancedClusters } from '@/lib/importance';
 import { assignLeadStory, buildPriceEventDrafts, computeElasticityMode, markMegaDossiers } from '@/lib/edition-rules';
+import { getLlmUsageStats, setPaidCallBudget } from '@/lib/llm-router';
 import {
   isLlmConfigured,
   passesQualityGate,
@@ -52,7 +53,8 @@ loadEnvConfig(process.cwd());
 
 const PULSE_HOUR = '06:45';
 const FULL_TEXT_CHARS = 6500;
-const MAX_CLUSTERS_TO_SYNTHESIS = 120;
+const MAX_CLUSTERS_TO_SYNTHESIS = 250;
+const DEEP_EXTRACT_LIMIT = 60;
 
 function summarizeMarkets(m: MarketsSnapshot): string {
   const fx = m.bcrpOfficialFx;
@@ -100,16 +102,18 @@ export function buildDailyAgenda(
 
 async function prepareClusters(clusters: ArticleCluster[], log: RunLog): Promise<SynthesisCluster[]> {
   resetExtractorBudgets();
-  // Extrae los 3 artículos de mayor autoridad/peso de cada clúster usando Readability local ($0, sin 429).
+  // v3.0: Extracción profunda Readability en los 60 clústeres principales (40 dossiers profundos + 20 cables top);
+  // los cables adicionales conservan su texto RSS/OG y solo decodifican URLs de Google News cuando haga falta.
   const targetMeta: Array<{ clusterIndex: number; article: ArticleCluster['articles'][number] }> = [];
   clusters.forEach((c, ci) => {
+    if (ci >= DEEP_EXTRACT_LIMIT) return;
     const top = [...c.articles]
       .sort((a, b) => (b.authority ?? 70) - (a.authority ?? 70) || b.priorityWeight - a.priorityWeight)
       .slice(0, ci < 20 ? 3 : 2);
     for (const article of top) targetMeta.push({ clusterIndex: ci, article });
   });
 
-  const enriched = await settleWithConcurrency(targetMeta, 8, ({ clusterIndex, article }) =>
+  const enriched = await settleWithConcurrency(targetMeta, 10, ({ clusterIndex, article }) =>
     extractVerifiedArticleData(article.url, { isPaywall: article.isPaywall, allowJina: clusterIndex < 15 }),
   );
 
@@ -125,14 +129,15 @@ async function prepareClusters(clusters: ArticleCluster[], log: RunLog): Promise
   // Limpia artículos cuya URL decodificada cayó en blacklist y aplica Gate de Material Real.
   const viable = clusters
     .map((c) => ({ ...c, articles: c.articles.filter((a) => !isBlacklistedUrl(a.url)) }))
-    .filter((c) => {
+    .filter((c, ci) => {
       if (!c.articles.length) return false;
       const totalChars = c.articles.reduce((s, a) => s + a.title.length + a.leadParagraphs.length, 0);
-      return totalChars >= 160;
+      return totalChars >= (ci < DEEP_EXTRACT_LIMIT ? 160 : 85);
     });
 
-  // Valida fotografía periodística real (>15 KB, no genérica).
-  return settleWithConcurrency(viable, 8, async (cluster): Promise<SynthesisCluster> => {
+  // Valida fotografía periodística real (>15 KB, no genérica) en los primeros 140 clústeres para mantener velocidad.
+  return settleWithConcurrency(viable, 12, async (cluster, idx): Promise<SynthesisCluster> => {
+    if (idx >= 140) return cluster;
     for (const article of [...cluster.articles].sort((a, b) => (b.authority ?? 70) - (a.authority ?? 70) || b.priorityWeight - a.priorityWeight)) {
       if (await validateRealPressPhoto(article.imageUrl)) {
         return { ...cluster, photo: { url: article.imageUrl!, outletName: article.outletName } };
@@ -152,7 +157,8 @@ async function main() {
   const dryRun = process.argv.includes('--dry-run') || !store.canWrite;
   const editionDate = todayIsoLima();
 
-  console.log(`El Meridiano · Edición Maestra v2.0 · ${editionDate} ${PULSE_HOUR}${dryRun ? ' · DRY-RUN' : ''}`);
+  console.log(`El Meridiano · Edición Maestra v3.0 · ${editionDate} ${PULSE_HOUR}${dryRun ? ' · DRY-RUN' : ''}`);
+  setPaidCallBudget(Number(process.env.MAX_PAID_LLM_CALLS_MASTER || 35));
 
   if (process.env.SKIP_IF_TODAY_EXISTS === '1' && store.canWrite) {
     const { count } = await store.client!.from('dossiers').select('id', { count: 'exact', head: true }).eq('edition_date', editionDate);
@@ -232,7 +238,7 @@ async function main() {
 
   let dossiers: EditionMasterPayload['dossiers'] = [];
   if (isLlmConfigured()) {
-    console.log(`4/5 Síntesis v2.0: ${Math.min(prepared.length, 18)} principales y ${Math.max(0, prepared.length - 18)} secciones/breves…`);
+    console.log(`4/5 Síntesis v3.0 (2 velocidades): ${Math.min(prepared.length, 40)} dossiers profundos y ${Math.max(0, prepared.length - 40)} cables rápidos…`);
     const rawDossiers = await synthesizeAllClustersInBatches(
       prepared,
       { editionDate, pulseHour: PULSE_HOUR, markets, marketContextSummary: summarizeMarkets(markets), hemerotecaSnippets: hemeroteca, yesterdayHashes },
@@ -244,7 +250,8 @@ async function main() {
     if (deduped.removed) console.log(`    ${deduped.removed} duplicados post-síntesis fusionados`);
     dossiers = markMegaDossiers(assignLeadStory(deduped.dossiers));
     const byModel = dossiers.reduce<Record<string, number>>((acc, d) => ((acc[d.writtenByModel ?? '?'] = (acc[d.writtenByModel ?? '?'] ?? 0) + 1), acc), {});
-    console.log(`    redactadas por: ${Object.entries(byModel).map(([m, n]) => `${m} ${n}`).join(' · ')}`);
+    const usage = getLlmUsageStats();
+    console.log(`    redactadas por: ${Object.entries(byModel).map(([m, n]) => `${m} ${n}`).join(' · ')} (gratis: ${usage.freeCalls} · pagas: ${usage.paidCalls}/${usage.paidBudget})`);
   } else {
     console.log('4/5 Síntesis omitida (sin proveedores de IA configurados)');
   }

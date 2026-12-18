@@ -19,6 +19,7 @@ interface PortalFeedViewProps {
     section?: string;
     q?: string;
     tag?: string;
+    normas?: boolean;
     mode?: 'recent' | 'live';
   };
   /** Habilita barra de búsqueda superior (página `/buscar`). */
@@ -87,6 +88,7 @@ function PortalFeedInner({
       if (apiParams.section) qs.set('section', apiParams.section);
       if (apiParams.q) qs.set('q', apiParams.q);
       if (apiParams.tag) qs.set('tag', apiParams.tag);
+      if (apiParams.normas) qs.set('normas', '1');
       if (apiParams.mode) qs.set('mode', apiParams.mode);
       qs.set('offset', String(items.length));
       qs.set('limit', '24');

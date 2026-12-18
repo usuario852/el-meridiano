@@ -6,7 +6,13 @@ import { buildInlineTickers, dossierSlug } from '@/lib/edition-rules';
 import { clockLima } from '@/lib/lima-time';
 import { settleWithConcurrency } from '@/lib/net';
 import { isAnyLlmConfigured, structured, type LlmTask } from '@/lib/llm-router';
-import { DELTA_UPDATE_SYSTEM_PROMPT, DOSSIER_BATCH_JSON_SCHEMA, MASTER_EDITION_SYSTEM_PROMPT } from '@/lib/llm-prompts';
+import {
+  CABLE_BATCH_JSON_SCHEMA,
+  CABLE_BATCH_SYSTEM_PROMPT,
+  DELTA_UPDATE_SYSTEM_PROMPT,
+  DOSSIER_BATCH_JSON_SCHEMA,
+  MASTER_EDITION_SYSTEM_PROMPT,
+} from '@/lib/llm-prompts';
 
 export interface SynthesisCluster extends ArticleCluster {
   /** Foto periodística ya validada (>15 KB, no genérica) por `validateRealPressPhoto`. */
@@ -309,14 +315,159 @@ async function synthesizeBatch(batch: SynthesisCluster[], ctx: SynthesisContext,
   return out;
 }
 
-/** v2.0: 18 principales (Nivel A), 52 de sección (Nivel B) y hasta 50 breves (Nivel C) = máx. 120 por Maestra. */
-export const TIER_QUOTAS = { A: 18, B: 52 } as const;
-export const MAX_SYNTHESIZED = 120;
+/** v3.0: Síntesis en 2 velocidades — 18 Nivel A + 22 Nivel B (40 dossiers profundos) + hasta 210 cables rápidos (Nivel C) = 250 por Maestra. */
+export const TIER_QUOTAS = { A: 18, B: 22 } as const;
+export const MAX_SYNTHESIZED = 250;
 
 export function assignStoryTiers<T extends SynthesisCluster>(clusters: T[]): T[] {
   return clusters
     .slice(0, MAX_SYNTHESIZED)
     .map((c, i) => ({ ...c, storyTier: c.storyTier ?? (i < TIER_QUOTAS.A ? 'A' : i < TIER_QUOTAS.A + TIER_QUOTAS.B ? 'B' : 'C') }));
+}
+
+interface LlmCable {
+  semanticHash: string;
+  informationDensityScore: number;
+  category: DossierSemaform['category'];
+  geography: DossierSemaform['geography'];
+  topic: NonNullable<DossierSemaform['topic']>;
+  objectiveMagnitudeScore: number;
+  headlineEs: string;
+  deckSummaryEs: string;
+  paragraphsEs: string[];
+  tags: string[];
+  team: string | null;
+}
+
+function cableToDossier(raw: LlmCable, cluster: SynthesisCluster, ctx: SynthesisContext, writtenByModel: string): DossierSemaform {
+  const articles = orderedArticles(cluster).slice(0, 5);
+  const times = cluster.articles.map((a) => Date.parse(a.publishedAt)).filter(Number.isFinite);
+  const sourceMatrix: SourceDivergenceItem[] = articles.map((a) => ({
+    outletName: a.outletName,
+    logoSlug: a.logoSlug,
+    originalHeadline: a.title,
+    originalLeadParagraph: a.leadParagraphs.slice(0, 280),
+    url: a.url,
+    publishedAtLima: clockLima(new Date(a.publishedAt)),
+    angleSummaryEs: `Cobertura de ${a.outletName}.`,
+    emotionalLoadScore: 'CLÍNICO_TÉCNICO',
+    detectedLoadedWords: [],
+    isPaywall: a.isPaywall,
+    originalLanguage: a.lang,
+  }));
+
+  const id = crypto.randomUUID();
+  const headlineEs = raw.headlineEs.replace(/[*_]+/g, '').replace(/\s+/g, ' ').trim();
+  const deckSummaryEs = raw.deckSummaryEs.replace(/[*_]+/g, '').replace(/\s+/g, ' ').trim();
+  const paragraphsEs = cleanParagraphs(raw.paragraphsEs).map((p) => p.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*\n]+)\*/g, '$1'));
+  if (!paragraphsEs.length && deckSummaryEs.length >= 25) paragraphsEs.push(deckSummaryEs);
+
+  const rawMag = clamp(raw.objectiveMagnitudeScore, 20, 82);
+  const calibratedMagnitude = cluster.editorialScore
+    ? Math.round(clamp(rawMag * 0.5 + cluster.editorialScore * 0.5, 20, 84))
+    : Math.round(rawMag);
+  const bodyText = `${headlineEs} ${deckSummaryEs} ${paragraphsEs.join(' ')}`;
+
+  const isNorma = cluster.articles.some((a) => /normas legales/i.test(a.outletName));
+  const tags = [...new Set([...(raw.tags ?? []).map((t) => t.trim()).filter(Boolean), ...(isNorma ? ['Normas Legales'] : [])])].slice(0, 8);
+
+  return {
+    id,
+    slug: dossierSlug(headlineEs, id),
+    editionDate: ctx.editionDate,
+    pulseHour: ctx.pulseHour,
+    semanticHash: cluster.clusterHash,
+    isIntradayUpdate: false,
+    informationDensityScore: Math.round(clamp(raw.informationDensityScore, 1, 10)),
+    category: raw.category,
+    geography: raw.geography,
+    objectiveMagnitudeScore: calibratedMagnitude,
+    editorialScore: cluster.editorialScore ?? calibratedMagnitude,
+    isLeadStory: false,
+    macroThreadSlug: null,
+    headlineEs,
+    headlineOriginalEn: articles.find((a) => a.lang === 'EN')?.title,
+    headlineFormat: /\d/.test(headlineEs) ? 'DATA_DRIVEN' : 'STRATEGIC_ACTOR',
+    deckSummaryEs,
+    verifiedFactsParagraphsEs: paragraphsEs,
+    inlineTickers: buildInlineTickers(bodyText, ctx.markets),
+    keyFiguresGrid: [],
+    quotes: [],
+    sourceMatrix,
+    counterweightType: 'OFFICIAL_FACT_CHECK_ONLY',
+    mediaAsset: cluster.photo
+      ? {
+          assetType: 'REAL_PRESS_PHOTO',
+          imageUrl: cluster.photo.url,
+          captionEs: headlineEs,
+          photoCreditAgency: `Foto: ${cluster.photo.outletName}`,
+        }
+      : {
+          assetType: 'PURE_TYPOGRAPHIC_FALLBACK',
+          captionEs: headlineEs,
+          photoCreditAgency: '',
+        },
+    tags,
+    temporalHorizon: 0,
+    topic: raw.topic,
+    keyFactsEs: [],
+    team: raw.team || null,
+    firstReportedAt: times.length ? new Date(Math.min(...times)).toISOString() : undefined,
+    lastSourceAt: times.length ? new Date(Math.max(...times)).toISOString() : undefined,
+    storyTier: 'C',
+    writtenByModel,
+  };
+}
+
+/** Capa B v3.0: sintetiza 6–10 cables rápidos verificados en una sola llamada IA (bajo costo). */
+export async function synthesizeFastCablesBatch(
+  batch: SynthesisCluster[],
+  ctx: SynthesisContext,
+  log?: (msg: string) => void,
+): Promise<DossierSemaform[]> {
+  const payload = batch.map((c) => {
+    const articles = orderedArticles(c).slice(0, 3);
+    return {
+      clusterHash: c.clusterHash,
+      defaultCategory: c.primaryCategory,
+      defaultGeography: c.primaryGeo,
+      articles: articles.map((a) => ({
+        outletName: a.outletName,
+        lang: a.lang,
+        title: a.title,
+        summary: a.leadParagraphs.slice(0, 650),
+      })),
+    };
+  });
+
+  const { data, model } = await structured<{ cables: LlmCable[] }>(
+    'cable',
+    {
+      system: CABLE_BATCH_SYSTEM_PROMPT,
+      user: `Devuelve EXACTAMENTE ${batch.length} cable(s) en el mismo orden, copiando "clusterHash" en "semanticHash".\n\n[CABLES]: ${JSON.stringify(payload)}`,
+      schema: CABLE_BATCH_JSON_SCHEMA as unknown as { name: string; strict: boolean; schema: Record<string, unknown> },
+      maxTokens: 7_500,
+    },
+    (d) => {
+      if (!Array.isArray(d?.cables)) return 'sin array cables';
+      if (d.cables.length < Math.max(1, Math.floor(batch.length * 0.75))) return `lote de cables incompleto (${d.cables.length}/${batch.length})`;
+      return null;
+    },
+    log,
+  );
+
+  const claimed = new Set<string>();
+  const out: DossierSemaform[] = [];
+  data.cables.forEach((raw, i) => {
+    let cluster = batch.find((c) => c.clusterHash === raw.semanticHash && !claimed.has(c.clusterHash));
+    if (!cluster && data.cables.length === batch.length && batch[i] && !claimed.has(batch[i]!.clusterHash)) {
+      cluster = batch[i];
+    }
+    if (!cluster) return;
+    claimed.add(cluster.clusterHash);
+    out.push(cableToDossier(raw, cluster, ctx, model));
+  });
+  return out;
 }
 
 export async function synthesizeAllClustersInBatches(
@@ -328,21 +479,22 @@ export async function synthesizeAllClustersInBatches(
   const tiered = assignStoryTiers(clusters);
   const lead = tiered.filter((c) => c.storyTier === 'A');
   const mid = tiered.filter((c) => c.storyTier === 'B');
-  const briefs = tiered.filter((c) => c.storyTier === 'C');
+  const cables = tiered.filter((c) => c.storyTier === 'C');
   const chunk = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
-  // Lotes compactos (2 para A/B, 4 para C) → cero truncamiento y prosa más profunda.
+  // Velocidad 1: lotes compactos de 2 para Dossiers Profundos (A + B = 40).
+  // Velocidad 2: mega-lotes de 8 para Cables Rápidos (C = hasta 210 en ~26 llamadas gratuitas/ultra-baratas).
   const leadBatches = chunk(lead, 2);
   const midBatches = chunk(mid, 2);
-  const briefBatches = chunk(briefs, 4);
+  const cableBatches = chunk(cables, 8);
 
-  const [leadResults, midResults, briefResults] = await Promise.all([
+  const [leadResults, midResults, cableResults] = await Promise.all([
     settleWithConcurrency(leadBatches, 3, (b) => synthesizeBatch(b, ctx, 'lead', log)),
     settleWithConcurrency(midBatches, 4, (b) => synthesizeBatch(b, ctx, 'body', log)),
-    settleWithConcurrency(briefBatches, 4, (b) => synthesizeBatch(b, ctx, 'body', log)),
+    settleWithConcurrency(cableBatches, 4, (b) => synthesizeFastCablesBatch(b, ctx, log)),
   ]);
 
-  const all = [...leadResults, ...midResults, ...briefResults];
+  const all = [...leadResults, ...midResults, ...cableResults];
   return all.flatMap((r, i) => {
     if (r.status === 'fulfilled') return r.value;
     onBatchError(i, r.reason);

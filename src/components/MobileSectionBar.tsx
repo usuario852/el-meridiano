@@ -6,16 +6,19 @@ import { useReaderSession } from '@/components/ReaderSession';
 import { useReaderExtras } from '@/components/AppProviders';
 import { useModalOpen } from '@/hooks/useModalOpen';
 
-const SECTIONS_NAV: Array<{ slug: string; anchor?: string; title: string; note: string; color: string }> = [
-  { slug: 'peru', anchor: 'seccion-pol_pe', title: 'Perú', note: 'Política, Lima y regiones', color: 'POLITICA' },
-  { slug: 'economia', anchor: 'seccion-econ_pe', title: 'Economía y negocios', note: 'Bolsillo, empresas y finanzas', color: 'ECONOMIA' },
-  { slug: 'mercados', anchor: 'mercados', title: 'Mercados y banca', note: 'Dólar BCRP, BVL y 4 bancos', color: 'ECONOMIA' },
-  { slug: 'latam', anchor: 'seccion-latam', title: 'América Latina', note: 'Actualidad regional', color: 'POLITICA' },
-  { slug: 'mundo', anchor: 'seccion-mundo', title: 'Mundo', note: 'Geopolítica y comercio global', color: 'POLITICA' },
-  { slug: 'tecnologia', anchor: 'seccion-tech', title: 'Tecnología e IA', note: 'Chips, software e innovación', color: 'ECONOMIA' },
-  { slug: 'ciencia', anchor: 'seccion-ciencia', title: 'Ciencia y salud', note: 'Medicina, clima e investigación', color: 'CULTURA' },
-  { slug: 'deportes', anchor: 'seccion-deportes', title: 'Deportes', note: 'Liga 1, Europa, F1, NBA y tenis', color: 'DEPORTES' },
-  { slug: 'cultura', anchor: 'seccion-cultura', title: 'Cultura y vida', note: 'Cine, libros, música y cartelera', color: 'CULTURA' },
+const SECTIONS_NAV: Array<{ href: string; title: string; note: string; color: string }> = [
+  { href: '/seccion/peru', title: 'Perú', note: 'Política nacional, Lima y servicios', color: 'POLITICA' },
+  { href: '/seccion/regiones', title: 'Regiones del Perú', note: 'Arequipa, Cusco, Piura, Trujillo, Amazonía y Puno', color: 'POLITICA' },
+  { href: '/normas', title: 'Normas del día', note: 'Decretos y leyes de El Peruano explicados', color: 'POLITICA' },
+  { href: '/seccion/economia', title: 'Economía y negocios', note: 'Bolsillo, empresas, minería y finanzas', color: 'ECONOMIA' },
+  { href: '/seccion/mercados', title: 'Mercados y banca', note: 'Dólar BCRP, BVL y 4 bancos', color: 'ECONOMIA' },
+  { href: '/seccion/geopolitica', title: 'Geopolítica y comercio', note: 'Potencias, Asia, Europa, defensa y aranceles', color: 'POLITICA' },
+  { href: '/seccion/latam', title: 'América Latina', note: 'Actualidad regional', color: 'POLITICA' },
+  { href: '/seccion/mundo', title: 'Mundo', note: 'Actualidad internacional y sociedad', color: 'POLITICA' },
+  { href: '/seccion/tecnologia', title: 'Tecnología e IA', note: 'Chips, software e innovación', color: 'ECONOMIA' },
+  { href: '/seccion/ciencia', title: 'Ciencia y salud', note: 'Medicina, clima e investigación', color: 'CULTURA' },
+  { href: '/seccion/deportes', title: 'Deportes', note: 'Liga 1, Europa, F1, NBA y tenis', color: 'DEPORTES' },
+  { href: '/seccion/cultura', title: 'Cultura y vida', note: 'Cine, libros, música y cartelera', color: 'CULTURA' },
 ];
 
 /** Hoja inferior con gesto nativo de arrastrar hacia abajo (con velocidad e inercia) y cierre por Escape. */
@@ -118,6 +121,9 @@ function SectionsSheet({ open, onClose }: { open: boolean; onClose: () => void }
           <span className="inline-block h-2 w-2 rounded-full bg-eco" aria-hidden="true" />
           En vivo
         </Link>
+        <Link href="/para-ti" onClick={onClose} className="pressable-editorial inline-flex min-h-10 items-center rounded-cap border border-rule-2 px-3.5 font-head text-[13.5px] font-semibold text-ink no-underline">
+          Para ti
+        </Link>
         <Link href="/guardados" onClick={onClose} className="pressable-editorial inline-flex min-h-10 items-center gap-1.5 rounded-cap border border-rule-2 px-3.5 font-head text-[13.5px] font-semibold text-ink no-underline">
           Guardados{bookmarkIds.length ? ` (${bookmarkIds.length})` : ''}
         </Link>
@@ -127,9 +133,9 @@ function SectionsSheet({ open, onClose }: { open: boolean; onClose: () => void }
       </div>
       <ul className="sections-index m-0 list-none p-0">
         {SECTIONS_NAV.map((sec) => (
-          <li key={sec.slug} className={`sec-${sec.color}`}>
+          <li key={sec.href} className={`sec-${sec.color}`}>
             <Link
-              href={`/seccion/${sec.slug}`}
+              href={sec.href}
               onClick={onClose}
               className="flex min-h-[54px] items-center justify-between gap-3 border-l-[3px] border-sec py-2 pl-3 text-left no-underline active:bg-box"
             >
@@ -150,7 +156,16 @@ function SectionsSheet({ open, onClose }: { open: boolean; onClose: () => void }
 
 function ReaderSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { authenticated, username, isAdmin, requestPin, openPrefs, logout } = useReaderSession();
-  const { bookmarkIds, fontScale, setFontScale, openInstallSheet } = useReaderExtras();
+  const {
+    bookmarkIds,
+    follows,
+    fontScale,
+    setFontScale,
+    openInstallSheet,
+    offlineStatus,
+    offlineSavedAt,
+    downloadEditionOffline,
+  } = useReaderExtras();
   const [night, setNight] = useState(false);
 
   useEffect(() => {
@@ -207,6 +222,15 @@ function ReaderSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
 
         <div className="divide-y divide-rule">
           <Link
+            href="/para-ti"
+            onClick={onClose}
+            className="flex min-h-[52px] items-center justify-between py-2 font-head text-[15.5px] font-bold text-ink no-underline active:bg-box"
+          >
+            <span>Para ti (temas seguidos)</span>
+            <span className="num text-[14px] font-semibold text-muted">{follows.length} →</span>
+          </Link>
+
+          <Link
             href="/guardados"
             onClick={onClose}
             className="flex min-h-[52px] items-center justify-between py-2 font-head text-[15.5px] font-bold text-ink no-underline active:bg-box"
@@ -214,6 +238,22 @@ function ReaderSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
             <span>Noticias guardadas</span>
             <span className="num text-[14px] font-semibold text-muted">{bookmarkIds.length} →</span>
           </Link>
+
+          <button
+            type="button"
+            disabled={offlineStatus === 'saving'}
+            onClick={() => void downloadEditionOffline()}
+            className="flex min-h-[52px] w-full items-center justify-between py-2 text-left font-head text-[15.5px] font-bold text-ink active:bg-box disabled:opacity-60"
+          >
+            <span>Leer sin señal (offline)</span>
+            <span className="num text-[13.5px] font-semibold text-eco">
+              {offlineStatus === 'saving'
+                ? 'Guardando…'
+                : offlineStatus === 'ready' && offlineSavedAt
+                  ? `Guardada ${offlineSavedAt} ✓`
+                  : 'Descargar'}
+            </span>
+          </button>
 
           <div className="flex min-h-[52px] items-center justify-between py-2">
             <span className="font-head text-[15.5px] font-bold text-ink">Tamaño de lectura</span>
@@ -294,8 +334,8 @@ function routeToTab(pathname: string): TabId {
   if (pathname === '/' || pathname.startsWith('/hemeroteca/')) return 'portada';
   if (pathname.startsWith('/en-vivo')) return 'envivo';
   if (pathname.startsWith('/buscar')) return 'buscar';
-  if (pathname.startsWith('/guardados')) return 'tu';
-  if (pathname.startsWith('/seccion/') || pathname.startsWith('/hemeroteca') || pathname.startsWith('/tema/')) return 'secciones';
+  if (pathname.startsWith('/guardados') || pathname.startsWith('/para-ti')) return 'tu';
+  if (pathname.startsWith('/seccion/') || pathname.startsWith('/normas') || pathname.startsWith('/hemeroteca') || pathname.startsWith('/tema/')) return 'secciones';
   return 'portada';
 }
 

@@ -1,8 +1,8 @@
-/* El Meridiano · service worker (v2.0):
+/* El Meridiano · service worker (v3.0):
    - Avisos Web Push («Edición lista» y «Última hora»).
-   - Lectura offline resiliente (Network-First): siempre trae la edición fresca si hay internet,
-     y si no hay señal sirve la última portada/noticia visitada en caché. */
-const CACHE_NAME = 'meridiano-offline-v2';
+   - Lectura offline real (Network-First + descarga explícita de edición en Cache Storage):
+     sirve portada, /en-vivo, /normas, /para-ti y feeds públicos /api/dossiers incluso sin señal. */
+const CACHE_NAME = 'meridiano-offline-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -20,9 +20,11 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/descargas/')) return;
+  if (url.pathname.startsWith('/descargas/')) return;
+  const isCacheableApi = url.pathname === '/api/dossiers';
+  if (url.pathname.startsWith('/api/') && !isCacheableApi) return;
 
-  if (req.mode === 'navigate' || url.pathname.startsWith('/brand/') || url.pathname.startsWith('/logos/')) {
+  if (req.mode === 'navigate' || isCacheableApi || url.pathname.startsWith('/brand/') || url.pathname.startsWith('/logos/')) {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -32,7 +34,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('/'))),
+        .catch(() => caches.match(req).then((hit) => hit || (!isCacheableApi ? caches.match('/') : new Response(JSON.stringify({ items: [], hasMore: false }), { headers: { 'Content-Type': 'application/json' } })))),
     );
   }
 });

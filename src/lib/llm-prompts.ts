@@ -258,3 +258,80 @@ Recibirás un Dossier ya publicado hoy y cables recién llegados sobre el mismo 
    - "updatedHeadlineEs": Titular actualizado (máx. 14 palabras, verbo activo, sin adjetivos sensacionalistas).
    - "appendedVerifiedParagraphEs": Un párrafo nuevo (2–4 oraciones) con los hechos recién confirmados, sin clichés de IA.
 `;
+
+// ---------------------------------------------------------------------------
+// v3.0 · Capa B: Mega-lotes de Cables Rápidos Verificados (8–10 por llamada)
+// ---------------------------------------------------------------------------
+export const CABLE_BATCH_SYSTEM_PROMPT = `
+Eres el Editor de Cables Rápidos de "El Meridiano (Lima)". Recibirás un lote de 6 a 10 noticias agrupadas y devolverás EXACTAMENTE un cable estructurado por cada clúster en el mismo orden.
+
+REGLAS ESTRICTAS (cero humo, cero Markdown, cero relleno):
+1. Copia exactamente "clusterHash" en "semanticHash".
+2. "headlineEs": titular periodístico en español neutro (máx. 14 palabras, verbo activo, dato concreto, sin signos de exclamación ni asteriscos).
+3. "deckSummaryEs": bajada factual de 1 a 2 oraciones (máx. 260 caracteres, sin asteriscos Markdown).
+4. "paragraphsEs": 1 o 2 párrafos limpios en español con los hechos verificados de las fuentes entregadas (nunca inventes datos fuera del texto recibido).
+5. Si el cable viene de "El Peruano (Normas Legales)", explica en lenguaje llano qué dispone el decreto/ley y a quién afecta, e incluye "Normas Legales" en "tags".
+6. Si ocurre en una región del Perú (Arequipa, Cusco, Piura, Trujillo, Loreto, Puno, Junín, etc.), incluye el nombre de la región en "tags" y usa topic "LIMA_REGIONES" (o el más específico).
+7. Si es geopolítica internacional (EE. UU., China, Europa, Medio Oriente, LatAm), usa geography "MUNDO" y tags con el país y tema clave.
+8. "informationDensityScore" (1–10): pon < 4 si es propaganda, farándula trivial o sin hecho verificable.
+`;
+
+export const CABLE_BATCH_JSON_SCHEMA = {
+  name: 'el_meridiano_cable_batch_v3',
+  strict: true,
+  schema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['cables'],
+    properties: {
+      cables: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: [
+            'semanticHash',
+            'informationDensityScore',
+            'category',
+            'geography',
+            'topic',
+            'objectiveMagnitudeScore',
+            'headlineEs',
+            'deckSummaryEs',
+            'paragraphsEs',
+            'tags',
+            'team',
+          ],
+          properties: {
+            semanticHash: { type: 'string' },
+            informationDensityScore: { type: 'integer' },
+            category: { type: 'string', enum: ['ECONOMIA', 'POLITICA', 'DEPORTES', 'CULTURA'] },
+            geography: { type: 'string', enum: ['PERU', 'MUNDO', 'AMBOS'] },
+            topic: {
+              type: 'string',
+              enum: [
+                'POLITICA',
+                'ECONOMIA',
+                'MERCADOS',
+                'DEPORTES',
+                'TECNOLOGIA',
+                'CIENCIA_SALUD',
+                'LIMA_REGIONES',
+                'ENTRETENIMIENTO',
+                'CLIMA_DESASTRES',
+                'EDUCACION_TRABAJO',
+                'MUNDO',
+              ],
+            },
+            objectiveMagnitudeScore: { type: 'integer' },
+            headlineEs: { type: 'string' },
+            deckSummaryEs: { type: 'string' },
+            paragraphsEs: { type: 'array', items: { type: 'string' } },
+            tags: { type: 'array', items: { type: 'string' } },
+            team: { type: ['string', 'null'] },
+          },
+        },
+      },
+    },
+  },
+};

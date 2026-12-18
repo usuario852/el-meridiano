@@ -6,7 +6,7 @@
  */
 import OpenAI from 'openai';
 
-export type LlmTask = 'lead' | 'body' | 'classify' | 'brief' | 'vision';
+export type LlmTask = 'lead' | 'body' | 'cable' | 'classify' | 'brief' | 'vision';
 
 interface Route {
   provider: 'openai' | 'gemini' | 'groq';
@@ -71,6 +71,8 @@ function routes(task: LlmTask): Route[] {
   const chains: Record<LlmTask, Route[]> = {
     lead: [luna, geminiStrong, gemini, nano],
     body: [gemini, geminiAlt, geminiStrong, groq, nano],
+    // v3.0: cables rápidos en mega-lotes de 8–10 notas: siempre capas gratuitas primero, nano solo como respaldo.
+    cable: [gemini, geminiAlt, groq, groqAlt, nano],
     classify: [groq, groqAlt, gemini, nano],
     brief: [groq, groqAlt, gemini, nano],
     vision: [gemini, geminiAlt, geminiStrong, nano],
@@ -102,6 +104,21 @@ function clientFor(r: Route): OpenAI {
 
 /** Proveedores agotados o no disponibles en esta corrida: no se reintentan. */
 const exhausted = new Set<string>();
+
+/** Cortocircuito de presupuesto (< $5/mes): limita llamadas de pago (OpenAI) por corrida. */
+let paidCallLimit = Number(process.env.MAX_PAID_LLM_CALLS_PER_RUN || 45);
+let paidCallsUsed = 0;
+let freeCallsUsed = 0;
+
+export function setPaidCallBudget(limit: number): void {
+  paidCallLimit = Math.max(0, limit);
+  paidCallsUsed = 0;
+  freeCallsUsed = 0;
+}
+
+export function getLlmUsageStats(): { freeCalls: number; paidCalls: number; paidBudget: number } {
+  return { freeCalls: freeCallsUsed, paidCalls: paidCallsUsed, paidBudget: paidCallLimit };
+}
 
 export function isAnyLlmConfigured(): boolean {
   return ['openai', 'gemini', 'groq'].some((p) => configured(p as Route['provider']));
@@ -168,6 +185,11 @@ export async function structured<T>(
   for (const r of chain) {
     const tag = `${r.provider}/${r.model}`;
     if (exhausted.has(tag)) continue;
+    // Protege el presupuesto mensual (< $5): si se alcanza el tope de llamadas pagas, salta OpenAI en tareas de volumen.
+    if (r.provider === 'openai' && paidCallsUsed >= paidCallLimit && (task === 'cable' || task === 'body')) {
+      errors.push(`${tag}: presupuesto de llamadas pagas alcanzado (${paidCallsUsed}/${paidCallLimit})`);
+      continue;
+    }
     try {
       const schema = adaptSchemaForProvider(req.schema, r.provider);
       const completion = await clientFor(r).chat.completions.create({
@@ -187,6 +209,8 @@ export async function structured<T>(
       const data = JSON.parse(cleaned) as T;
       const problem = validate?.(data);
       if (problem) throw new Error(problem);
+      if (r.provider === 'openai') paidCallsUsed++;
+      else freeCallsUsed++;
       return { data, model: tag };
     } catch (err) {
       const status = (err as { status?: number }).status;

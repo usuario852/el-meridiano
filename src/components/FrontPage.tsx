@@ -169,6 +169,18 @@ function ArchiveContinuation({
           <Link href="/en-vivo" className="rounded-cap border border-rule-2 px-3 py-1 font-head text-[13.5px] font-semibold text-ink hover:bg-box">
             En vivo →
           </Link>
+          <Link href="/seccion/regiones" className="rounded-cap border border-rule-2 px-3 py-1 font-head text-[13.5px] font-semibold text-ink hover:bg-box">
+            Regiones →
+          </Link>
+          <Link href="/seccion/geopolitica" className="rounded-cap border border-rule-2 px-3 py-1 font-head text-[13.5px] font-semibold text-ink hover:bg-box">
+            Geopolítica →
+          </Link>
+          <Link href="/normas" className="rounded-cap border border-rule-2 px-3 py-1 font-head text-[13.5px] font-semibold text-ink hover:bg-box">
+            Normas del día →
+          </Link>
+          <Link href="/para-ti" className="rounded-cap border border-rule-2 px-3 py-1 font-head text-[13.5px] font-semibold text-ink hover:bg-box">
+            Para ti →
+          </Link>
           <Link href="/buscar" className="rounded-cap border border-rule-2 px-3 py-1 font-head text-[13.5px] font-semibold text-ink hover:bg-box">
             Buscar en archivo →
           </Link>
@@ -204,7 +216,7 @@ function ArchiveContinuation({
 
 function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageProps) {
   const { profile, isAdmin, prefs } = useReaderSession();
-  const { openInstallSheet } = useReaderExtras();
+  const { openInstallSheet, offlineStatus, offlineSavedAt, downloadEditionOffline } = useReaderExtras();
   const showMarkets = isAdmin || Boolean(prefs?.showMarkets) || Boolean(prefs?.topics.includes('MERCADOS'));
   const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '' });
   const [active, setActive] = useState<DossierSemaform | null>(null);
@@ -448,6 +460,19 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
           {edition.updated_at.slice(0, 16).replace('T', ' ')} UTC.{' '}
           <button type="button" onClick={openInstallSheet} className="font-semibold text-ink underline underline-offset-2">
             App para tu celular y avisos
+          </button>
+          {' · '}
+          <button
+            type="button"
+            disabled={offlineStatus === 'saving'}
+            onClick={() => void downloadEditionOffline()}
+            className="font-semibold text-ink underline underline-offset-2 disabled:opacity-50"
+          >
+            {offlineStatus === 'saving'
+              ? 'Guardando edición sin señal…'
+              : offlineStatus === 'ready' && offlineSavedAt
+                ? `Edición lista sin señal (${offlineSavedAt}) ✓`
+                : 'Descargar para leer sin señal'}
           </button>
         </footer>
       </main>

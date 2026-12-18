@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PortalHeader } from '@/components/PortalHeader';
 import { PortalFeedView } from '@/components/PortalFeedView';
+import { FollowButton } from '@/components/FollowButton';
 import { loadDossiersFeed, loadLatestEditionMeta, PORTAL_SECTIONS, type PortalSectionSlug } from '@/lib/edition-loader';
 
 export const revalidate = 60;
@@ -33,7 +34,13 @@ export default async function SectionPage({ params }: { params: Promise<{ slug: 
 
   return (
     <>
-      <PortalHeader activeKey={key} title={def.title} subtitle={def.subtitle} color={def.color} />
+      <PortalHeader
+        activeKey={key}
+        title={def.title}
+        subtitle={def.subtitle}
+        color={def.color}
+        action={<FollowButton kind="section" slug={key} label={def.title} />}
+      />
       <PortalFeedView
         initialItems={items}
         initialHasMore={hasMore}

@@ -31,11 +31,12 @@ import { authorityScore, computeEditorialScore } from '@/lib/importance';
 import {
   isLlmConfigured,
   passesQualityGate,
-  synthesizeAllClustersInBatches,
   synthesizeDeltaUpdate,
+  synthesizeFastCablesBatch,
   synthesizeOneMinuteBrief,
   type SynthesisCluster,
 } from '@/lib/llm-synthesizer';
+import { getLlmUsageStats, setPaidCallBudget } from '@/lib/llm-router';
 import {
   insertDossier,
   loadEditionDossiers,
@@ -54,7 +55,8 @@ import { findDuplicateDossier, matchClustersAgainstPublished, mergeClustersSeman
 
 loadEnvConfig(process.cwd());
 
-const MAX_LLM_CALLS = 10;
+const MAX_UPDATE_CALLS = 3;
+const MAX_NEW_CABLES = 12;
 const NUMBER_RE = /\d+(?:[.,]\d+)*\s?%?/g;
 
 type Plan =
@@ -114,6 +116,8 @@ async function preparePulseCluster(cluster: ArticleCluster, log: RunLog): Promis
 
 async function main() {
   resetExtractorBudgets();
+  // Tope estricto de respaldo v3.0 (< $5/mes): Gemini/Groq gratis primero, máx. 4 llamadas OpenAI nano.
+  setPaidCallBudget(4);
   const log = new RunLog();
   const store = openEditionStore();
   if (process.env.GITHUB_ACTIONS && !store.canWrite) {
@@ -218,60 +222,79 @@ async function main() {
 
   const updates: DossierSemaform[] = [];
   const created: DossierSemaform[] = [];
-  let llmCalls = 0;
+  let updateCalls = 0;
 
+  // 1) Actualizaciones de dossiers existentes con cifras nuevas o más fuentes.
   for (const plan of plans) {
-    if (plan.kind !== 'B_ACTUALIZAR' && plan.kind !== 'C_NUEVO') continue;
-    if (!isLlmConfigured() || !markets || llmCalls >= MAX_LLM_CALLS) continue;
-    llmCalls++;
+    if (plan.kind !== 'B_ACTUALIZAR') continue;
+    if (!isLlmConfigured() || !markets || updateCalls >= MAX_UPDATE_CALLS) continue;
+    updateCalls++;
     try {
       const prepared = await preparePulseCluster(plan.cluster, log);
-      if (plan.kind === 'B_ACTUALIZAR') {
-        const at = updates.findIndex((u) => u.id === plan.dossier.id);
-        const base = at >= 0 ? updates[at]! : plan.dossier;
-        const delta = await synthesizeDeltaUpdate(base, prepared, pulseHour);
-        if (!delta.hasRealChange) continue;
-        const knownUrls = new Set(base.sourceMatrix.map((s) => s.url));
-        const extraSources = prepared.articles
-          .filter((a) => !knownUrls.has(a.url))
-          .slice(0, 3)
-          .map((a) => ({
-            outletName: a.outletName,
-            logoSlug: a.logoSlug,
-            originalHeadline: a.title,
-            originalLeadParagraph: a.leadParagraphs.slice(0, 320),
-            url: a.url,
-            publishedAtLima: pulseHour,
-            angleSummaryEs: `Actualización de ${a.outletName} a las ${pulseHour}.`,
-            emotionalLoadScore: 'CLÍNICO_TÉCNICO' as const,
-            detectedLoadedWords: [],
-            isPaywall: a.isPaywall,
-            originalLanguage: a.lang,
-          }));
-        const next: DossierSemaform = {
-          ...base,
-          headlineEs: delta.updatedHeadlineEs ?? base.headlineEs,
-          whatChangedTodayBanner: delta.whatChangedTodayBanner ?? undefined,
-          verifiedFactsParagraphsEs: delta.appendedVerifiedParagraphEs
-            ? [...base.verifiedFactsParagraphsEs, delta.appendedVerifiedParagraphEs]
-            : base.verifiedFactsParagraphsEs,
-          sourceMatrix: [...base.sourceMatrix, ...extraSources],
-          lastSourceAt: new Date().toISOString(),
-          isIntradayUpdate: true,
+      const at = updates.findIndex((u) => u.id === plan.dossier.id);
+      const base = at >= 0 ? updates[at]! : plan.dossier;
+      const delta = await synthesizeDeltaUpdate(base, prepared, pulseHour);
+      if (!delta.hasRealChange) continue;
+      const knownUrls = new Set(base.sourceMatrix.map((s) => s.url));
+      const extraSources = prepared.articles
+        .filter((a) => !knownUrls.has(a.url))
+        .slice(0, 3)
+        .map((a) => ({
+          outletName: a.outletName,
+          logoSlug: a.logoSlug,
+          originalHeadline: a.title,
+          originalLeadParagraph: a.leadParagraphs.slice(0, 320),
+          url: a.url,
+          publishedAtLima: pulseHour,
+          angleSummaryEs: `Actualización de ${a.outletName} a las ${pulseHour}.`,
+          emotionalLoadScore: 'CLÍNICO_TÉCNICO' as const,
+          detectedLoadedWords: [],
+          isPaywall: a.isPaywall,
+          originalLanguage: a.lang,
+        }));
+      const next: DossierSemaform = {
+        ...base,
+        headlineEs: delta.updatedHeadlineEs ?? base.headlineEs,
+        whatChangedTodayBanner: delta.whatChangedTodayBanner ?? undefined,
+        verifiedFactsParagraphsEs: delta.appendedVerifiedParagraphEs
+          ? [...base.verifiedFactsParagraphsEs, delta.appendedVerifiedParagraphEs]
+          : base.verifiedFactsParagraphsEs,
+        sourceMatrix: [...base.sourceMatrix, ...extraSources],
+        lastSourceAt: new Date().toISOString(),
+        isIntradayUpdate: true,
+        pulseHour,
+      };
+      if (at >= 0) updates[at] = next;
+      else updates.push(next);
+    } catch (err) {
+      log.warn('Pulso B_ACTUALIZAR', err);
+    }
+  }
+
+  // 2) Hasta 12 cables verificados nuevos en 1-2 mega-lotes rápidos (Gemini/Groq gratis primero).
+  const newPlans = plans
+    .filter((p): p is Extract<Plan, { kind: 'C_NUEVO' }> => p.kind === 'C_NUEVO')
+    .slice(0, MAX_NEW_CABLES);
+  if (newPlans.length && isLlmConfigured() && markets) {
+    const preparedNew = await settleWithConcurrency(newPlans, 4, (p) => preparePulseCluster(p.cluster, log));
+    const validNew = preparedNew
+      .filter((r): r is PromiseFulfilledResult<SynthesisCluster> => r.status === 'fulfilled')
+      .map((r) => r.value)
+      .filter((c) => c.articles.reduce((s, a) => s + a.title.length + a.leadParagraphs.length, 0) >= 160);
+
+    for (let i = 0; i < validNew.length; i += 8) {
+      const batch = validNew.slice(i, i + 8);
+      try {
+        const synthesized = await synthesizeFastCablesBatch(batch, {
+          editionDate,
           pulseHour,
-        };
-        if (at >= 0) updates[at] = next;
-        else updates.push(next);
-      } else {
-        const totalChars = prepared.articles.reduce((s, a) => s + a.title.length + a.leadParagraphs.length, 0);
-        if (totalChars < 180) continue;
-        const [fresh] = await synthesizeAllClustersInBatches(
-          [prepared],
-          { editionDate, pulseHour, markets, marketContextSummary: '', hemerotecaSnippets: [], yesterdayHashes: [] },
-          (_, err) => log.warn('LLM nuevo dossier pulso', err),
-        );
-        if (fresh && passesQualityGate(fresh)) {
-          // Verifica duplicados contra hoy + lo recién creado en este mismo pulso.
+          markets,
+          marketContextSummary: '',
+          hemerotecaSnippets: [],
+          yesterdayHashes: [],
+        });
+        for (const fresh of synthesized) {
+          if (!passesQualityGate(fresh)) continue;
           const pool = [...todays, ...created];
           const dup = await findDuplicateDossier(fresh, pool).catch((e) => (log.warn('Duplicados pulso', e), -1));
           if (dup >= 0 && dup < todays.length) {
@@ -287,14 +310,13 @@ async function main() {
             const at = updates.findIndex((u) => u.id === host.id);
             if (at >= 0) updates[at] = merged;
             else updates.push(merged);
-            console.log(`    ya publicada → se actualiza: ${host.headlineEs.slice(0, 80)}`);
           } else if (dup < 0) {
             created.push({ ...fresh, isIntradayUpdate: true, whatChangedTodayBanner: `[ÚLTIMA HORA — ${pulseHour}]` });
           }
         }
+      } catch (err) {
+        log.warn('Pulso cables rápidos', err);
       }
-    } catch (err) {
-      log.warn(`Pulso ${plan.kind}`, err);
     }
   }
 
@@ -369,7 +391,8 @@ async function main() {
     }
   }
 
-  console.log(`\nPulso v2.0 listo · ${updates.length} actualizados · ${created.length} nuevos · ${llmCalls} llamadas IA · ${log.warnings.length} avisos`);
+  const llm = getLlmUsageStats();
+  console.log(`\nPulso v3.0 listo · ${updates.length} actualizados · ${created.length} nuevos · IA gratis=${llm.freeCalls} / pago=${llm.paidCalls}/${llm.paidBudget} · ${log.warnings.length} avisos`);
 }
 
 main().catch((err) => {

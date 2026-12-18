@@ -17,7 +17,13 @@ export interface FrontFilters {
   query: string;
 }
 
-const PULSES = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00'];
+const PULSES = [
+  '01:30', '04:00',
+  '06:30', '07:00', '07:30', '08:00', '08:30', '09:00', '09:30', '10:00', '10:30',
+  '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
+  '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30',
+  '21:00', '21:30', '22:00', '22:30', '23:00',
+];
 
 /** Nombres cortos de los 4 macro-hilos en la navegación (neutrales para todos los lectores). */
 const THREAD_SHORT: Record<MacroThreadSlug, string> = {
@@ -201,6 +207,9 @@ function AccountButton() {
             {isAdmin ? 'Editor · ' : ''}
             {username}
           </span>
+          <Link href="/para-ti" role="menuitem" onClick={() => setMenu(false)} className="flex min-h-10 items-center justify-between rounded-float px-2.5 font-head font-semibold text-ink no-underline hover:bg-box">
+            <span>Para ti</span>
+          </Link>
           <Link href="/guardados" role="menuitem" onClick={() => setMenu(false)} className="flex min-h-10 items-center justify-between rounded-float px-2.5 font-head font-semibold text-ink no-underline hover:bg-box">
             <span>Guardados</span>
           </Link>
@@ -312,6 +321,20 @@ export function MastheadAndTicker({
             <span className="max-[600px]:sr-only">Archivo</span>
           </Link>
           <Link
+            href="/para-ti"
+            className="pressable-editorial hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-cap px-2.5 py-1 font-head text-[13px] font-semibold text-ink no-underline min-[960px]:inline-flex [@media(hover:hover)_and_(pointer:fine)]:hover:bg-box"
+            aria-label="Portada personalizada Para ti"
+          >
+            <span>Para ti</span>
+          </Link>
+          <Link
+            href="/normas"
+            className="pressable-editorial hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-cap px-2.5 py-1 font-head text-[13px] font-semibold text-ink no-underline min-[1080px]:inline-flex [@media(hover:hover)_and_(pointer:fine)]:hover:bg-box"
+            aria-label="Normas legales del día en El Peruano"
+          >
+            <span>Normas</span>
+          </Link>
+          <Link
             href="/guardados"
             className="pressable-editorial hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-cap px-2.5 py-1 font-head text-[13px] font-semibold text-ink no-underline min-[768px]:inline-flex [@media(hover:hover)_and_(pointer:fine)]:hover:bg-box"
             aria-label="Noticias guardadas"
@@ -368,7 +391,7 @@ export function MastheadAndTicker({
           {/* v1.6: sin selector «Edición / En vivo». Las notas nuevas del día entran a la portada y las
               actualizadas reemplazan a su versión anterior en el mismo lugar. */}
           <span className="text-muted min-[861px]:text-ink-2">
-            Edición 06:45{lastPulseHourLima && lastPulseHourLima !== '06:45' ? <> · actualizado <strong className="num">{lastPulseHourLima}</strong></> : ' · se actualiza cada hora'}
+            Edición 06:45{lastPulseHourLima && lastPulseHourLima !== '06:45' ? <> · actualizado <strong className="num">{lastPulseHourLima}</strong></> : ' · se actualiza cada 30 min'}
             {nextPulse ? (
               <>
                 {'. Próxima: '}

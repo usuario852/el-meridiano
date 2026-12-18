@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PortalHeader } from '@/components/PortalHeader';
 import { PortalFeedView } from '@/components/PortalFeedView';
+import { FollowButton } from '@/components/FollowButton';
 import { loadDossiersFeed } from '@/lib/edition-loader';
 
 export const revalidate = 120;
@@ -25,6 +26,7 @@ export default async function TopicTimelinePage({ params }: { params: Promise<{ 
         title={`Tema: ${label}`}
         subtitle={`Cobertura acumulada en El Meridiano sobre ${label} (últimos 90 días).`}
         color="POLITICA"
+        action={<FollowButton kind="tag" slug={label} label={label} />}
       />
       <PortalFeedView
         initialItems={items}
