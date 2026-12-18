@@ -955,3 +955,45 @@
     color: var(--ink-2);
   }
 }
+
+/* v2.0 · Banda inferior a todo el ancho y retícula editorial de secciones (3 col escritorio, 2 tablet, 1 móvil). */
+@layer components {
+  .front-lower {
+    border-top: 3px solid var(--rule-strong);
+    padding: 4px 0 40px;
+  }
+  .portal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+  .portal-grid .card.wide {
+    grid-column: span 2;
+  }
+  .front-lower .breves ol {
+    columns: 3;
+    column-gap: 28px;
+  }
+  @media (max-width: 1100px) {
+    .portal-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .portal-grid .card.wide {
+      grid-column: 1 / -1;
+    }
+    .front-lower .breves ol {
+      columns: 2;
+    }
+  }
+  @media (max-width: 600px) {
+    .portal-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .portal-grid .card.wide {
+      grid-column: 1 / -1;
+    }
+    .front-lower .breves ol {
+      columns: 1;
+    }
+  }
+}

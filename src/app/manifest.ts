@@ -20,7 +20,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/brand/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Mercados', url: '/#mercados', icons: [{ src: '/brand/icon-192.png', sizes: '192x192' }] },
+      { name: 'En vivo', url: '/en-vivo', icons: [{ src: '/brand/icon-192.png', sizes: '192x192' }] },
+      { name: 'Mercados', url: '/seccion/mercados', icons: [{ src: '/brand/icon-192.png', sizes: '192x192' }] },
+      { name: 'Buscar', url: '/buscar', icons: [{ src: '/brand/icon-192.png', sizes: '192x192' }] },
       { name: 'Hemeroteca', url: '/hemeroteca', icons: [{ src: '/brand/icon-192.png', sizes: '192x192' }] },
     ],
   };

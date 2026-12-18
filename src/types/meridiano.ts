@@ -151,7 +151,7 @@ export interface SourceDivergenceItem {
   emotionalLoadScore: 'CLÍNICO_TÉCNICO' | 'MODERADO' | 'ALTA_CARGA_ADJETIVA';
   detectedLoadedWords: string[]; // Ej: ["desplome", "histórico", "polémico"]
   isPaywall: boolean;
-  originalLanguage: 'ES' | 'EN';
+  originalLanguage: 'ES' | 'EN' | 'PT';
 }
 
 export interface SteelmanThesis {
@@ -272,6 +272,10 @@ export interface DossierSemaform {
   writtenByModel?: string;
   /** Club de fútbol peruano principal de la nota, para el equipo que elige cada lector. */
   team?: string | null;
+  /** v2.0: puntaje global calibrado (impacto + corroboración + autoridad + portada + frescura). */
+  editorialScore?: number;
+  /** v2.0: slug legible para URL canónica compartible `/noticia/[slug]`. */
+  slug?: string;
 }
 
 /** v1.5: temas que cada lector puede marcar al crear su cuenta. */

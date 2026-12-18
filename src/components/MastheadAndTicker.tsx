@@ -16,14 +16,14 @@ export interface FrontFilters {
   query: string;
 }
 
-const PULSES = ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00'];
+const PULSES = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00'];
 
-/** Nombres cortos de los 4 macro-hilos en la navegación (doc 02 v1.2 §4.1). */
+/** Nombres cortos de los 4 macro-hilos en la navegación (neutrales para todos los lectores). */
 const THREAD_SHORT: Record<MacroThreadSlug, string> = {
   'banca-bcrp': 'Banca y BCRP',
   'politica-congreso': 'Congreso',
   'geopolitica-ia-mercados': 'Geopolítica e IA',
-  'alianza-deportes-elite': 'Alianza Lima',
+  'alianza-deportes-elite': 'Deportes',
 };
 
 const EDITION_KIND: Record<ElasticityMode, string> = {
@@ -231,6 +231,7 @@ function AccountButton() {
 export function MastheadAndTicker({
   editionDate,
   editionNumber,
+  lastPulseHourLima,
   elasticityMode,
   weather,
   markets,
@@ -243,6 +244,7 @@ export function MastheadAndTicker({
 }: {
   editionDate: string;
   editionNumber?: number;
+  lastPulseHourLima?: string;
   elasticityMode: ElasticityMode;
   weather: EditionMasterPayload['limaWeather'];
   markets: MarketsSnapshot;
@@ -276,6 +278,17 @@ export function MastheadAndTicker({
           <span className="max-[600px]:hidden">Lima, Perú</span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 max-[600px]:gap-0.5">
+          <Link href="/en-vivo" className={CAP_BTN} aria-label="Últimas noticias en vivo">
+            <span className="inline-block h-2 w-2 rounded-full bg-eco" aria-hidden="true" />
+            <span className="max-[600px]:sr-only">En vivo</span>
+          </Link>
+          <Link href="/buscar" className={CAP_BTN} aria-label="Buscar en toda la hemeroteca">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="h-3.5 w-3.5">
+              <circle cx="7" cy="7" r="4.6" />
+              <path d="m10.5 10.5 4 4" />
+            </svg>
+            <span className="max-[600px]:sr-only">Archivo</span>
+          </Link>
           <Link href="/hemeroteca" className={CAP_BTN} aria-label="Hemeroteca">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="h-3.5 w-3.5">
               <rect x="2" y="3" width="12" height="11" rx="1.5" />
@@ -323,7 +336,7 @@ export function MastheadAndTicker({
           {/* v1.6: sin selector «Edición / En vivo». Las notas nuevas del día entran a la portada y las
               actualizadas reemplazan a su versión anterior en el mismo lugar. */}
           <span className="text-muted min-[861px]:text-ink-2">
-            Cerrada a las 06:45 · se actualiza durante el día
+            Edición 06:45{lastPulseHourLima && lastPulseHourLima !== '06:45' ? <> · actualizado <strong className="num">{lastPulseHourLima}</strong></> : ' · se actualiza cada hora'}
             {nextPulse ? (
               <>
                 {'. Próxima: '}
@@ -333,7 +346,9 @@ export function MastheadAndTicker({
             {intradayCount ? (
               <>
                 {' · '}
-                <span className="num">{intradayCount}</span> {intradayCount === 1 ? 'novedad' : 'novedades'}
+                <Link href="/en-vivo" className="font-semibold text-eco underline underline-offset-2">
+                  <span className="num">{intradayCount}</span> {intradayCount === 1 ? 'novedad' : 'novedades'}
+                </Link>
               </>
             ) : null}
           </span>

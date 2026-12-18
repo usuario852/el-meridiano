@@ -37,10 +37,10 @@ function StatusLabel({ status, time }: { status: MatchScoreItem['status']; time:
   return <span>{status === 'FINALIZADO' ? 'Final' : `Hoy, ${time}`}</span>;
 }
 
-function MatchRow({ match }: { match: MatchScoreItem }) {
+function MatchRow({ match, highlight = false }: { match: MatchScoreItem; highlight?: boolean }) {
   const scored = match.homeScore !== undefined && match.awayScore !== undefined;
   return (
-    <li className={`border-b border-rule py-2 ${match.isAlianzaLimaHighlight ? 'bg-box px-2' : ''}`}>
+    <li className={`border-b border-rule py-2 ${highlight ? 'bg-box px-2' : ''}`}>
       <p className="m-0 flex items-baseline justify-between gap-2 text-[12.5px] text-muted">
         <span className="font-head font-bold">{COMPETITION_LABEL[match.competition]}</span>
         <StatusLabel status={match.status} time={match.kickoffTimeLima} />
@@ -121,7 +121,7 @@ export function SportsAndEsportsHub({ hub, team }: { hub: Hub; team?: string | n
           </thead>
           <tbody>
             {hub.liga1TopTable.map((row) => (
-              <tr key={row.team} className={/alianza lima/i.test(row.team) ? 'hl' : undefined}>
+              <tr key={row.team} className={has(row.team) ? 'hl' : undefined}>
                 <td className="num text-muted">{row.pos}</td>
                 <td>
                   <span className="flex min-w-0 items-center gap-1.5">
@@ -185,7 +185,7 @@ export function SportsAndEsportsHub({ hub, team }: { hub: Hub; team?: string | n
         ) : matches.length ? (
           <ul className="m-0 list-none p-0">
             {matches.slice(0, 8).map((m) => (
-              <MatchRow key={m.id} match={m} />
+              <MatchRow key={m.id} match={m} highlight={has(m.homeTeam) || has(m.awayTeam)} />
             ))}
           </ul>
         ) : (

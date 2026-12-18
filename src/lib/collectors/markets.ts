@@ -535,7 +535,22 @@ export async function collectMarkets({ previous, eventMarkers = [], log, refresh
     return fallback;
   };
 
-  const bcrp = pick(bcrpR, 'BCRP diario', undefined as BcrpDaily | undefined);
+  const prevUsd = previous?.assets.find((a) => a.symbol === 'USD/PEN');
+  const prevEur = previous?.assets.find((a) => a.symbol === 'EUR/PEN');
+  const fallbackBcrp: BcrpDaily | undefined = prevFx
+    ? {
+        buyPen: prevFx.buyPen,
+        sellPen: prevFx.sellPen,
+        euroPen: prevFx.euroPen,
+        embiPeruBps: prevFx.peruEmbiSpreadBps,
+        usdPenHistory: prevUsd?.history['1Y'] ?? [],
+        eurPenHistory: prevEur?.history['1Y'] ?? [],
+        usdLastDate: prevUsd?.history['1Y'].at(-1)?.time ?? todayIsoLima(),
+        eurLastDate: prevEur?.history['1Y'].at(-1)?.time ?? todayIsoLima(),
+      }
+    : undefined;
+
+  const bcrp = pick(bcrpR, 'BCRP diario', fallbackBcrp);
   const bcrpOfficialFx: MarketsSnapshot['bcrpOfficialFx'] = {
     buyPen: bcrp.buyPen,
     sellPen: bcrp.sellPen,

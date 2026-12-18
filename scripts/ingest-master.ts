@@ -1,33 +1,43 @@
 /**
- * scripts/ingest-master.ts — Gran Edición Maestra 06:15 → 06:45 AM Lima (MD #5, MD #6, MD #7 §2.1).
+ * scripts/ingest-master.ts — Gran Edición Maestra 06:15 → 06:45 AM Lima (v2.0).
  *
- * Uso:
- *   npx tsx scripts/ingest-master.ts            → publica en Supabase (requiere SUPABASE_SERVICE_ROLE_KEY)
- *   npx tsx scripts/ingest-master.ts --dry-run  → recolecta datos reales y escribe .cache/edition-<fecha>.json
- *
- * Sin SUPABASE_SERVICE_ROLE_KEY el script entra solo en modo --dry-run. Sin OPENAI_API_KEY recolecta
- * y agrupa todo, pero no sintetiza dossiers (no se inventa contenido).
+ * Mejoras v2.0:
+ * - 65+ fuentes (RSS directos + Google News Sitemaps + Guardian ampliado + decodificador Google News).
+ * - Deduplicación en 4 capas (URL canónica + SimHash + centroides con guardrail de entidades + filtro vs. 48 h previas).
+ * - Extracción local real con `@mozilla/readability` + `linkedom` ($0, sin 429 de Jina) y Gate de Material Real.
+ * - Ranking global calibrado que preserva `editorialScore` (portadas impresas + impacto + corroboración + frescura)
+ *   y cuotas balanceadas por sección y país (evita sequía en Deportes/Cultura y monopolio en LatAm).
+ * - Síntesis en lotes compactos sin regurgitar `sourceMatrix` + Quality Gates estrictos.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { loadEnvConfig } from '@next/env';
 import type { EditionMasterPayload, MarketsSnapshot } from '@/types/meridiano';
+import { isBlacklistedUrl } from '@/config/news-sources';
 import { collectMarkets } from '@/lib/collectors/markets';
-import { collectPress, extractVerifiedArticleData, validateRealPressPhoto } from '@/lib/collectors/press';
+import { collectPress, extractVerifiedArticleData, resetExtractorBudgets, validateRealPressPhoto } from '@/lib/collectors/press';
 import { collectKioskCovers } from '@/lib/collectors/kiosk';
 import { collectSports } from '@/lib/collectors/sports';
 import { collectCulture } from '@/lib/collectors/culture';
 import { collectLimaWeather } from '@/lib/collectors/weather';
-import { clusterRawArticles, distinctOutlets } from '@/lib/news-clusterer';
-import { dedupeDossiers, mergeClustersSemantically } from '@/lib/semantic-merge';
+import { clusterRawArticles, distinctMediaGroups, distinctOutlets, type ArticleCluster } from '@/lib/news-clusterer';
+import { dedupeDossiers, matchClustersAgainstPublished, mergeClustersSemantically } from '@/lib/semantic-merge';
 import { isPushConfigured, sendPush } from '@/lib/push-sender';
-import { rankByImportance, readFrontPages } from '@/lib/importance';
-import { assignLeadStory, buildPriceEventDrafts, computeElasticityMode, markMegaDossiers, rankClustersForSynthesis } from '@/lib/edition-rules';
-import { isLlmConfigured, synthesizeAllClustersInBatches, synthesizeOneMinuteBrief, type OneMinuteItem, type SynthesisCluster } from '@/lib/llm-synthesizer';
+import { rankByImportance, readFrontPages, selectBalancedClusters } from '@/lib/importance';
+import { assignLeadStory, buildPriceEventDrafts, computeElasticityMode, markMegaDossiers } from '@/lib/edition-rules';
+import {
+  isLlmConfigured,
+  passesQualityGate,
+  synthesizeAllClustersInBatches,
+  synthesizeOneMinuteBrief,
+  type OneMinuteItem,
+  type SynthesisCluster,
+} from '@/lib/llm-synthesizer';
 import {
   loadEventMarkers,
   loadHemeroteca,
   loadLatestEdition,
+  loadRecentDossierStubs,
   loadRecentHashes,
   openEditionStore,
   replaceEditionDossiers,
@@ -41,6 +51,8 @@ import { RunLog, errorMessage, settleWithConcurrency } from '@/lib/net';
 loadEnvConfig(process.cwd());
 
 const PULSE_HOUR = '06:45';
+const FULL_TEXT_CHARS = 6500;
+const MAX_CLUSTERS_TO_SYNTHESIS = 120;
 
 function summarizeMarkets(m: MarketsSnapshot): string {
   const fx = m.bcrpOfficialFx;
@@ -61,44 +73,73 @@ function summarizeMarkets(m: MarketsSnapshot): string {
   return parts.join(' · ');
 }
 
-/** Agenda del día en Lima a partir de datos reales: partidos programados y carreras de hoy. */
-function buildDailyAgenda(sports: EditionMasterPayload['sportsHub']): EditionMasterPayload['dailyAgendaLima'] {
-  const today = sports.matches
+/** Agenda real del día en Lima: partidos programados hoy + sesiones de mercados en días hábiles. */
+export function buildDailyAgenda(
+  sports: EditionMasterPayload['sportsHub'],
+  weekend = isWeekendLima(),
+): EditionMasterPayload['dailyAgendaLima'] {
+  const items: EditionMasterPayload['dailyAgendaLima'] = [];
+  if (!weekend) {
+    items.push(
+      { timeLima: '09:00', category: 'ECONOMIA', eventTitle: 'Apertura BVL y mercado cambiario Lima', expectedImpactNote: 'Referencia inicial USD/PEN y bancos locales' },
+      { timeLima: '09:30', category: 'ECONOMIA', eventTitle: 'Apertura Wall Street (NYSE / Nasdaq)', expectedImpactNote: 'BAP, IFS, cobre y tecnológicos globales' },
+      { timeLima: '13:30', category: 'ECONOMIA', eventTitle: 'Cierre tipo de cambio oficial BCRP', expectedImpactNote: 'Cotización oficial compra/venta del día' },
+    );
+  }
+  const todayMatches = sports.matches
     .filter((m) => m.status === 'PROGRAMADO_HOY' && /^\d{2}:\d{2}$/.test(m.kickoffTimeLima))
     .map((m) => ({
       timeLima: m.kickoffTimeLima,
       category: 'DEPORTES' as const,
       eventTitle: `${m.homeTeam} vs. ${m.awayTeam}`,
-      expectedImpactNote: m.isAlianzaLimaHighlight ? 'Partido de Alianza Lima' : m.competition.replace('_', ' '),
+      expectedImpactNote: m.competition.replace('_', ' '),
     }));
-  return today.sort((a, b) => a.timeLima.localeCompare(b.timeLima)).slice(0, 8);
+  items.push(...todayMatches);
+  return items.sort((a, b) => a.timeLima.localeCompare(b.timeLima)).slice(0, 8);
 }
 
-/** v1.4: cuánto texto íntegro de cada artículo llega al redactor y cuántos hechos se sintetizan. */
-const FULL_TEXT_CHARS = 6000;
-// v1.5: hasta 100 hechos (15 principales, 40 medios y el resto breves).
-const MAX_CLUSTERS_TO_SYNTHESIS = 100;
-
-async function prepareClusters(clusters: ReturnType<typeof rankClustersForSynthesis>, log: RunLog): Promise<SynthesisCluster[]> {
-  // v1.4 (doc 08 §3): texto COMPLETO de los 3 mejores artículos de cada clúster, no solo el resumen del RSS.
-  // Antes solo se extraía si el RSS traía < 250 caracteres y se cortaba en 1,600: por eso las notas salían cortas.
-  const targets = clusters.flatMap((c) => [...c.articles].sort((a, b) => b.priorityWeight - a.priorityWeight).slice(0, 3));
-  const enriched = await settleWithConcurrency(targets, 6, (a) => extractVerifiedArticleData(a.url));
-  enriched.forEach((r, i) => {
-    const article = targets[i]!;
-    if (r.status === 'rejected') return log.warn(`Extractor ${article.outletName}`, r.reason);
-    if (r.value.bodyText.length > article.leadParagraphs.length) article.leadParagraphs = r.value.bodyText.slice(0, FULL_TEXT_CHARS);
-    article.imageUrl ??= r.value.imageUrl;
+async function prepareClusters(clusters: ArticleCluster[], log: RunLog): Promise<SynthesisCluster[]> {
+  resetExtractorBudgets();
+  // Extrae los 3 artículos de mayor autoridad/peso de cada clúster usando Readability local ($0, sin 429).
+  const targetMeta: Array<{ clusterIndex: number; article: ArticleCluster['articles'][number] }> = [];
+  clusters.forEach((c, ci) => {
+    const top = [...c.articles]
+      .sort((a, b) => (b.authority ?? 70) - (a.authority ?? 70) || b.priorityWeight - a.priorityWeight)
+      .slice(0, ci < 20 ? 3 : 2);
+    for (const article of top) targetMeta.push({ clusterIndex: ci, article });
   });
 
-  return settleWithConcurrency(clusters, 6, async (cluster): Promise<SynthesisCluster> => {
-    for (const article of [...cluster.articles].sort((a, b) => b.priorityWeight - a.priorityWeight)) {
+  const enriched = await settleWithConcurrency(targetMeta, 8, ({ clusterIndex, article }) =>
+    extractVerifiedArticleData(article.url, { isPaywall: article.isPaywall, allowJina: clusterIndex < 15 }),
+  );
+
+  enriched.forEach((r, i) => {
+    const { article } = targetMeta[i]!;
+    if (r.status === 'rejected') return log.warn(`Extractor ${article.outletName}`, r.reason);
+    if (r.value.resolvedUrl && r.value.resolvedUrl !== article.url) article.url = r.value.resolvedUrl;
+    if (r.value.isPaywallDetected) article.isPaywall = true;
+    if (r.value.bodyText.length > article.leadParagraphs.length) article.leadParagraphs = r.value.bodyText.slice(0, FULL_TEXT_CHARS);
+    if (!article.imageUrl && r.value.imageUrl) article.imageUrl = r.value.imageUrl;
+  });
+
+  // Limpia artículos cuya URL decodificada cayó en blacklist y aplica Gate de Material Real.
+  const viable = clusters
+    .map((c) => ({ ...c, articles: c.articles.filter((a) => !isBlacklistedUrl(a.url)) }))
+    .filter((c) => {
+      if (!c.articles.length) return false;
+      const totalChars = c.articles.reduce((s, a) => s + a.title.length + a.leadParagraphs.length, 0);
+      return totalChars >= 160;
+    });
+
+  // Valida fotografía periodística real (>15 KB, no genérica).
+  return settleWithConcurrency(viable, 8, async (cluster): Promise<SynthesisCluster> => {
+    for (const article of [...cluster.articles].sort((a, b) => (b.authority ?? 70) - (a.authority ?? 70) || b.priorityWeight - a.priorityWeight)) {
       if (await validateRealPressPhoto(article.imageUrl)) {
         return { ...cluster, photo: { url: article.imageUrl!, outletName: article.outletName } };
       }
     }
     return cluster;
-  }).then((results) => results.map((r, i) => (r.status === 'fulfilled' ? r.value : clusters[i]!)));
+  }).then((results) => results.map((r, i) => (r.status === 'fulfilled' ? r.value : viable[i]!)));
 }
 
 async function main() {
@@ -106,44 +147,41 @@ async function main() {
   const log = new RunLog();
   const store = openEditionStore();
   if (process.env.GITHUB_ACTIONS && !store.canWrite) {
-    // En CI un dry-run silencioso dejaría el workflow en verde sin publicar nada.
     throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en los secrets de GitHub');
   }
   const dryRun = process.argv.includes('--dry-run') || !store.canWrite;
   const editionDate = todayIsoLima();
 
-  console.log(`El Meridiano · Edición Maestra ${editionDate} ${PULSE_HOUR}${dryRun ? ' · DRY-RUN (sin escribir en Supabase)' : ''}`);
+  console.log(`El Meridiano · Edición Maestra v2.0 · ${editionDate} ${PULSE_HOUR}${dryRun ? ' · DRY-RUN' : ''}`);
 
-  // v1.4 (doc 08 §6.2): el workflow tiene 3 disparos programados; si un disparo anterior ya publicó
-  // la edición de hoy con contenido, los siguientes salen sin hacer nada (idempotencia).
   if (process.env.SKIP_IF_TODAY_EXISTS === '1' && store.canWrite) {
     const { count } = await store.client!.from('dossiers').select('id', { count: 'exact', head: true }).eq('edition_date', editionDate);
-    if ((count ?? 0) >= 15) {
+    if ((count ?? 0) >= 20) {
       console.log(`La edición ${editionDate} ya está publicada (${count} notas): nada que hacer.`);
       return;
     }
   }
   if (!store.canWrite) log.info('Sin SUPABASE_SERVICE_ROLE_KEY: modo dry-run');
-  if (!isLlmConfigured()) log.info('Sin OPENAI_API_KEY: se recolecta y agrupa, pero no se sintetizan dossiers');
+  if (!isLlmConfigured()) log.info('Sin proveedores de IA configurados: se recolecta y agrupa sin redactar');
 
-  const [previous, markers, yesterdayHashes, hemeroteca] = await Promise.all([
+  const [previous, markers, yesterdayHashes, recentStubs, hemeroteca] = await Promise.all([
     loadLatestEdition(store, editionDate).catch((e) => (log.warn('Edición previa', e), null)),
     loadEventMarkers(store, daysAgoIsoLima(370)).catch((e) => (log.warn('Marcadores causa-efecto', e), [])),
     loadRecentHashes(store, daysAgoIsoLima(3), editionDate).catch((e) => (log.warn('Hashes recientes', e), [])),
+    loadRecentDossierStubs(store, daysAgoIsoLima(2), editionDate).catch((e) => (log.warn('Dossiers recientes', e), [])),
     loadHemeroteca(store).catch((e) => (log.warn('Hemeroteca', e), [])),
   ]);
 
-  console.log('1/5 Recolectando mercados, prensa, quiosco, deportes, cultura y clima…');
+  console.log('1/5 Recolectando mercados, prensa (RSS + News Sitemaps), quiosco, deportes, cultura y clima…');
   const [marketsR, pressR, kioskR, sportsR, cultureR, weatherR] = await Promise.allSettled([
     collectMarkets({ previous: previous?.markets_snapshot, eventMarkers: markers, log }),
-    collectPress({ sinceMinutes: 24 * 60 + 30, log }),
+    collectPress({ sinceMinutes: 30 * 60, log }),
     collectKioskCovers(log),
     collectSports(log, previous?.sports_hub),
     collectCulture(log),
     collectLimaWeather(),
   ]);
 
-  // Mercados es el único bloque sin el cual no se publica (la tabla de 4 bancos es obligatoria).
   if (marketsR.status === 'rejected') throw new Error(`Mercados: ${errorMessage(marketsR.reason)}`);
   const markets = marketsR.value.snapshot;
   const press = pressR.status === 'fulfilled' ? pressR.value : (log.warn('Prensa', pressR.reason), { articles: [], feedStats: [] });
@@ -154,45 +192,61 @@ async function main() {
   if (!sportsHub) throw new Error('Deportes: sin datos ni edición previa');
   if (!limaWeather) throw new Error('Clima: sin datos ni edición previa');
 
-  console.log(`2/5 Agrupando ${press.articles.length} artículos…`);
+  console.log(`2/5 Agrupación en 4 capas sobre ${press.articles.length} artículos frescos…`);
   const lexical = clusterRawArticles(press.articles);
-  // v1.3: segunda pasada por significado (embeddings) para cruzar más medios por hecho.
   const semantic = await mergeClustersSemantically(lexical).catch((err: unknown) => {
     log.warn('Agrupación semántica', err);
     return { clusters: lexical, merges: 0 };
   });
-  const allClusters = semantic.clusters;
-  if (semantic.merges) console.log(`    agrupación semántica: ${semantic.merges} fusiones`);
-  // v1.5: importancia = portadas impresas (Gemini lee las tapas) + impacto en el Perú (Groq) + medios.
+
+  // Capa 4 previa: descarta clústeres repetidos de ayer que no tengan artículos nuevos de hoy (<12 h).
+  const alreadyMap = await matchClustersAgainstPublished(semantic.clusters, recentStubs).catch((err: unknown) => {
+    log.warn('Deduplicación 48 h', err);
+    return new Map<number, { dossierIndex: number; score: number }>();
+  });
+  const nowMs = Date.now();
+  let skippedYesterday = 0;
+  const freshClusters = semantic.clusters.filter((c, i) => {
+    if (!alreadyMap.has(i)) return true;
+    // Solo se conserva si tiene artículos nuevos de las últimas 10 h (desarrollo real del tema).
+    const newestMs = Math.max(...c.articles.map((a) => Date.parse(a.publishedAt) || 0));
+    const keep = nowMs - newestMs <= 10 * 3_600_000 && distinctMediaGroups(c) >= 2;
+    if (!keep) skippedYesterday++;
+    return keep;
+  });
+  if (semantic.merges || skippedYesterday) {
+    console.log(`    semántica: ${semantic.merges} fusiones · ${skippedYesterday} repetidos de ayer filtrados`);
+  }
+
+  // Portadas impresas en paralelo + Ranking global calibrado + Selección balanceada por sección/país.
   const front = await readFrontPages(kioskCovers, log);
   kioskCovers = front.covers;
-  const ranked = await rankByImportance(allClusters, front.headlines, log);
-  const selected = ranked.slice(0, MAX_CLUSTERS_TO_SYNTHESIS);
-  console.log(`    ${allClusters.length} clústeres · ${allClusters.filter((c) => distinctOutlets(c) >= 2).length} con 2+ medios · ${front.headlines.length} titulares de portada leídos · ${selected.length} a síntesis`);
+  const ranked = await rankByImportance(freshClusters, front.headlines, log);
+  const selected = selectBalancedClusters(ranked, MAX_CLUSTERS_TO_SYNTHESIS);
+  console.log(
+    `    ${freshClusters.length} clústeres únicos · ${freshClusters.filter((c) => distinctOutlets(c) >= 2).length} multi-medio · ${front.headlines.length} titulares de tapa · ${selected.length} balanceados a síntesis`,
+  );
 
-  console.log('3/5 Extracción profunda y validación de fotografías…');
+  console.log('3/5 Extracción profunda local (Readability) y validación de fotografías…');
   const prepared = await prepareClusters(selected, log);
 
   let dossiers: EditionMasterPayload['dossiers'] = [];
   if (isLlmConfigured()) {
-    console.log(`4/5 Síntesis: ${Math.min(prepared.length, 15)} notas principales (Luna) y ${Math.max(0, prepared.length - 15)} medias y breves (Gemini/Groq)…`);
-    dossiers = await synthesizeAllClustersInBatches(
+    console.log(`4/5 Síntesis v2.0: ${Math.min(prepared.length, 18)} principales y ${Math.max(0, prepared.length - 18)} secciones/breves…`);
+    const rawDossiers = await synthesizeAllClustersInBatches(
       prepared,
       { editionDate, pulseHour: PULSE_HOUR, markets, marketContextSummary: summarizeMarkets(markets), hemerotecaSnippets: hemeroteca, yesterdayHashes },
       (i, err) => log.warn(`Síntesis lote ${i + 1}`, err),
       (msg) => console.log(`    · ${msg}`),
     );
-    // Filtro de densidad (MD #1): se descarta humo/clickbait < 6.
-    // v1.5: las breves (C) pasan con densidad ≥ 4; las notas A y B siguen exigiendo ≥ 6.
-    const dense = dossiers.filter((d) => d.informationDensityScore >= (d.storyTier === 'C' ? 4 : 6));
-    // v1.5: dos clústeres del mismo hecho no pueden salir como dos notas.
-    const deduped = await dedupeDossiers(dense).catch((err: unknown) => (log.warn('Deduplicación', err), { dossiers: dense, removed: 0 }));
-    if (deduped.removed) console.log(`    ${deduped.removed} notas repetidas fusionadas`);
+    const qualified = rawDossiers.filter(passesQualityGate);
+    const deduped = await dedupeDossiers(qualified).catch((err: unknown) => (log.warn('Deduplicación', err), { dossiers: qualified, removed: 0 }));
+    if (deduped.removed) console.log(`    ${deduped.removed} duplicados post-síntesis fusionados`);
     dossiers = markMegaDossiers(assignLeadStory(deduped.dossiers));
     const byModel = dossiers.reduce<Record<string, number>>((acc, d) => ((acc[d.writtenByModel ?? '?'] = (acc[d.writtenByModel ?? '?'] ?? 0) + 1), acc), {});
     console.log(`    redactadas por: ${Object.entries(byModel).map(([m, n]) => `${m} ${n}`).join(' · ')}`);
   } else {
-    console.log('4/5 Síntesis omitida (no hay ningún proveedor de IA configurado)');
+    console.log('4/5 Síntesis omitida (sin proveedores de IA configurados)');
   }
 
   let oneMinuteBrief: OneMinuteItem[] = [];
@@ -227,7 +281,8 @@ async function main() {
     sbsAsOf: marketsR.value.sbsAsOf,
     counts: {
       articles: press.articles.length,
-      clusters: allClusters.length,
+      clusters: freshClusters.length,
+      skippedYesterday,
       clustersToSynthesis: prepared.length,
       clustersWithPhoto: prepared.filter((c) => c.photo).length,
       dossiers: dossiers.length,
@@ -249,6 +304,9 @@ async function main() {
     const file = path.join(dir, `edition-${editionDate}.json`);
     const clustersPreview = prepared.map((c) => ({
       clusterHash: c.clusterHash,
+      editorialScore: c.editorialScore ?? 0,
+      inPrintFrontPage: Boolean(c.inPrintFrontPage),
+      groups: distinctMediaGroups(c),
       outlets: distinctOutlets(c),
       category: c.primaryCategory,
       geography: c.primaryGeo,
@@ -262,7 +320,6 @@ async function main() {
     const editionId = await upsertEdition(store, editionRow);
     if (dossiers.length) {
       await replaceEditionDossiers(store, editionId, editionDate, dossiers);
-      // Hemeroteca y marcadores dependen de los dossiers ya insertados (FK caused_by_dossier_id).
       const [quotes, events] = await Promise.all([
         replaceHemerotecaQuotes(store, editionDate, dossiers).catch((e) => (log.warn('Hemeroteca de voceros', e), 0)),
         replacePriceEvents(store, priceEvents).catch((e) => (log.warn('Marcadores causa-efecto', e), 0)),
@@ -273,8 +330,6 @@ async function main() {
     }
     console.log(`    edición ${editionId} · ${dossiers.length} dossiers`);
 
-    // v1.5 · Aviso «Tu edición está lista»: solo en la mañana y con edición completa. La etiqueta por
-    // fecha hace que el celular reemplace (no duplique) el aviso si la edición se vuelve a correr.
     const hourLima = Number(new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', hour12: false }).format(new Date()));
     const lead = dossiers.find((d) => d.isLeadStory);
     if (isPushConfigured() && store.client && lead && dossiers.length >= 15 && hourLima >= 5 && hourLima < 9) {

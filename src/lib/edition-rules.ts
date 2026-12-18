@@ -3,26 +3,46 @@
  * Modo de Elasticidad (MD #1 §2.2) y Píldoras Financieras Vivas (MD #3 §2.1).
  */
 import type { DossierSemaform, ElasticityMode, InlineTickerPill, MarketsSnapshot } from '@/types/meridiano';
-import { distinctOutlets, type ArticleCluster } from '@/lib/news-clusterer';
+import { distinctMediaGroups, distinctOutlets, type ArticleCluster } from '@/lib/news-clusterer';
 import { isWeekendLima } from '@/lib/lima-time';
 
+/** Slug estable y legible para la URL canónica `/noticia/[slug]` (termina con 8 hex del UUID). */
+export function dossierSlug(headlineEs: string, id: string): string {
+  const base = headlineEs
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72)
+    .replace(/-+$/, '');
+  const shortId = id.replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase();
+  return `${base || 'nota'}-${shortId}`;
+}
+
 /**
- * MD #5 §4 busca dossiers de 2 a 6 fuentes reales. `clusterRawArticles` (literal de la spec) ordena
- * por suma de pesos por ARTÍCULO, lo que deja arriba a un solo medio con varias notas SEO del mismo
- * tema. Para elegir qué entra a la síntesis se ordena primero por medios distintos y luego por peso.
+ * MD #5 §4 busca dossiers de 2 a 6 fuentes reales. Ordena por grupos editoriales independientes,
+ * medios distintos y puntaje editorial/peso acumulado.
  */
 export function rankClustersForSynthesis(clusters: ArticleCluster[], max = 30): ArticleCluster[] {
   const weight = (c: ArticleCluster) => c.articles.reduce((s, a) => s + (a.priorityWeight || 1), 0);
   return [...clusters]
-    .sort((a, b) => distinctOutlets(b) - distinctOutlets(a) || weight(b) - weight(a))
+    .sort((a, b) => (b.editorialScore ?? 0) - (a.editorialScore ?? 0) || distinctMediaGroups(b) - distinctMediaGroups(a) || distinctOutlets(b) - distinctOutlets(a) || weight(b) - weight(a))
     .slice(0, max);
 }
 
-/** Lead único = mayor magnitud objetiva (ERRATA v1.1: se ignora el `isLeadStory` de cada lote). */
-/** v1.5: la gran portada sale de los hechos confirmados por 2+ medios (si hay); nunca de una sola fuente. */
-export function leadCandidates<T extends Pick<DossierSemaform, 'sourceMatrix'>>(dossiers: T[]): T[] {
+/**
+ * v2.0: la gran portada sale de hechos confirmados por 2+ medios Y recientes (≤ 26 h) si los hay,
+ * para que una nota vieja de ayer nunca desplace las noticias principales de hoy.
+ */
+export function leadCandidates<T extends Pick<DossierSemaform, 'sourceMatrix' | 'firstReportedAt'>>(dossiers: T[], nowMs = Date.now()): T[] {
   const confirmed = dossiers.filter((d) => new Set((d.sourceMatrix ?? []).map((s) => s.outletName.replace(/\s*\(.*\)$/, ''))).size >= 2);
-  return confirmed.length ? confirmed : dossiers;
+  const pool = confirmed.length ? confirmed : dossiers;
+  const fresh = pool.filter((d) => {
+    const t = d.firstReportedAt ? Date.parse(d.firstReportedAt) : NaN;
+    return !Number.isFinite(t) || nowMs - t <= 26 * 3_600_000;
+  });
+  return fresh.length ? fresh : pool;
 }
 
 export function assignLeadStory(dossiers: DossierSemaform[]): DossierSemaform[] {

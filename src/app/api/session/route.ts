@@ -63,6 +63,9 @@ export async function POST(req: Request) {
   const pin = typeof body.pin === 'string' ? body.pin : '';
   const mode = body.mode === 'create' ? 'create' : 'login';
 
+  if (!USERNAME_PATTERN.test(username)) return NextResponse.json({ error: 'El usuario debe tener de 3 a 24 letras o números, sin espacios.' }, { status: 400 });
+  if (!PIN_PATTERN.test(pin)) return NextResponse.json({ error: 'El PIN debe tener 4 números.' }, { status: 400 });
+
   const ip = clientIp(req);
   for (const key of [`ip:${ip}`, `user:${username}`]) {
     const limit = consumeLoginAttempt(key);
@@ -73,8 +76,6 @@ export async function POST(req: Request) {
       );
     }
   }
-  if (!USERNAME_PATTERN.test(username)) return NextResponse.json({ error: 'El usuario debe tener de 3 a 24 letras o números, sin espacios.' }, { status: 400 });
-  if (!PIN_PATTERN.test(pin)) return NextResponse.json({ error: 'El PIN debe tener 4 números.' }, { status: 400 });
 
   const supabase = createSupabaseServiceClient();
   const { data: user, error: readError } = await supabase.from('reader_users').select('username, identity_hash, pin_hash, is_admin').eq('username', username).maybeSingle();
@@ -96,11 +97,13 @@ export async function POST(req: Request) {
     // El editor entra con las credenciales del servidor; su fila guarda el PIN vigente y su identidad de siempre.
     identity = user?.identity_hash ?? identityFor(username);
     isAdmin = true;
-    await supabase.from('reader_users').upsert({ username, identity_hash: identity, pin_hash: pinHashFor(username, pin), display_name: username, is_admin: true, last_seen_at: now });
+    const { error } = await supabase.from('reader_users').upsert({ username, identity_hash: identity, pin_hash: pinHashFor(username, pin), display_name: username, is_admin: true, last_seen_at: now });
+    if (error) return NextResponse.json({ error: 'No se pudo actualizar la sesión del editor.' }, { status: 500 });
   } else {
     if (!user || !safeEqual(user.pin_hash, pinHashFor(username, pin))) return NextResponse.json({ error: 'Usuario o PIN incorrectos.' }, { status: 401 });
     identity = user.identity_hash;
-    await supabase.from('reader_users').update({ last_seen_at: now }).eq('username', username);
+    const { error } = await supabase.from('reader_users').update({ last_seen_at: now }).eq('username', username);
+    if (error) return NextResponse.json({ error: 'No se pudo registrar el inicio de sesión.' }, { status: 500 });
   }
 
   clearLoginAttempts(`ip:${ip}`);

@@ -33,6 +33,7 @@ jobs:
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
       OPENAI_CHEAP_MODEL: 'gpt-6-luna'
+      OPENAI_NANO_MODEL: 'gpt-5.4-nano'
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
       GUARDIAN_API_KEY: ${{ secrets.GUARDIAN_API_KEY }}
@@ -49,7 +50,7 @@ jobs:
       - name: 1. Checkout del código
         uses: actions/checkout@v4
 
-      - name: 2. Configurar Node.js 20 LTS
+      - name: 2. Configurar Node.js 22 LTS
         uses: actions/setup-node@v4
         with:
           node-version: '22'

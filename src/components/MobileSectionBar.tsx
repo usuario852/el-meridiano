@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useReaderSession } from '@/components/ReaderSession';
 import { useModalOpen } from '@/hooks/useModalOpen';
@@ -10,8 +11,10 @@ const PLACES: Array<{ id: string; title: string; note: string; color?: string }>
   { id: 'seccion-pol_pe', title: 'Política y país', note: 'Perú', color: 'POLITICA' },
   { id: 'seccion-latam', title: 'América Latina', note: 'La región', color: 'POLITICA' },
   { id: 'seccion-mundo', title: 'Mundo', note: 'Internacional', color: 'POLITICA' },
+  { id: 'seccion-tech', title: 'Tecnología e IA', note: 'Innovación y digital', color: 'ECONOMIA' },
+  { id: 'seccion-ciencia', title: 'Ciencia y salud', note: 'Investigación y clima', color: 'CULTURA' },
   { id: 'seccion-deportes', title: 'Deportes', note: 'Notas del día', color: 'DEPORTES' },
-  { id: 'seccion-cultura', title: 'Cultura y vida', note: 'Cine, música, ciencia y salud', color: 'CULTURA' },
+  { id: 'seccion-cultura', title: 'Cultura y vida', note: 'Cine, música y arte', color: 'CULTURA' },
   { id: 'seccion-breves', title: 'Breves', note: 'Noticias en un párrafo' },
   { id: 'mercados', title: 'Mercados', note: 'Dólar, bolsa, bancos y metales', color: 'ECONOMIA' },
   { id: 'quiosco', title: 'Quiosco', note: 'Portadas impresas de hoy' },
@@ -54,6 +57,17 @@ function SectionsSheet({ open, onClose, onPick }: { open: boolean; onClose: () =
           <button type="button" onClick={onClose} className="min-h-10 px-2 font-head text-[14px] font-semibold text-muted">
             Cerrar
           </button>
+        </div>
+        <div className="mt-3 mb-2 flex flex-wrap gap-2">
+          <Link href="/en-vivo" onClick={onClose} className="rounded-cap bg-ink px-3.5 py-1.5 font-head text-[13.5px] font-bold text-paper no-underline">
+            ● En vivo
+          </Link>
+          <Link href="/buscar" onClick={onClose} className="rounded-cap border border-rule-2 px-3.5 py-1.5 font-head text-[13.5px] font-semibold text-ink no-underline">
+            Buscar en archivo
+          </Link>
+          <Link href="/hemeroteca" onClick={onClose} className="rounded-cap border border-rule-2 px-3.5 py-1.5 font-head text-[13.5px] font-semibold text-ink no-underline">
+            Hemeroteca
+          </Link>
         </div>
         <ul className="sections-index m-0 list-none p-0">
           {found.map((pl) => (

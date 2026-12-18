@@ -96,9 +96,12 @@ export function InstallSheet({ open, onClose }: { open: boolean; onClose: () => 
       setDeferred(e as BeforeInstallPromptEvent);
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
-    void fetch(APK_URL, { method: 'HEAD' }).then((r) => setApk(r.ok)).catch(() => setApk(false));
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    void fetch(APK_URL, { method: 'HEAD' }).then((r) => setApk(r.ok)).catch(() => setApk(false));
+  }, [open]);
   const alerts = useAlerts(env?.platform ?? 'desktop', env?.standalone ?? false, env?.pushSupported ?? false);
   if (!open || !env) return null;
 

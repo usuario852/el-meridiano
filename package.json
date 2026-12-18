@@ -17,8 +17,10 @@
     "test:unit": "tsx --test tests/unit/*.test.ts"
   },
   "dependencies": {
+    "@mozilla/readability": "^0.6.0",
     "@supabase/supabase-js": "^2.119.0",
     "cheerio": "^1.2.0",
+    "linkedom": "^0.18.15",
     "next": "15.5.29",
     "openai": "^7.57.0",
     "react": "19.1.0",

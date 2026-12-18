@@ -1,16 +1,19 @@
-name: "El Meridiano — Pulso Delta Intradía (Cada 2 Horas)"
+name: "El Meridiano — Pulso Continuo Intradía (Cada Hora)"
 
 on:
   schedule:
-    # 14,16,18,20,22 UTC y 00,02 UTC equivalen a 09:00, 11:00, 13:00, 15:00, 17:00, 19:00 y 21:00 en Lima
-    # [ERRATA v1.1] Minuto 3 en vez de 0 para evitar la cola de las horas en punto.
-    - cron: '3 14,16,18,20,22,0,2 * * *'
+    # 13..23 UTC y 00..03 UTC equivalen a 08:00..22:00 en Lima (cada hora, minuto :03 para evitar la cola :00)
+    - cron: '3 13,14,15,16,17,18,19,20,21,22,23,0,1,2,3 * * *'
   workflow_dispatch:
+
+concurrency:
+  group: delta-pulse
+  cancel-in-progress: false
 
 jobs:
   intraday-delta-pulse:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 8
     env:
       TZ: 'America/Lima'
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -21,8 +24,10 @@ jobs:
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
       OPENAI_CHEAP_MODEL: 'gpt-6-luna'
+      OPENAI_NANO_MODEL: 'gpt-5.4-nano'
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      GUARDIAN_API_KEY: ${{ secrets.GUARDIAN_API_KEY }}
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
       PANDASCORE_API_KEY: ${{ secrets.PANDASCORE_API_KEY }}
       REVALIDATION_SECRET: ${{ secrets.REVALIDATION_SECRET }}
@@ -35,7 +40,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - name: Refrescar Mercados, 4 Bancos, Marcadores Deportivos y Noticias Urgentes Nuevas
+      - name: Refrescar Mercados, Clima, Marcadores, Quiosco y Noticias Nuevas (v2.0)
         run: npx tsx scripts/delta-pulse.ts
       - name: Revalidar Caché Edge en Vercel
         if: success() && env.VERCEL_PRODUCTION_URL != ''

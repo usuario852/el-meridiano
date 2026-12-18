@@ -40,8 +40,8 @@ export interface DossierRow {
   extras?: DossierExtras | null;
 }
 
-/** v1.5: lo que va en la columna jsonb `dossiers.extras`. */
-export type DossierExtras = Pick<DossierSemaform, 'topic' | 'keyFactsEs' | 'firstReportedAt' | 'lastSourceAt' | 'storyTier' | 'writtenByModel' | 'team'>;
+/** v1.5 / v2.0: lo que va en la columna jsonb `dossiers.extras`. */
+export type DossierExtras = Pick<DossierSemaform, 'topic' | 'keyFactsEs' | 'firstReportedAt' | 'lastSourceAt' | 'storyTier' | 'writtenByModel' | 'team' | 'editorialScore' | 'slug'>;
 
 export interface EditionRow {
   id: string;
@@ -101,6 +101,8 @@ export function dossierToRow(d: DossierSemaform, editionId: string): DossierRow 
       storyTier: d.storyTier,
       writtenByModel: d.writtenByModel,
       team: d.team ?? null,
+      editorialScore: d.editorialScore,
+      slug: d.slug,
     },
   };
 }

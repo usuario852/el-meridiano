@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import type { DossierSemaform } from '@/types/meridiano';
 import { FRONT_SECTIONS, sectionOf, type FrontLayout } from '@/lib/front-sections';
 import { DossierCard } from '@/components/DossierCard';
@@ -16,33 +17,27 @@ interface Shared {
   onOpen: (d: DossierSemaform) => void;
 }
 
-/** Primera nota ancha y el resto en pares (doc 08 §1.1); la última sin pareja también va ancha. */
-function Grid({ items, shared }: { items: Item[]; shared: Shared }) {
-  let col = 0;
+/** Retícula editorial de ancho completo (3 col escritorio, 2 tablet, 1 móvil); la primera nota va ancha. */
+function SectionGrid({ items, shared }: { items: Item[]; shared: Shared }) {
   return (
-    <div className="stories">
-      {items.map((a, i) => {
-        const lastAlone = i === items.length - 1 && col === 0;
-        const wide = i === 0 || lastAlone;
-        col = wide ? 0 : (col + 1) % 2;
-        return (
-          <DossierCard
-            key={a.dossier.id}
-            dossier={a.dossier}
-            wide={wide}
-            read={shared.readIds.has(a.dossier.id)}
-            onOpen={shared.onOpen}
-            focused={shared.focusedId === a.dossier.id}
-            isBlindSpot={a.isBlindSpot}
-            formatEmphasis={a.dossier.headlineFormat === shared.preferredFormat}
-          />
-        );
-      })}
+    <div className="portal-grid">
+      {items.map((a, i) => (
+        <DossierCard
+          key={a.dossier.id}
+          dossier={a.dossier}
+          wide={i === 0 && items.length >= 3}
+          read={shared.readIds.has(a.dossier.id)}
+          onOpen={shared.onOpen}
+          focused={shared.focusedId === a.dossier.id}
+          isBlindSpot={a.isBlindSpot}
+          formatEmphasis={a.dossier.headlineFormat === shared.preferredFormat}
+        />
+      ))}
     </div>
   );
 }
 
-/** Secciones fijas y Breves debajo de las historias principales. */
+/** Secciones fijas (con enlace a su página dedicada) y Breves a todo el ancho debajo de la portada. */
 export function FrontSections({ layout, ...shared }: { layout: FrontLayout<Item> } & Shared) {
   return (
     <>
@@ -51,24 +46,42 @@ export function FrontSections({ layout, ...shared }: { layout: FrontLayout<Item>
         return (
           <section key={s.key} id={`seccion-${s.key.toLowerCase()}`} aria-label={meta.title} className={`front-section sec-${meta.color}`}>
             <header className="front-section-h">
-              <h2>{meta.title}</h2>
-              <span>
-                {meta.note} · {s.items.length} {s.items.length === 1 ? 'nota' : 'notas'}
-              </span>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <h2>
+                  <Link href={`/seccion/${meta.slug}`} className="text-ink no-underline hover:underline">
+                    {meta.title}
+                  </Link>
+                </h2>
+                <span>
+                  {meta.note} · {s.items.length} {s.items.length === 1 ? 'nota' : 'notas'}
+                </span>
+              </div>
+              <Link href={`/seccion/${meta.slug}`} className="font-head text-[13.5px] font-bold text-sec whitespace-nowrap hover:underline">
+                Ver más en {meta.title} →
+              </Link>
             </header>
-            <Grid items={s.items} shared={shared} />
+            <SectionGrid items={s.items} shared={shared} />
           </section>
         );
       })}
       {layout.breves.length ? (
         <section id="seccion-breves" aria-label="Breves" className="front-section breves">
           <header className="front-section-h">
-            <h2>Breves</h2>
-            <span>{layout.breves.length} noticias en un párrafo</span>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <h2>Breves</h2>
+              <span>{layout.breves.length} noticias rápidas</span>
+            </div>
+            <Link href="/en-vivo" className="font-head text-[13.5px] font-bold text-eco whitespace-nowrap hover:underline">
+              Ver hilo En vivo →
+            </Link>
           </header>
           <ol>
             {layout.breves.map(({ dossier: d }) => (
-              <li key={d.id} className={`sec-${FRONT_SECTIONS.find((x) => x.key === sectionOf(d))?.color ?? d.category} ${shared.readIds.has(d.id) ? 'read' : ''}`} data-dossier-id={d.id}>
+              <li
+                key={d.id}
+                className={`sec-${FRONT_SECTIONS.find((x) => x.key === sectionOf(d))?.color ?? d.category} ${shared.readIds.has(d.id) ? 'read' : ''}`}
+                data-dossier-id={d.id}
+              >
                 <p className="breve-meta">
                   <span className="breve-sec">{FRONT_SECTIONS.find((x) => x.key === sectionOf(d))?.title ?? ''}</span>
                   <StoryTime dossier={d} className="card-time" />

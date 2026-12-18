@@ -1,15 +1,8 @@
 /**
- * Enrutador de modelos (v1.5). Cada tarea tiene una cadena de proveedores; si uno falla (cuota
- * gratuita agotada, saturación 429/503, tiempo de espera o JSON inválido), se pasa al siguiente.
- * La edición nunca depende de un solo proveedor.
- *
- *   lead     notas principales (nivel A)     gpt-6-luna → Gemini → nano      (OpenAI < US$ 8/mes)
- *   body     notas medias y breves (B/C)     Gemini → Groq → nano
- *   classify clasificar y ordenar            Groq → Gemini → nano
- *   brief    «En 1 minuto» y pulso           Groq → nano
- *   vision   leer portadas impresas          Gemini (si falla, se omite)
- *
- * Gemini y Groq se usan por su API compatible con OpenAI, así que el SDK es el mismo.
+ * Enrutador de modelos (v2.0):
+ * - Cadenas de proveedores por tarea con fallback automático (OpenAI → Gemini → Groq).
+ * - Adapta automáticamente `max_completion_tokens` y compatibilidad de `json_schema` por proveedor.
+ * - Marca como agotados en la corrida tanto cuotas diarias (429) como modelos inexistentes (404).
  */
 import OpenAI from 'openai';
 
@@ -18,27 +11,68 @@ export type LlmTask = 'lead' | 'body' | 'classify' | 'brief' | 'vision';
 interface Route {
   provider: 'openai' | 'gemini' | 'groq';
   model: string;
-  /** Parámetros propios del modelo (razonamiento bajo, etc.). */
   extra?: Record<string, unknown>;
   timeoutMs: number;
+  maxOutputTokens: number;
 }
 
 const env = (k: string, d: string) => process.env[k] || d;
 
 function routes(task: LlmTask): Route[] {
-  const luna: Route = { provider: 'openai', model: env('OPENAI_CHEAP_MODEL', 'gpt-6-luna'), extra: { reasoning_effort: 'low' }, timeoutMs: 240_000 };
-  const nano: Route = { provider: 'openai', model: env('OPENAI_NANO_MODEL', 'gpt-5.4-nano'), extra: { reasoning_effort: 'low' }, timeoutMs: 180_000 };
-  const gemini: Route = { provider: 'gemini', model: env('GEMINI_MODEL', 'gemini-3.5-flash-lite'), extra: { reasoning_effort: 'low' }, timeoutMs: 150_000 };
-  const geminiStrong: Route = { provider: 'gemini', model: env('GEMINI_STRONG_MODEL', 'gemini-3.5-flash'), extra: { reasoning_effort: 'low' }, timeoutMs: 150_000 };
-  // Segundo Gemini liviano: el plan gratuito responde 503 («alta demanda») a ratos en un solo modelo.
-  const geminiAlt: Route = { provider: 'gemini', model: env('GEMINI_ALT_MODEL', 'gemini-3.1-flash-lite'), extra: { reasoning_effort: 'low' }, timeoutMs: 150_000 };
-  const groq: Route = { provider: 'groq', model: env('GROQ_MODEL', 'openai/gpt-oss-120b'), extra: { reasoning_effort: 'low' }, timeoutMs: 90_000 };
-  const groqAlt: Route = { provider: 'groq', model: env('GROQ_ALT_MODEL', 'qwen/qwen3.8-27b'), timeoutMs: 90_000 };
+  const luna: Route = {
+    provider: 'openai',
+    model: env('OPENAI_CHEAP_MODEL', 'gpt-6-luna'),
+    extra: { reasoning_effort: 'low' },
+    timeoutMs: 240_000,
+    maxOutputTokens: 28_000,
+  };
+  const nano: Route = {
+    provider: 'openai',
+    model: env('OPENAI_NANO_MODEL', 'gpt-5.4-nano'),
+    extra: { reasoning_effort: 'low' },
+    timeoutMs: 180_000,
+    maxOutputTokens: 24_000,
+  };
+  const gemini: Route = {
+    provider: 'gemini',
+    model: env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+    extra: { reasoning_effort: 'low' },
+    timeoutMs: 150_000,
+    maxOutputTokens: 16_000,
+  };
+  const geminiStrong: Route = {
+    provider: 'gemini',
+    model: env('GEMINI_STRONG_MODEL', 'gemini-3.5-flash'),
+    extra: { reasoning_effort: 'low' },
+    timeoutMs: 150_000,
+    maxOutputTokens: 16_000,
+  };
+  const geminiAlt: Route = {
+    provider: 'gemini',
+    model: env('GEMINI_ALT_MODEL', 'gemini-3.1-flash-lite'),
+    extra: { reasoning_effort: 'low' },
+    timeoutMs: 150_000,
+    maxOutputTokens: 16_000,
+  };
+  const groq: Route = {
+    provider: 'groq',
+    model: env('GROQ_MODEL', 'openai/gpt-oss-120b'),
+    extra: { reasoning_effort: 'low' },
+    timeoutMs: 90_000,
+    maxOutputTokens: 8_000,
+  };
+  const groqAlt: Route = {
+    provider: 'groq',
+    model: env('GROQ_ALT_MODEL', 'qwen/qwen3.8-27b'),
+    timeoutMs: 90_000,
+    maxOutputTokens: 8_000,
+  };
+
   const chains: Record<LlmTask, Route[]> = {
     lead: [luna, geminiStrong, gemini, nano],
     body: [gemini, geminiAlt, geminiStrong, groq, nano],
     classify: [groq, groqAlt, gemini, nano],
-    brief: [groq, groqAlt, nano],
+    brief: [groq, groqAlt, gemini, nano],
     vision: [gemini, geminiAlt, geminiStrong, nano],
   };
   return chains[task].filter((r) => configured(r.provider));
@@ -66,7 +100,7 @@ function clientFor(r: Route): OpenAI {
   return c;
 }
 
-/** Proveedores agotados en esta corrida (cuota diaria gratuita): no se reintentan. */
+/** Proveedores agotados o no disponibles en esta corrida: no se reintentan. */
 const exhausted = new Set<string>();
 
 export function isAnyLlmConfigured(): boolean {
@@ -82,43 +116,83 @@ export interface StructuredRequest {
 
 export interface StructuredResult<T> {
   data: T;
-  /** «proveedor/modelo» que respondió, para registrar quién escribió cada nota. */
   model: string;
 }
 
 /**
- * Pide JSON con esquema estricto siguiendo la cadena de la tarea. `validate` puede rechazar una
- * respuesta (por ejemplo, menos dossiers que clústeres) para pasar al siguiente modelo.
+ * Normaliza esquemas JSON con `type: ['X', 'null']` para endpoints que prefieren `anyOf`
+ * (ej. Gemini OpenAI-compat / Groq) manteniendo `strict` solo donde está garantizado.
  */
-export async function structured<T>(task: LlmTask, req: StructuredRequest, validate?: (data: T) => string | null, log?: (msg: string) => void): Promise<StructuredResult<T>> {
+function adaptSchemaForProvider(
+  reqSchema: StructuredRequest['schema'],
+  provider: Route['provider'],
+): StructuredRequest['schema'] {
+  if (provider === 'openai') return reqSchema;
+  const transform = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(transform);
+    if (!node || typeof node !== 'object') return node;
+    const obj = node as Record<string, unknown>;
+    const copy: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(obj)) copy[k] = transform(v);
+    if (Array.isArray(copy.type) && copy.type.includes('null')) {
+      const nonNull = copy.type.filter((t) => t !== 'null');
+      if (nonNull.length === 1) {
+        const rest = { ...copy };
+        delete rest.type;
+        return { anyOf: [{ ...rest, type: nonNull[0] }, { type: 'null' }] };
+      }
+    }
+    return copy;
+  };
+  return {
+    name: reqSchema.name,
+    strict: provider === 'groq' ? false : reqSchema.strict,
+    schema: transform(reqSchema.schema) as Record<string, unknown>,
+  };
+}
+
+/**
+ * Pide JSON estructurado siguiendo la cadena de la tarea. `validate` puede rechazar respuestas
+ * incompletas (por ejemplo, menos dossiers que clústeres) para pasar al siguiente modelo.
+ */
+export async function structured<T>(
+  task: LlmTask,
+  req: StructuredRequest,
+  validate?: (data: T) => string | null,
+  log?: (msg: string) => void,
+): Promise<StructuredResult<T>> {
   const chain = routes(task);
   if (!chain.length) throw new Error(`Sin proveedores configurados para «${task}»`);
   const errors: string[] = [];
+
   for (const r of chain) {
     const tag = `${r.provider}/${r.model}`;
     if (exhausted.has(tag)) continue;
     try {
+      const schema = adaptSchemaForProvider(req.schema, r.provider);
       const completion = await clientFor(r).chat.completions.create({
         model: r.model,
         ...(r.extra ?? {}),
-        max_completion_tokens: req.maxTokens,
-        response_format: { type: 'json_schema', json_schema: req.schema },
+        max_completion_tokens: Math.min(req.maxTokens, r.maxOutputTokens),
+        response_format: { type: 'json_schema', json_schema: schema },
         messages: [
           { role: 'system', content: req.system },
           { role: 'user', content: req.user as string },
         ],
       } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming);
+
       const raw = completion.choices[0]?.message.content;
       if (!raw) throw new Error('respuesta vacía');
-      const data = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')) as T;
+      const cleaned = raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+      const data = JSON.parse(cleaned) as T;
       const problem = validate?.(data);
       if (problem) throw new Error(problem);
       return { data, model: tag };
     } catch (err) {
       const status = (err as { status?: number }).status;
       const msg = err instanceof Error ? err.message : String(err);
-      // Cuota diaria agotada: ese modelo no vuelve a intentarse en esta corrida.
       if (status === 429 && /day|daily|quota|per day|RPD|TPD/i.test(msg)) exhausted.add(tag);
+      if (status === 404 || /model_not_found|does not exist/i.test(msg)) exhausted.add(tag);
       errors.push(`${tag}: ${status ?? ''} ${msg.slice(0, 140)}`);
       log?.(`${task} → ${tag} falló (${status ?? 'error'}); probando el siguiente`);
     }

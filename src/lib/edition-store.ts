@@ -50,6 +50,29 @@ export async function loadRecentHashes(store: EditionStore, sinceDate: string, b
   return (data ?? []).map((r: { semantic_hash: string }) => r.semantic_hash);
 }
 
+/** v2.0: carga titulares y bajadas recientes (últimas 48–72 h) para deduplicación semántica previa a la síntesis. */
+export async function loadRecentDossierStubs(
+  store: EditionStore,
+  sinceDate: string,
+  beforeDate: string,
+): Promise<Array<{ id: string; headlineEs: string; deckSummaryEs: string; editionDate: string }>> {
+  if (!store.client) return [];
+  const { data, error } = await store.client
+    .from('dossiers')
+    .select('id, headline_es, deck_summary_es, edition_date')
+    .gte('edition_date', sinceDate)
+    .lt('edition_date', beforeDate)
+    .order('edition_date', { ascending: false })
+    .limit(260);
+  if (error) throw new Error(`Supabase recent dossiers: ${error.message}`);
+  return (data ?? []).map((r: { id: string; headline_es: string; deck_summary_es: string; edition_date: string }) => ({
+    id: r.id,
+    headlineEs: r.headline_es,
+    deckSummaryEs: r.deck_summary_es,
+    editionDate: r.edition_date,
+  }));
+}
+
 export async function loadEventMarkers(store: EditionStore, sinceDate: string): Promise<PriceCauseEventMarker[]> {
   if (!store.client) return [];
   const { data, error } = await store.client

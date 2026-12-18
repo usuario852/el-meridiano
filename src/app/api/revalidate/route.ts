@@ -12,6 +12,8 @@ export async function POST(req: Request) {
   if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
     return NextResponse.json({ error: 'Secreto inválido' }, { status: 401 });
   }
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
+  revalidatePath('/en-vivo');
+  revalidatePath('/hemeroteca');
   return NextResponse.json({ revalidated: true, at: new Date().toISOString() });
 }

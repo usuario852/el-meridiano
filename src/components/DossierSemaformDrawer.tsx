@@ -1,7 +1,9 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Drawer } from 'vaul';
 import type { DossierSemaform, SourceDivergenceItem, SteelmanThesis } from '@/types/meridiano';
+import { dossierSlug } from '@/lib/edition-rules';
 import { DossierMedia } from '@/components/DossierMedia';
 import { TextWithPills } from '@/components/InlineTickerPill';
 import { HighlightLoadedWords, SourceHoverPeek } from '@/components/SourceHoverPeek';
@@ -349,6 +351,14 @@ export function DossierSemaformDrawer({
                     {lang === 'ES' ? 'ES ⇄ EN' : 'EN ⇄ ES'}
                   </button>
                 ) : null}
+                <Link
+                  href={`/noticia/${dossier.slug ?? dossierSlug(dossier.headlineEs, dossier.id)}`}
+                  className="ibtn no-underline"
+                  title="Abrir página propia de esta noticia"
+                >
+                  <span aria-hidden="true">↗</span>
+                  <span className="lbl">Enlace</span>
+                </Link>
                 <button
                   type="button"
                   className="ibtn"
@@ -554,13 +564,28 @@ export function DossierSemaformDrawer({
                   </Chamber>
                 ) : null}
 
+                {dossier.tags.length ? (
+                  <section aria-label="Seguir estos temas" className="chamber">
+                    <div className="ch-h">
+                      <h3>Temas en la hemeroteca</h3>
+                    </div>
+                    <div className="chips">
+                      {dossier.tags.map((tag) => (
+                        <Link key={tag} href={`/tema/${encodeURIComponent(tag)}`} className="instant rounded-cap border border-rule-2 px-3 py-1 font-head text-[13px] font-semibold text-ink no-underline hover:bg-box">
+                          {tag} →
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+
                 <Chamber index={chambers} total={chambers} title="Las fuentes originales">
                   <div className="sources">
                     {dossier.sourceMatrix.map((s) => (
                       <SourceHoverPeek key={s.url} source={s} onOpenOriginal={() => telemetry.markOutletOpened(s.outletName)}>
                         <span>{s.outletName} ↗</span>
                         <span>
-                          {s.originalLanguage === 'EN' ? 'En inglés' : 'En español'} · {s.isPaywall ? 'con suscripción' : 'acceso libre'}
+                          {s.originalLanguage === 'EN' ? 'En inglés' : s.originalLanguage === 'PT' ? 'En portugués' : 'En español'} · {s.isPaywall ? 'con suscripción' : 'acceso libre'}
                         </span>
                       </SourceHoverPeek>
                     ))}
