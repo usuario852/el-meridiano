@@ -41,7 +41,7 @@ const PERU_REGION_RE =
   /\b(arequipa|cusco|cuzco|piura|trujillo|la libertad|loreto|iquitos|amazon[ií]a|amazonas|puno|juliaca|jun[ií]n|huancayo|lambayeque|chiclayo|tacna|[aá]ncash|chimbote|huaraz|cajamarca|ayacucho|ucayali|pucallpa|madre de dios|tumbes|moquegua|ilo|pasco|apur[ií]mac|abancay|san mart[ií]n|tarapoto|hu[aá]nuco|huancavelica|ica|paracas|chancay|regiones|gore|gobierno regional)\b/i;
 
 const GEOPOLITICS_RE =
-  /\b(geopol[ií]tic|diplomacia|arancel|sanciones|otan|nato|onu|g7|g20|brics|pent[aá]gono|kremlin|casa blanca|pekin|pek[ií]n|beijing|taiw[aá]n|ucrania|rusia|ir[aá]n|israel|gaza|medio oriente|mar rojo|indo-pac[ií]fico|corea del norte|uni[oó]n europea|comercio exterior|tratado|cumbre|guerra comercial|seguridad global|china y ee\.?\s*uu|estados unidos)\b/i;
+  /\b(geopol[ií]tic|diplomacia|arancel|sanciones|otan|nato|onu|g7|g20|brics|pent[aá]gono|kremlin|casa blanca|pekin|pek[ií]n|beijing|taiw[aá]n|ucrania|rusia|ir[aá]n|israel|gaza|medio oriente|mar rojo|indo-pac[ií]fico|corea del norte|uni[oó]n europea|comercio exterior|tratado|cumbre|guerra comercial|seguridad global|china y ee\.?\s*uu)\b/i;
 
 const NORMA_LEGAL_RE =
   /\b(decreto supremo|decreto legislativo|decreto de urgencia|resoluci[oó]n ministerial|resoluci[oó]n suprema|resoluci[oó]n directoral|ley n\.?°?\s*\d|normas? legales?|diario oficial el peruano|reglamento de la ley|promulga ley|publican decreto)\b/i;
@@ -72,15 +72,15 @@ export function matchesPortalSection(d: DossierSemaform, section: PortalSectionS
       return (
         d.topic === 'MERCADOS' ||
         d.macroThreadSlug === 'banca-bcrp' ||
-        d.inlineTickers.length > 0 ||
         /\b(bcrp|bvl|d[oó]lar|banco|banca|bolsa|cobre|oro|tasa|inflaci[oó]n|acciones|bonos|fed)\b/i.test(`${d.headlineEs} ${d.tags.join(' ')}`)
       );
     case 'politica':
-      return (d.category === 'POLITICA' || d.topic === 'POLITICA' || d.topic === 'LIMA_REGIONES') && d.geography !== 'MUNDO';
+      return (d.topic ? d.topic === 'POLITICA' : d.category === 'POLITICA') && d.geography !== 'MUNDO';
     case 'geopolitica':
+      if (d.geography === 'PERU' || d.category === 'DEPORTES' || d.category === 'CULTURA') return false;
       return (
         d.macroThreadSlug === 'geopolitica-ia-mercados' ||
-        (d.geography !== 'PERU' && GEOPOLITICS_RE.test(text)) ||
+        GEOPOLITICS_RE.test(text) ||
         d.sourceMatrix.some((s) => /the diplomat|foreign|nikkei|scmp|economist|politico|reuters.*geopol|al jazeera/i.test(s.outletName))
       );
     case 'latam':
@@ -90,7 +90,7 @@ export function matchesPortalSection(d: DossierSemaform, section: PortalSectionS
     case 'tecnologia':
       return (
         d.topic === 'TECNOLOGIA' ||
-        /\b(inteligencia artificial|\bia\b|openai|nvidia|google|apple|microsoft|meta|chips?|semiconduct|ciber|software|tecnolog)/i.test(
+        /\b(inteligencia artificial|\bia\b|openai|nvidia|google|apple|microsoft|chips?\b|semiconduct|ciber|software|tecnolog)/i.test(
           `${d.headlineEs} ${d.tags.join(' ')}`,
         )
       );
@@ -105,6 +105,6 @@ export function matchesPortalSection(d: DossierSemaform, section: PortalSectionS
     case 'deportes':
       return d.category === 'DEPORTES' || d.topic === 'DEPORTES';
     case 'cultura':
-      return d.category === 'CULTURA' || d.topic === 'ENTRETENIMIENTO';
+      return d.topic === 'ENTRETENIMIENTO' || (d.category === 'CULTURA' && d.topic !== 'CIENCIA_SALUD');
   }
 }

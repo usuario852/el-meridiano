@@ -47,6 +47,7 @@ function PortalFeedInner({
   const [items, setItems] = useState<DossierSemaform[]>(initialItems);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [queryInput, setQueryInput] = useState(initialQuery);
   const [active, setActive] = useState<DossierSemaform | null>(null);
   const [lang, setLang] = useState<LangMode>('ES');
@@ -83,6 +84,7 @@ function PortalFeedInner({
   const loadMore = async () => {
     if (loading || !hasMore) return;
     setLoading(true);
+    setLoadError(false);
     try {
       const qs = new URLSearchParams();
       if (apiParams.section) qs.set('section', apiParams.section);
@@ -93,7 +95,7 @@ function PortalFeedInner({
       qs.set('offset', String(items.length));
       qs.set('limit', '24');
       const res = await fetch(`/api/dossiers?${qs.toString()}`);
-      if (!res.ok) return;
+      if (!res.ok) return setLoadError(true);
       const json = (await res.json()) as { items?: DossierSemaform[]; hasMore?: boolean };
       const next = json.items ?? [];
       setItems((prev) => {
@@ -101,6 +103,8 @@ function PortalFeedInner({
         return [...prev, ...next.filter((x) => !seen.has(x.id))];
       });
       setHasMore(Boolean(json.hasMore));
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -179,8 +183,13 @@ function PortalFeedInner({
 
           <div className="mt-8 flex flex-col items-center gap-2 border-t border-rule pt-6">
             <p className="m-0 text-[13.5px] text-muted">
-              Mostrando <b className="num text-ink">{items.length}</b> noticias verificadas
+              Mostrando <b className="num text-ink">{items.length}</b> {items.length === 1 ? 'noticia' : 'noticias'}
             </p>
+            {loadError ? (
+              <p role="status" className="m-0 text-[14.5px] text-ink-2">
+                No se pudieron cargar más noticias. Revisa tu conexión.
+              </p>
+            ) : null}
             {hasMore ? (
               <button
                 type="button"
@@ -188,10 +197,10 @@ function PortalFeedInner({
                 onClick={() => void loadMore()}
                 className="pressable-editorial rounded-cap border border-ink bg-ink px-6 py-2.5 font-head text-[14.5px] font-bold text-paper disabled:opacity-50"
               >
-                {loading ? 'Cargando más noticias…' : 'Cargar más noticias'}
+                {loading ? 'Cargando más noticias…' : loadError ? 'Reintentar' : 'Cargar más noticias'}
               </button>
             ) : (
-              <p className="m-0 text-[13px] text-muted">Llegaste al final de los registros recientes en esta vista.</p>
+              <p className="m-0 text-[13px] text-muted">Llegaste al final del archivo en esta vista.</p>
             )}
           </div>
         </div>

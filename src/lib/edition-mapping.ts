@@ -3,6 +3,7 @@
  * (MD #1 §5, snake_case). La usan los scripts de ingesta y los Server Components.
  */
 import type { DossierSemaform, EditionMasterPayload, ElasticityMode } from '@/types/meridiano';
+import { reconcileClassification } from '@/lib/classify';
 
 export interface DossierRow {
   id: string;
@@ -39,6 +40,10 @@ export interface DossierRow {
   /** v1.5: campos nuevos del dossier (ver DossierExtras). */
   extras?: DossierExtras | null;
 }
+
+/** Columnas que lee el portal. Se nombran para no descargar `search_tsv`, que solo usa el buscador. */
+export const DOSSIER_COLUMNS =
+  'id, edition_id, edition_date, pulse_hour, semantic_hash, is_intraday_update, what_changed_today_banner, information_density_score, category, geography, objective_magnitude_score, is_lead_story, is_mega_dossier_crisis, macro_thread_slug, headline_es, headline_original_en, headline_format, deck_summary_es, verified_facts_paragraphs_es, verified_facts_paragraphs_en, inline_tickers, key_figures_grid, quotes, source_matrix, counterweight_type, steelman_debate, historical_precedent, congressional_vote, media_asset, tags, temporal_horizon, extras';
 
 /** v1.5 / v2.0: lo que va en la columna jsonb `dossiers.extras`. */
 export type DossierExtras = Pick<DossierSemaform, 'topic' | 'keyFactsEs' | 'firstReportedAt' | 'lastSourceAt' | 'storyTier' | 'writtenByModel' | 'team' | 'editorialScore' | 'slug'>;
@@ -108,6 +113,8 @@ export function dossierToRow(d: DossierSemaform, editionId: string): DossierRow 
 }
 
 export function rowToDossier(r: DossierRow): DossierSemaform {
+  // Corrige también lo ya publicado: una novela guardada como «Ciencia» o un partido como «Política».
+  const { category, topic } = reconcileClassification({ category: r.category, topic: r.extras?.topic }, r.headline_es, r.deck_summary_es);
   return {
     id: r.id,
     editionDate: r.edition_date,
@@ -116,7 +123,7 @@ export function rowToDossier(r: DossierRow): DossierSemaform {
     isIntradayUpdate: r.is_intraday_update,
     whatChangedTodayBanner: r.what_changed_today_banner ?? undefined,
     informationDensityScore: r.information_density_score,
-    category: r.category,
+    category,
     geography: r.geography,
     objectiveMagnitudeScore: r.objective_magnitude_score,
     isLeadStory: r.is_lead_story,
@@ -140,5 +147,6 @@ export function rowToDossier(r: DossierRow): DossierSemaform {
     tags: r.tags,
     temporalHorizon: Number(r.temporal_horizon),
     ...(r.extras ?? {}),
+    ...(r.extras?.topic ? { topic } : {}),
   };
 }

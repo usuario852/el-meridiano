@@ -13,7 +13,7 @@ const BOOKMARKS_KEY = 'meridiano:guardados';
 const FOLLOWS_KEY = 'meridiano:siguiendo';
 const FONT_SCALE_KEY = 'meridiano:lectura-escala';
 const OFFLINE_META_KEY = 'meridiano:offline-fecha';
-const OFFLINE_CACHE_NAME = 'meridiano-offline-v3';
+const OFFLINE_CACHE_NAME = 'meridiano-offline-v4';
 
 export type FontScale = 'normal' | 'large';
 export type OfflineStatus = 'idle' | 'saving' | 'ready' | 'error';
@@ -244,7 +244,12 @@ function ReaderExtrasProvider({ children }: { children: ReactNode }) {
       await Promise.allSettled(
         urls.map(async (u) => {
           const res = await fetch(u, { cache: 'no-cache' });
-          if (res.ok) await cache.put(u, res.clone());
+          if (!res.ok) return;
+          await cache.put(u, res.clone());
+          if (u.startsWith('/api/')) return;
+          // La página sin su código abre, pero no responde: se pide todo lo que nombra y el service worker lo guarda.
+          const files = new Set((await res.text()).match(/\/_next\/static\/[\w./%()[\]~-]+\.(?:js|css|woff2)/g) ?? []);
+          await Promise.allSettled([...files].map((f) => fetch(f)));
         }),
       );
       const stamp = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });

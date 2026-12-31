@@ -4,7 +4,7 @@ import type { DossierSemaform } from '@/types/meridiano';
 import { DossierMedia } from '@/components/DossierMedia';
 import { SourceHoverPeek } from '@/components/SourceHoverPeek';
 import { TextWithPills } from '@/components/InlineTickerPill';
-import { overlineLabel, outletsOf, sourcesCountLabel } from '@/lib/labels';
+import { cleanOutletName, overlineLabel, outletsOf, sourcesCountLabel } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
 import { StoryByline, StoryTime, UpdateNote } from '@/components/StoryByline';
 
@@ -91,7 +91,7 @@ export function LeadHeroDossier({
   const paragraphs = dossier.verifiedFactsParagraphsEs.slice(0, 2);
   const figures = dossier.keyFiguresGrid.slice(0, 3);
   const open = () => onOpen?.(dossier);
-  const sources = [...new Map(dossier.sourceMatrix.map((s) => [s.outletName, s])).values()];
+  const sources = [...new Map(dossier.sourceMatrix.map((s) => [cleanOutletName(s.outletName), s])).values()];
 
   return (
     <article
@@ -157,7 +157,7 @@ export function LeadHeroDossier({
             <span key={s.url} className="inline-flex items-baseline gap-1.5">
               {i ? <span aria-hidden="true">·</span> : null}
               <SourceHoverPeek source={s} className="font-semibold text-ink underline decoration-rule-2 underline-offset-[3px] hover:decoration-ink">
-                {s.outletName.replace(/\s*\(.*\)$/, '')}
+                {cleanOutletName(s.outletName)}
               </SourceHoverPeek>
             </span>
           ))}

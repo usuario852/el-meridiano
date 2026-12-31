@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DossierSemaform } from '@/types/meridiano';
@@ -8,9 +9,10 @@ import { outletsOf } from '@/lib/labels';
 import { MastheadAndTicker, type FrontFilters } from '@/components/MastheadAndTicker';
 import { LeadHeroDossier } from '@/components/LeadHeroDossier';
 import { OneMinuteBrief } from '@/components/OneMinuteBrief';
-import { FrontSections } from '@/components/FrontSections';
+import { BrevesRail, FrontSections } from '@/components/FrontSections';
 import { InstallStrip } from '@/components/InstallAndAlerts';
-import { buildFrontSections } from '@/lib/front-sections';
+import { buildFrontSections, splitBrevesForRails } from '@/lib/front-sections';
+import { needsSourceDetail } from '@/lib/dossier-basics';
 import { DossierCard } from '@/components/DossierCard';
 import { CausalMarketChart } from '@/components/CausalMarketChart';
 import { PeruvianBigFourBanksTable } from '@/components/PeruvianBigFourBanksTable';
@@ -21,12 +23,15 @@ import { DailyAgendaTimeline } from '@/components/DailyAgendaTimeline';
 import { SportsAndEsportsHub } from '@/components/SportsAndEsportsHub';
 import { LimaCultureAgenda } from '@/components/LimaCultureAgenda';
 import { DossierSemaformDrawer, type LangMode } from '@/components/DossierSemaformDrawer';
-import { AskAiConsole, type ConsoleMode } from '@/components/AskAiConsole';
+import type { ConsoleMode } from '@/components/AskAiConsole';
 import { CognitiveMirrorPanel } from '@/components/CognitiveMirrorPanel';
 import { useReaderSession } from '@/components/ReaderSession';
 import { useReaderExtras } from '@/components/AppProviders';
 import { useEditorialTelemetry } from '@/hooks/useEditorialTelemetry';
 import { useKeyboardNavigation } from '@/hooks/useKeyboardNavigation';
+
+/** Solo la usa el editor: no viaja con la portada de los demás lectores. */
+const AskAiConsole = dynamic(() => import('@/components/AskAiConsole').then((m) => m.AskAiConsole), { ssr: false });
 
 const MAIN_DOSSIERS = 12;
 
@@ -163,7 +168,7 @@ function ArchiveContinuation({
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="m-0 font-head text-[24px] font-extrabold tracking-[-0.02em] text-ink">Seguir leyendo</h2>
-          <p className="m-0 text-[14.5px] text-muted">Cobertura verificada de los últimos días o explora cualquier sección completa.</p>
+          <p className="m-0 text-[14.5px] text-muted">Notas de los últimos días, o entra a una sección completa.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/en-vivo" className="rounded-cap border border-rule-2 px-3 py-1 font-head text-[13.5px] font-semibold text-ink hover:bg-box">
@@ -220,6 +225,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
   const showMarkets = isAdmin || Boolean(prefs?.showMarkets) || Boolean(prefs?.topics.includes('MERCADOS'));
   const [filters, setFilters] = useState<FrontFilters>({ geo: 'TODO', category: null, thread: null, query: '' });
   const [active, setActive] = useState<DossierSemaform | null>(null);
+  const [detail, setDetail] = useState<DossierSemaform | null>(null);
   const [lang, setLang] = useState<LangMode>('ES');
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [consoleState, setConsoleState] = useState<{ open: boolean; mode: ConsoleMode }>({ open: false, mode: 'GLOBAL_HEMEROTECA' });
@@ -241,6 +247,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
   const unfiltered = !filters.query && !filters.category && !filters.thread && filters.geo === 'TODO';
   const front = useMemo(() => (unfiltered ? buildFrontSections(rest) : null), [unfiltered, rest]);
   const storyLayout = useMemo(() => layoutStories(front ? front.top : rest, hasAudit), [front, rest, hasAudit]);
+  const rails = useMemo(() => splitBrevesForRails(front?.breves ?? []), [front]);
   const readIds = useReadIds(edition.edition_date);
   const markets = edition.markets_snapshot;
 
@@ -275,6 +282,13 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
       setFocusedId(d.id);
       setActive(d);
       markRead(edition.edition_date, d.id);
+      if (needsSourceDetail(d)) {
+        // La nota se abre al instante; el párrafo original de cada fuente llega un momento después.
+        void fetch(`/api/dossiers?id=${d.id}`)
+          .then((r) => (r.ok ? (r.json() as Promise<{ items?: DossierSemaform[] }>) : null))
+          .then((json) => json?.items?.[0] && setDetail({ ...d, sourceMatrix: json.items[0].sourceMatrix }))
+          .catch(() => {});
+      }
     },
     [registerCardClick, edition.edition_date],
   );
@@ -343,6 +357,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
             <DailyAgendaTimeline agenda={edition.daily_agenda} />
             <SportsAndEsportsHub hub={edition.sports_hub} team={prefs?.team ?? null} />
             <LimaCultureAgenda events={edition.culture_lima} />
+            <BrevesRail title="Breves del Perú" items={rails.peru} readIds={readIds} onOpen={openDossier} />
           </aside>
 
           <section id="portada" aria-label="Dossiers del día" className="col col-center">
@@ -439,13 +454,14 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
                 if (d) openDossier(d);
               }}
             />
+            <BrevesRail title="Breves del mundo" items={rails.mundo} readIds={readIds} onOpen={openDossier} />
           </aside>
         </div>
 
         {/* v2.0: Secciones editoriales, Breves y Continuidad a todo el ancho (elimina el vacío lateral en escritorio). */}
         {front ? (
           <div className="front-lower">
-            <FrontSections layout={front} readIds={readIds} focusedId={focusedId} preferredFormat={preferredFormat} onOpen={openDossier} />
+            <FrontSections layout={front} railIds={rails.ids} readIds={readIds} focusedId={focusedId} preferredFormat={preferredFormat} onOpen={openDossier} />
             <ArchiveContinuation editionDate={edition.edition_date} readIds={readIds} onOpen={openDossier} />
           </div>
         ) : null}
@@ -478,7 +494,7 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
       </main>
 
       <DossierSemaformDrawer
-        dossier={active}
+        dossier={detail && detail.id === active?.id ? detail : active}
         onClose={() => setActive(null)}
         lang={lang}
         onToggleLang={toggleLang}
@@ -486,7 +502,9 @@ function FrontPageInner({ edition, dossiers, notice, editionNumber }: FrontPageP
         onPrev={active && neighbors.prev ? () => openDossier(neighbors.prev!) : undefined}
         onNext={active && neighbors.next ? () => openDossier(neighbors.next!) : undefined}
       />
-      <AskAiConsole open={isAdmin && consoleState.open} initialMode={consoleState.mode} onClose={() => setConsoleState((s) => ({ ...s, open: false }))} />
+      {isAdmin && consoleState.open ? (
+        <AskAiConsole open initialMode={consoleState.mode} onClose={() => setConsoleState((s) => ({ ...s, open: false }))} />
+      ) : null}
     </>
   );
 }

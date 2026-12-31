@@ -1,4 +1,4 @@
-import { leadCandidates } from '@/lib/edition-rules';
+import { leadCandidates } from '@/lib/dossier-basics';
 /**
  * src/lib/algorithm-engine.ts — Motor de Doble Eje (MD #4 v1.1). PURO: sin I/O ni reloj interno
  * (`now` siempre llega como parámetro). Tests en tests/unit/algorithm-engine.test.ts.
@@ -151,7 +151,10 @@ export function arrangeFrontPage(
     b.layoutScore - a.layoutScore || b.dossier.objectiveMagnitudeScore - a.dossier.objectiveMagnitudeScore || a.dossier.id.localeCompare(b.dossier.id);
 
   // Gran Portada = mayor magnitud objetiva; en empate decide Layout_Score.
-  const candidates = new Set(leadCandidates(scored.map((s) => s.dossier)));
+  // «Reciente» se mide contra la nota más nueva de la edición, no contra el reloj: así el servidor, el navegador
+  // y la Hemeroteca eligen la misma portada.
+  const newest = Math.max(...dossiers.map((d) => Date.parse(d.lastSourceAt ?? d.firstReportedAt ?? '')).filter(Number.isFinite), 0);
+  const candidates = new Set(leadCandidates(scored.map((s) => s.dossier), newest || undefined));
   const lead = [...scored].filter((s) => candidates.has(s.dossier)).sort((a, b) => b.dossier.objectiveMagnitudeScore - a.dossier.objectiveMagnitudeScore || byScore(a, b))[0]!;
   let pool = scored.filter((s) => s !== lead).sort(byScore);
 

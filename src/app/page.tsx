@@ -1,4 +1,5 @@
 import { FrontPage } from '@/components/FrontPage';
+import { buildFrontPayload } from '@/lib/front-payload';
 import { loadFrontPage } from '@/lib/edition-loader';
 import { formatMastheadDateLima, hourMinuteLima, todayIsoLima } from '@/lib/lima-time';
 
@@ -20,7 +21,8 @@ export default async function HomePage() {
     const notice = stale
       ? `Estás viendo la edición del ${formatEditionDay(result.data.edition.edition_date)}. La de hoy se está preparando; última comprobación ${hourMinuteLima()}.`
       : undefined;
-    return <FrontPage edition={result.data.edition} dossiers={result.data.dossiers} editionNumber={result.data.editionNumber} notice={notice} />;
+    const payload = buildFrontPayload(result.data.dossiers, result.data.edition.markets_snapshot);
+    return <FrontPage edition={{ ...result.data.edition, markets_snapshot: payload.markets }} dossiers={payload.dossiers} editionNumber={result.data.editionNumber} notice={notice} />;
   }
 
   return (

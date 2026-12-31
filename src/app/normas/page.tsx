@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function NormasPage() {
-  const { items, hasMore } = await loadDossiersFeed({ normasOnly: true, limit: 30, daysBack: 30 });
+  const { items, hasMore } = await loadDossiersFeed({ normasOnly: true, limit: 30 });
 
   return (
     <>

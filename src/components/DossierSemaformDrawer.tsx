@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Drawer } from 'vaul';
 import type { DossierSemaform, SourceDivergenceItem, SteelmanThesis } from '@/types/meridiano';
-import { dossierSlug } from '@/lib/edition-rules';
+import { dossierSlug } from '@/lib/dossier-basics';
 import { DossierMedia } from '@/components/DossierMedia';
 import { TextWithPills } from '@/components/InlineTickerPill';
 import { HighlightLoadedWords, SourceHoverPeek } from '@/components/SourceHoverPeek';

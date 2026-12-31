@@ -8,7 +8,7 @@ import { KeyFacts, StoryByline, UpdateNote } from '@/components/StoryByline';
 import { loadDossierBySlugOrId } from '@/lib/edition-loader';
 import { CATEGORY_LABEL, GEO_LABEL, cleanOutletName, outletsOf, sourcesCountLabel } from '@/lib/labels';
 import { keepFigureTogether } from '@/lib/format';
-import { dossierSlug } from '@/lib/edition-rules';
+import { dossierSlug } from '@/lib/dossier-basics';
 
 export const revalidate = 300;
 

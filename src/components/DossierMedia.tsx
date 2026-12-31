@@ -20,9 +20,9 @@ type Kind =
 
 /** Fuente oficial de cada serie, para el pie del gráfico. */
 function seriesSource(ticker: string): string {
-  if (ticker === 'USD/PEN' || ticker === 'EUR/PEN') return 'el BCRP';
-  if (/^(CREDITC1|BBVAC1|SCOTIAC1)$/.test(ticker)) return 'la Bolsa de Valores de Lima';
-  return 'Yahoo Finance';
+  if (ticker === 'USD/PEN' || ticker === 'EUR/PEN') return 'del BCRP';
+  if (/^(CREDITC1|BBVAC1|SCOTIAC1)$/.test(ticker)) return 'de la Bolsa de Valores de Lima';
+  return 'de Yahoo Finance';
 }
 
 function plateHighlight(d: DossierSemaform): { big: string; label: string } | null {
@@ -39,9 +39,13 @@ function plateHighlight(d: DossierSemaform): { big: string; label: string } | nu
 export function pickVisual(d: DossierSemaform, variant: MediaVariant, photoFailed = false): Kind {
   const m = d.mediaAsset;
   if (m.assetType === 'REAL_PRESS_PHOTO' && m.imageUrl && !photoFailed) return { kind: 'photo', url: m.imageUrl, caption: m.captionEs, credit: m.photoCreditAgency };
-  const pill = d.inlineTickers.find((p) => p.sparkline30d.length >= 5);
+  // El gráfico ilustra la nota solo si el titular o la bajada hablan de ese activo, no por una mención al paso.
+  const about = `${d.headlineEs} ${d.deckSummaryEs}`;
+  const pill = d.inlineTickers.find((p) => p.sparkline30d.length >= 5 && about.includes(p.mentionText));
   const prefersIllustration = d.category === 'DEPORTES' || d.category === 'CULTURA';
   if (pill && !prefersIllustration) return { kind: 'chart', pill, source: seriesSource(pill.tickerSymbol) };
+  // Un cable sin foto va sin imagen: la misma ilustración repetida en cuatro tarjetas no informa nada.
+  if (prefersIllustration && variant === 'card' && d.storyTier === 'C') return { kind: 'none' };
   if (prefersIllustration) return { kind: 'illustration', style: d.category === 'DEPORTES' ? 'sport' : 'culture' };
   if (pill) return { kind: 'chart', pill, source: seriesSource(pill.tickerSymbol) };
   if (variant === 'card') return { kind: 'none' };
@@ -85,7 +89,7 @@ function EditorialLineChart({ pill, compact }: { pill: InlineTickerPill; compact
       <rect width={W} height={H} fill="var(--paper-hi)" />
       <rect x={pad.l} y={10} width={44} height={5} fill={color} />
       <text x={pad.l} y={36} fontFamily="var(--head)" fontWeight={800} fontSize={18} fill="var(--ink)">
-        {pill.mentionText}: el último mes
+        {pill.mentionText.charAt(0).toUpperCase() + pill.mentionText.slice(1)}: el último mes
       </text>
       <text x={pad.l} y={54} fontFamily="var(--text)" fontSize={14} fill="var(--ink-2)">
         Cierre diario, en {currency} · {pill.tickerSymbol}
@@ -227,7 +231,9 @@ export function DossierMedia({ dossier, variant }: { dossier: DossierSemaform; v
               ref={imgRef}
               src={visual.url}
               alt={visual.caption}
-              loading="lazy"
+              loading={variant === 'lead' ? 'eager' : 'lazy'}
+              fetchPriority={variant === 'lead' ? 'high' : 'auto'}
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setFailed(true)}
               className="h-full w-full object-cover"
@@ -244,7 +250,7 @@ export function DossierMedia({ dossier, variant }: { dossier: DossierSemaform; v
         <figure className="m-0">
           <EditorialLineChart pill={visual.pill} compact={compact} />
           <Caption>
-            <b className="font-semibold text-ink-2">Gráfico:</b> El Meridiano con datos de {visual.source}
+            <b className="font-semibold text-ink-2">Gráfico:</b> El Meridiano con datos {visual.source}
           </Caption>
         </figure>
       );

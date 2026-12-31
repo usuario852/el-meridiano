@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function LiveWirePage() {
-  const { items, hasMore } = await loadDossiersFeed({ mode: 'live', limit: 30, daysBack: 5 });
+  const { items, hasMore } = await loadDossiersFeed({ mode: 'live', limit: 30 });
   return (
     <>
       <PortalHeader

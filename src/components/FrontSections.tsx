@@ -1,9 +1,11 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
 import type { DossierSemaform } from '@/types/meridiano';
 import { FRONT_SECTIONS, sectionOf, type FrontLayout } from '@/lib/front-sections';
 import { stripInlineMarkdown } from '@/lib/labels';
 import { DossierCard } from '@/components/DossierCard';
+import { SectionHead } from '@/components/SectionHead';
 import { StoryTime } from '@/components/StoryByline';
 
 interface Item {
@@ -39,8 +41,80 @@ function SectionGrid({ items, shared }: { items: Item[]; shared: Shared }) {
   );
 }
 
+const sectionMeta = (d: DossierSemaform) => FRONT_SECTIONS.find((x) => x.key === sectionOf(d));
+
+function Breve({ dossier: d, read, onOpen, className = '' }: { dossier: DossierSemaform; read: boolean; onOpen: (d: DossierSemaform) => void; className?: string }) {
+  const meta = sectionMeta(d);
+  return (
+    <li className={`sec-${meta?.color ?? d.category} ${read ? 'read' : ''} ${className}`} data-dossier-id={d.id}>
+      <p className="breve-meta">
+        <span className="breve-sec">{meta?.title ?? ''}</span>
+        <StoryTime dossier={d} className="card-time" />
+      </p>
+      <h3>
+        <button type="button" onClick={() => onOpen(d)}>
+          {d.headlineEs}
+        </button>
+      </h3>
+      <p className="breve-text">{stripInlineMarkdown(d.verifiedFactsParagraphsEs[0] ?? d.deckSummaryEs)}</p>
+    </li>
+  );
+}
+
+/** Columna de breves que completa los laterales de la portada (solo escritorio ancho). */
+export function BrevesRail({ title, items, readIds, onOpen }: { title: string; items: Item[]; readIds: Set<string>; onOpen: (d: DossierSemaform) => void }) {
+  if (items.length < 3) return null;
+  return (
+    <section aria-label={title} className="sect breves breves-rail">
+      <SectionHead title={title} />
+      <ol>
+        {items.map(({ dossier: d }) => (
+          <Breve key={d.id} dossier={d} read={readIds.has(d.id)} onOpen={onOpen} />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Doc 08 §1: 20–25 breves a la vista; el resto se despliega si el lector lo pide. */
+const BREVES_VISIBLE = 24;
+
+function BrevesList({ items, railIds, shared }: { items: Item[]; railIds: Set<string>; shared: Shared }) {
+  const [all, setAll] = useState(false);
+  const rendered = all ? items : items.slice(0, BREVES_VISIBLE + railIds.size);
+  return (
+    <section id="seccion-breves" aria-label="Breves" className="front-section breves">
+      <header className="front-section-h">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h2>Breves</h2>
+          <span>
+            {items.length} {items.length === 1 ? 'noticia rápida' : 'noticias rápidas'}
+          </span>
+        </div>
+        <Link href="/en-vivo" className="font-head text-[13.5px] font-bold text-eco whitespace-nowrap hover:underline">
+          Ver todas por hora →
+        </Link>
+      </header>
+      <ol className={all ? undefined : 'is-collapsed'}>
+        {rendered.map(({ dossier: d }) => (
+          <Breve key={d.id} dossier={d} read={shared.readIds.has(d.id)} onOpen={shared.onOpen} className={railIds.has(d.id) ? 'in-rail' : ''} />
+        ))}
+      </ol>
+      {!all && items.length > BREVES_VISIBLE ? (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="pressable-editorial mt-3 min-h-10 rounded-cap border border-rule-2 px-5 py-2 font-head text-[14.5px] font-bold text-ink"
+        >
+          Ver las {items.length} breves
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
 /** Secciones fijas (con enlace a su página dedicada) y Breves a todo el ancho debajo de la portada. */
-export function FrontSections({ layout, ...shared }: { layout: FrontLayout<Item> } & Shared) {
+export function FrontSections({ layout, railIds, ...shared }: { layout: FrontLayout<Item>; railIds: Set<string> } & Shared) {
   return (
     <>
       {layout.sections.map((s) => {
@@ -55,7 +129,7 @@ export function FrontSections({ layout, ...shared }: { layout: FrontLayout<Item>
                   </Link>
                 </h2>
                 <span>
-                  {meta.note} · {s.items.length} {s.items.length === 1 ? 'nota' : 'notas'}
+                  {meta.note}
                 </span>
               </div>
               <Link href={`/seccion/${meta.slug}`} className="font-head text-[13.5px] font-bold text-sec whitespace-nowrap hover:underline">
@@ -67,39 +141,7 @@ export function FrontSections({ layout, ...shared }: { layout: FrontLayout<Item>
           </section>
         );
       })}
-      {layout.breves.length ? (
-        <section id="seccion-breves" aria-label="Breves" className="front-section breves">
-          <header className="front-section-h">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <h2>Breves</h2>
-              <span>{layout.breves.length} noticias rápidas</span>
-            </div>
-            <Link href="/en-vivo" className="font-head text-[13.5px] font-bold text-eco whitespace-nowrap hover:underline">
-              Ver hilo En vivo →
-            </Link>
-          </header>
-          <ol>
-            {layout.breves.map(({ dossier: d }) => (
-              <li
-                key={d.id}
-                className={`sec-${FRONT_SECTIONS.find((x) => x.key === sectionOf(d))?.color ?? d.category} ${shared.readIds.has(d.id) ? 'read' : ''}`}
-                data-dossier-id={d.id}
-              >
-                <p className="breve-meta">
-                  <span className="breve-sec">{FRONT_SECTIONS.find((x) => x.key === sectionOf(d))?.title ?? ''}</span>
-                  <StoryTime dossier={d} className="card-time" />
-                </p>
-                <h3>
-                  <button type="button" onClick={() => shared.onOpen(d)}>
-                    {d.headlineEs}
-                  </button>
-                </h3>
-                <p className="breve-text">{stripInlineMarkdown(d.verifiedFactsParagraphsEs[0] ?? d.deckSummaryEs)}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+      {layout.breves.length ? <BrevesList items={layout.breves} railIds={railIds} shared={shared} /> : null}
     </>
   );
 }

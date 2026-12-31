@@ -12,13 +12,13 @@ export const metadata: Metadata = {
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? '').trim();
-  const { items, hasMore } = await loadDossiersFeed({ query: q || undefined, limit: 30, daysBack: 90 });
+  const { items, hasMore } = await loadDossiersFeed({ query: q || undefined, limit: 30 });
 
   return (
     <>
       <PortalHeader
         title={q ? `Resultados para «${q}»` : 'Buscar en El Meridiano'}
-        subtitle={q ? 'Búsqueda sobre todas las ediciones recientes en la hemeroteca.' : 'Explora todas las ediciones recientes o busca por tema, empresa, cifra o persona.'}
+        subtitle={q ? 'Búsqueda en todas las ediciones publicadas, de la más reciente a la más antigua.' : 'Explora todas las ediciones o busca por tema, empresa, cifra o persona.'}
         color="ECONOMIA"
       />
       <PortalFeedView

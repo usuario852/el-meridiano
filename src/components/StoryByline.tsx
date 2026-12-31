@@ -98,14 +98,14 @@ export function UpdateNote({ dossier }: { dossier: DossierSemaform }) {
   if (!dossier.isIntradayUpdate) return null;
   const banner = (dossier.whatChangedTodayBanner ?? '').trim();
   const isNew = /^\[?ÚLTIMA HORA/i.test(banner);
-  const detail = isNew ? '' : banner.replace(/^ACTUALIZACI[ÓO]N[^:]*:\s*/i, '');
+  const detail = isNew ? '' : banner.replace(/^ACTUALIZACI[ÓO]N\s*(?:[—–-]\s*)?(?:\d{1,2}[:.]\d{2})?\s*:?\s*/i, '');
   return (
-    <div className="update">
+    <div className={`update ${detail ? '' : 'is-short'}`}>
       <b>
         {isNew ? 'Nueva' : 'Actualizada'} · <span className="num">{dossier.pulseHour}</span>
         {detail ? '. ' : ''}
       </b>
-      {detail}
+      {detail ? <span className="update-detail">{detail}</span> : null}
     </div>
   );
 }

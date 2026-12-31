@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DossierCategory, EditionMasterPayload, ElasticityMode, MacroThreadSlug, MarketsSnapshot } from '@/types/meridiano';
 import { CATEGORY_LABEL } from '@/lib/labels';
 import { changeArrow, changeTone, fmtNumber, fmtPrice } from '@/lib/format';
-import { hourMinuteLima, LIMA_TIME_ZONE } from '@/lib/lima-time';
+import { LIMA_TIME_ZONE } from '@/lib/lima-time';
 import { useReaderSession } from '@/components/ReaderSession';
 import { useReaderExtras } from '@/components/AppProviders';
 
@@ -16,14 +16,6 @@ export interface FrontFilters {
   thread: MacroThreadSlug | null;
   query: string;
 }
-
-const PULSES = [
-  '01:30', '04:00',
-  '06:30', '07:00', '07:30', '08:00', '08:30', '09:00', '09:30', '10:00', '10:30',
-  '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
-  '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30',
-  '21:00', '21:30', '22:00', '22:30', '23:00',
-];
 
 /** Nombres cortos de los 4 macro-hilos en la navegación (neutrales para todos los lectores). */
 const THREAD_SHORT: Record<MacroThreadSlug, string> = {
@@ -284,11 +276,6 @@ export function MastheadAndTicker({
   const { bookmarkIds } = useReaderExtras();
   const { long, compact, short } = dateParts(editionDate);
   const tickerRef = useRef<HTMLDivElement>(null);
-  const [nextPulse, setNextPulse] = useState<string | null>(null);
-  useEffect(() => {
-    const now = hourMinuteLima();
-    setNextPulse(PULSES.find((p) => p > now) ?? 'mañana, 06:45');
-  }, []);
 
   const navBtn = (active: boolean) =>
     `instant whitespace-nowrap border-b-4 px-[9px] pt-3 pb-2.5 font-head text-[15px] font-semibold ${active ? 'border-sec text-ink' : 'border-transparent'}`;
@@ -391,13 +378,7 @@ export function MastheadAndTicker({
           {/* v1.6: sin selector «Edición / En vivo». Las notas nuevas del día entran a la portada y las
               actualizadas reemplazan a su versión anterior en el mismo lugar. */}
           <span className="text-muted min-[861px]:text-ink-2">
-            Edición 06:45{lastPulseHourLima && lastPulseHourLima !== '06:45' ? <> · actualizado <strong className="num">{lastPulseHourLima}</strong></> : ' · se actualiza cada 30 min'}
-            {nextPulse ? (
-              <>
-                {'. Próxima: '}
-                <strong className="num">{nextPulse}</strong>
-              </>
-            ) : null}
+            Edición 06:45{lastPulseHourLima && lastPulseHourLima !== '06:45' ? <> · actualizado <strong className="num">{lastPulseHourLima}</strong></> : ' · se actualiza durante el día'}
             {intradayCount ? (
               <>
                 {' · '}

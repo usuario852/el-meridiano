@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { PortalHeader } from '@/components/PortalHeader';
 import { PortalFeedView } from '@/components/PortalFeedView';
 import { FollowButton } from '@/components/FollowButton';
+import { slimMarkets } from '@/lib/front-payload';
 import { loadDossiersFeed, loadLatestEditionMeta, PORTAL_SECTIONS, type PortalSectionSlug } from '@/lib/edition-loader';
 
 export const revalidate = 60;
@@ -28,7 +29,7 @@ export default async function SectionPage({ params }: { params: Promise<{ slug: 
   if (!def) notFound();
 
   const [{ items, hasMore }, edition] = await Promise.all([
-    loadDossiersFeed({ section: key, limit: 30, daysBack: 21 }),
+    loadDossiersFeed({ section: key, limit: 30 }),
     key === 'mercados' || key === 'deportes' ? loadLatestEditionMeta() : Promise.resolve(null),
   ]);
 
@@ -45,7 +46,7 @@ export default async function SectionPage({ params }: { params: Promise<{ slug: 
         initialItems={items}
         initialHasMore={hasMore}
         apiParams={{ section: key, mode: 'recent' }}
-        markets={key === 'mercados' ? edition?.markets_snapshot ?? null : null}
+        markets={key === 'mercados' && edition?.markets_snapshot ? slimMarkets(edition.markets_snapshot) : null}
         sportsHub={key === 'deportes' ? edition?.sports_hub ?? null : null}
       />
     </>

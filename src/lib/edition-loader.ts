@@ -1,7 +1,7 @@
 import 'server-only';
 import type { DossierSemaform } from '@/types/meridiano';
-import { rowToDossier, type DossierRow, type EditionRow } from '@/lib/edition-mapping';
-import { dossierSlug } from '@/lib/edition-rules';
+import { DOSSIER_COLUMNS, rowToDossier, type DossierRow, type EditionRow } from '@/lib/edition-mapping';
+import { dossierSlug } from '@/lib/dossier-basics';
 import {
   isNormaLegalDossier,
   matchesPortalSection,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/portal-sections';
 export { isNormaLegalDossier, matchesPortalSection, PORTAL_SECTIONS, type PortalSectionSlug, type SectionDefinition };
 import { daysAgoIsoLima } from '@/lib/lima-time';
+import { anyOfFilter, foldText, GENERIC_TAGS, NORMAS_FILTER, searchFilter } from '@/lib/archive-search';
 import { createSupabaseReadClient, isSupabaseConfigured } from '@/lib/supabase-server';
 
 export interface FrontPageData {
@@ -34,6 +35,20 @@ export type FrontPageResult =
   | { kind: 'EMPTY' }
   | { kind: 'ERROR'; message: string };
 
+type ReadClient = ReturnType<typeof createSupabaseReadClient>;
+
+async function hydrateFrontPage(supabase: ReadClient, edition: EditionRow): Promise<FrontPageResult> {
+  const [dossierRes, editionNumber] = await Promise.all([
+    supabase.from('dossiers').select(DOSSIER_COLUMNS).eq('edition_id', edition.id).order('objective_magnitude_score', { ascending: false }).order('id'),
+    countEditionsUpTo(supabase, edition.edition_date),
+  ]);
+  if (dossierRes.error) return { kind: 'ERROR', message: dossierRes.error.message };
+  return {
+    kind: 'READY',
+    data: { edition, dossiers: ((dossierRes.data ?? []) as unknown as DossierRow[]).map(rowToDossier).map(withSlug), editionNumber },
+  };
+}
+
 /** Última edición publicada + sus dossiers, leídos con la clave anon (RLS de solo lectura). */
 export async function loadFrontPage(): Promise<FrontPageResult> {
   if (!isSupabaseConfigured()) return { kind: 'NOT_CONFIGURED' };
@@ -46,22 +61,7 @@ export async function loadFrontPage(): Promise<FrontPageResult> {
       .limit(1)
       .maybeSingle();
     if (error) return { kind: 'ERROR', message: error.message };
-    if (!edition) return { kind: 'EMPTY' };
-    const { data: rows, error: dossierError } = await supabase
-      .from('dossiers')
-      .select('*')
-      .eq('edition_id', (edition as EditionRow).id)
-      .order('objective_magnitude_score', { ascending: false });
-    if (dossierError) return { kind: 'ERROR', message: dossierError.message };
-    const editionNumber = await countEditionsUpTo(supabase, (edition as EditionRow).edition_date);
-    return {
-      kind: 'READY',
-      data: {
-        edition: edition as EditionRow,
-        dossiers: ((rows ?? []) as DossierRow[]).map(rowToDossier).map(withSlug),
-        editionNumber,
-      },
-    };
+    return edition ? await hydrateFrontPage(supabase, edition as EditionRow) : { kind: 'EMPTY' };
   } catch (err) {
     return { kind: 'ERROR', message: err instanceof Error ? err.message : String(err) };
   }
@@ -75,22 +75,7 @@ export async function loadFrontPageByDate(editionDate: string): Promise<FrontPag
     const supabase = createSupabaseReadClient();
     const { data: edition, error } = await supabase.from('editions').select('*').eq('edition_date', editionDate).maybeSingle();
     if (error) return { kind: 'ERROR', message: error.message };
-    if (!edition) return { kind: 'EMPTY' };
-    const { data: rows, error: dossierError } = await supabase
-      .from('dossiers')
-      .select('*')
-      .eq('edition_id', (edition as EditionRow).id)
-      .order('objective_magnitude_score', { ascending: false });
-    if (dossierError) return { kind: 'ERROR', message: dossierError.message };
-    const editionNumber = await countEditionsUpTo(supabase, (edition as EditionRow).edition_date);
-    return {
-      kind: 'READY',
-      data: {
-        edition: edition as EditionRow,
-        dossiers: ((rows ?? []) as DossierRow[]).map(rowToDossier).map(withSlug),
-        editionNumber,
-      },
-    };
+    return edition ? await hydrateFrontPage(supabase, edition as EditionRow) : { kind: 'EMPTY' };
   } catch (err) {
     return { kind: 'ERROR', message: err instanceof Error ? err.message : String(err) };
   }
@@ -170,9 +155,9 @@ export async function loadDossiersByIds(ids: string[]): Promise<DossierSemaform[
   const clean = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 60);
   if (!clean.length) return [];
   const supabase = createSupabaseReadClient();
-  const { data, error } = await supabase.from('dossiers').select('*').in('id', clean);
+  const { data, error } = await supabase.from('dossiers').select(DOSSIER_COLUMNS).in('id', clean);
   if (error || !data) return [];
-  const map = new Map(((data as DossierRow[]).map(rowToDossier).map(withSlug)).map((d) => [d.id, d]));
+  const map = new Map(((data as unknown as DossierRow[]).map(rowToDossier).map(withSlug)).map((d) => [d.id, d]));
   return clean.map((id) => map.get(id)).filter((d): d is DossierSemaform => Boolean(d));
 }
 
@@ -185,9 +170,19 @@ export interface DossierFeedResult {
   hasMore: boolean;
 }
 
+const SCAN_BATCH = 200;
+const LIVE_DAYS = 7;
+/** Tope de filas revisadas por página: ~10 días de notas para las secciones que se deciden por texto. */
+const SCAN_MAX_ROWS = 2000;
+
+const sameKey = (d: DossierSemaform) => `${d.editionDate}:${d.semanticHash}`;
+
 /**
- * Carga dossiers paginados a través de múltiples días (Hemeroteca viva), con filtro opcional
- * por sección, búsqueda textual, etiqueta o modo cronológico (`live`).
+ * Notas paginadas de toda la Hemeroteca, con filtro por sección, búsqueda, etiqueta o modo cronológico.
+ *
+ * El texto lo filtra Postgres (`search_tsv`, índice GIN), así que buscar llega a la primera edición y no
+ * solo a las últimas 600 notas. Lo que depende de reglas de `portal-sections` se revisa por bloques hasta
+ * llenar la página.
  */
 export async function loadDossiersFeed({
   section,
@@ -199,7 +194,7 @@ export async function loadDossiersFeed({
   excludeEditionDate,
   offset = 0,
   limit = 24,
-  daysBack = 21,
+  daysBack,
 }: {
   section?: PortalSectionSlug;
   query?: string;
@@ -216,157 +211,135 @@ export async function loadDossiersFeed({
   const supabase = createSupabaseReadClient();
   const safeLimit = Math.min(60, Math.max(1, limit));
   const safeOffset = Math.max(0, offset);
+  const wanted = safeOffset + safeLimit + 1;
 
   const qText = query?.trim() ?? '';
   const tagText = tag?.trim() ?? '';
   const cleanTerms = (terms ?? []).map((t) => t.trim()).filter((t) => t.length >= 2).slice(0, 20);
-  const needsMemoryFilter =
-    mode === 'live' ||
-    normasOnly ||
-    Boolean(section && ['regiones', 'mercados', 'geopolitica', 'latam', 'mundo', 'tecnologia', 'ciencia', 'politica'].includes(section)) ||
-    Boolean(tagText) ||
-    Boolean(qText) ||
-    cleanTerms.length > 0;
-  const fetchWindow = needsMemoryFilter
-    ? Math.min(600, Math.max(mode === 'live' ? 240 : 300, (safeOffset + safeLimit) * 4 + 140))
-    : safeLimit + 1;
+  // Un término que nombra una sección del portal usa su regla dedicada en vez de la palabra suelta.
+  const sectionTerms = cleanTerms.map((t) => foldText(t)).filter((t): t is PortalSectionSlug => t in PORTAL_SECTIONS);
+  const textFilter = qText
+    ? searchFilter(qText)
+    : tagText
+      ? anyOfFilter([tagText])
+      : cleanTerms.length && !sectionTerms.length
+        ? anyOfFilter(cleanTerms)
+        : null;
+  if (qText && !textFilter) return { items: [], hasMore: false };
 
-  let q = supabase.from('dossiers').select('*').gte('edition_date', daysAgoIsoLima(qText || tagText ? 90 : mode === 'live' ? 7 : daysBack));
-  if (excludeEditionDate) q = q.neq('edition_date', excludeEditionDate);
-
-  // Filtros SQL directos que reducen el conjunto sin perder cobertura.
-  if (section === 'deportes') q = q.eq('category', 'DEPORTES');
-  else if (section === 'economia') q = q.eq('category', 'ECONOMIA');
-  else if (section === 'peru' || section === 'regiones' || normasOnly) q = q.in('geography', ['PERU', 'AMBOS']);
-  else if (section === 'latam' || section === 'mundo') q = q.eq('geography', 'MUNDO');
-
-  if (mode === 'live') {
-    q = q.order('edition_date', { ascending: false }).order('created_at', { ascending: false });
-  } else {
-    q = q.order('edition_date', { ascending: false }).order('objective_magnitude_score', { ascending: false });
-  }
-
-  q = needsMemoryFilter ? q.range(0, fetchWindow - 1) : q.range(safeOffset, safeOffset + safeLimit);
-
-  const { data, error } = await q;
-  if (error || !data) return { items: [], hasMore: false };
-
-  let dossiers = (data as DossierRow[]).map(rowToDossier).map(withSlug);
-
-  if (section) dossiers = dossiers.filter((d) => matchesPortalSection(d, section));
-  if (normasOnly) dossiers = dossiers.filter(isNormaLegalDossier);
-  if (cleanTerms.length) {
-    const normalized = cleanTerms.map((t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-    dossiers = dossiers.filter((d) => {
-      // Si el término corresponde exactamente a una sección del portal, usa su matcher dedicado.
-      if (normalized.some((t) => t in PORTAL_SECTIONS && matchesPortalSection(d, t as PortalSectionSlug))) return true;
-      const hay = [d.headlineEs, d.deckSummaryEs, ...d.tags, d.team ?? '', ...d.sourceMatrix.map((s) => s.outletName)]
-        .join(' ')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-      return normalized.some((t) => hay.includes(t));
-    });
-  }
-  if (qText) {
-    const tokens = qText
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .split(/\s+/)
-      .filter((t) => t.length >= 2);
-    if (tokens.length) {
-      dossiers = dossiers.filter((d) => {
-        const hay = [d.headlineEs, d.deckSummaryEs, ...d.tags, d.team ?? '', ...d.verifiedFactsParagraphsEs.slice(0, 2)]
-          .join(' ')
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '');
-        return tokens.every((t) => hay.includes(t));
-      });
+  const accept = (d: DossierSemaform): boolean => {
+    if (section && !matchesPortalSection(d, section)) return false;
+    if (normasOnly && !isNormaLegalDossier(d)) return false;
+    if (sectionTerms.length) {
+      if (sectionTerms.some((t) => matchesPortalSection(d, t))) return true;
+      const hay = foldText([d.headlineEs, d.deckSummaryEs, ...d.tags, d.team ?? ''].join(' '));
+      return cleanTerms.some((t) => hay.includes(foldText(t)));
     }
-  }
-  if (tagText) {
-    const needle = tagText.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    dossiers = dossiers.filter((d) => {
-      const hay = [...d.tags, d.headlineEs, d.deckSummaryEs, d.team ?? '']
-        .join(' ')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-      return hay.includes(needle);
-    });
-  }
+    return true;
+  };
 
-  // En modo live, orden cronológico estricto por la marca real más reciente de publicación o actualización intradía.
-  if (mode === 'live') {
-    const liveTs = (d: DossierSemaform): number => {
-      const first = d.firstReportedAt ? Date.parse(d.firstReportedAt) : 0;
-      const last = d.lastSourceAt ? Date.parse(d.lastSourceAt) : 0;
-      const fallback = Date.parse(`${d.editionDate}T11:45:00Z`) || 0;
-      return Math.max(Number.isFinite(first) ? first : 0, Number.isFinite(last) ? last : 0) || fallback;
-    };
-    dossiers.sort((a, b) => liveTs(b) - liveTs(a));
-  }
+  const page = (from: number, size: number) => {
+    let q = supabase.from('dossiers').select(DOSSIER_COLUMNS);
+    const since = daysBack ?? (mode === 'live' ? LIVE_DAYS : null);
+    if (since) q = q.gte('edition_date', daysAgoIsoLima(since));
+    if (excludeEditionDate) q = q.neq('edition_date', excludeEditionDate);
+    if (textFilter) q = q.or(textFilter);
+    if (normasOnly) q = q.in('category', ['ECONOMIA', 'POLITICA']).or(NORMAS_FILTER);
+    if (section === 'peru' || section === 'regiones') q = q.in('geography', ['PERU', 'AMBOS']);
+    else if (section === 'latam' || section === 'mundo') q = q.eq('geography', 'MUNDO');
+    else if (section === 'politica') q = q.neq('geography', 'MUNDO');
+    // En vivo: la marca real del último cambio, no la hora en que se creó la nota.
+    q =
+      mode === 'live'
+        ? q.order('extras->>lastSourceAt', { ascending: false, nullsFirst: false })
+        : q.order('edition_date', { ascending: false }).order('objective_magnitude_score', { ascending: false });
+    return q.order('id').range(from, from + size - 1);
+  };
 
-  // Deduplica por semanticHash entre ediciones consecutivas si apareciera el mismo hilo.
   const seen = new Set<string>();
-  const unique: DossierSemaform[] = [];
-  for (const d of dossiers) {
-    const key = `${d.editionDate}:${d.semanticHash}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    unique.push(d);
+  const found: DossierSemaform[] = [];
+  const batch = section || normasOnly || sectionTerms.length ? SCAN_BATCH : Math.min(SCAN_BATCH, wanted + 8);
+  for (let from = 0; from < SCAN_MAX_ROWS + safeOffset && found.length < wanted; from += batch) {
+    const { data, error } = await page(from, batch);
+    if (error) throw new Error(`No se pudo leer el archivo: ${error.message}`);
+    const rows = (data ?? []) as unknown as DossierRow[];
+    for (const d of rows.map(rowToDossier).map(withSlug)) {
+      if (seen.has(sameKey(d)) || !accept(d)) continue;
+      seen.add(sameKey(d));
+      found.push(d);
+    }
+    if (rows.length < batch) break;
   }
+  return { items: found.slice(safeOffset, safeOffset + safeLimit), hasMore: found.length >= wanted };
+}
 
-  if (needsMemoryFilter) {
-    const slice = unique.slice(safeOffset, safeOffset + safeLimit);
-    return { items: slice, hasMore: unique.length > safeOffset + safeLimit };
+/** Relacionadas: primero lo que comparte etiquetas concretas; si falta, el mismo hilo o la misma sección. */
+async function loadRelated(supabase: ReadClient, d: DossierSemaform, max = 6): Promise<DossierSemaform[]> {
+  const specific = d.tags.filter((t) => t.length >= 4 && !GENERIC_TAGS.has(foldText(t))).slice(0, 5);
+  const [byTag, bySection] = await Promise.all([
+    specific.length
+      ? supabase
+          .from('dossiers')
+          .select(DOSSIER_COLUMNS)
+          .or(anyOfFilter(specific) ?? '')
+          .neq('id', d.id)
+          .order('edition_date', { ascending: false })
+          .order('objective_magnitude_score', { ascending: false })
+          .limit(24)
+      : null,
+    supabase
+      .from('dossiers')
+      .select(DOSSIER_COLUMNS)
+      .eq('category', d.category)
+      .eq('geography', d.geography)
+      .neq('id', d.id)
+      .lte('edition_date', d.editionDate)
+      .order('edition_date', { ascending: false })
+      .order('objective_magnitude_score', { ascending: false })
+      .limit(max),
+  ]);
+  const wantedTags = new Set(specific.map(foldText));
+  const shared = (x: DossierSemaform) => x.tags.filter((t) => wantedTags.has(foldText(t))).length;
+  const toDossiers = (rows: unknown) => ((rows ?? []) as DossierRow[]).map(rowToDossier).map(withSlug);
+  const near = toDossiers(byTag?.data).sort((a, b) => shared(b) - shared(a) || b.editionDate.localeCompare(a.editionDate));
+  const out = new Map<string, DossierSemaform>();
+  for (const x of [...near, ...toDossiers(bySection.data)]) {
+    if (out.size >= max) break;
+    if (x.headlineEs !== d.headlineEs) out.set(x.id, x);
   }
-  const hasMore = unique.length > safeLimit;
-  return { items: unique.slice(0, safeLimit), hasMore };
+  return [...out.values()];
 }
 
 /** Busca un dossier individual por UUID completo o por su slug `/noticia/[slug]`. */
 export async function loadDossierBySlugOrId(slugOrId: string): Promise<{ dossier: DossierSemaform; related: DossierSemaform[] } | null> {
   if (!isSupabaseConfigured()) return null;
-  const clean = decodeURIComponent(slugOrId).trim();
+  let clean: string;
+  try {
+    clean = decodeURIComponent(slugOrId).trim();
+  } catch {
+    return null;
+  }
   if (!clean) return null;
   const supabase = createSupabaseReadClient();
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
+  const one = async (apply: (q: ReturnType<typeof base>) => ReturnType<typeof base>): Promise<DossierRow | null> => {
+    const { data, error } = await apply(base()).limit(1).maybeSingle();
+    if (error) throw new Error(`No se pudo leer la nota: ${error.message}`);
+    return (data as unknown as DossierRow | null) ?? null;
+  };
+  const base = () => supabase.from('dossiers').select(DOSSIER_COLUMNS);
 
-  let row: DossierRow | null = null;
-  if (isUuid) {
-    const { data } = await supabase.from('dossiers').select('*').eq('id', clean).maybeSingle();
-    row = (data as DossierRow | null) ?? null;
+  let row: DossierRow | null;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean)) {
+    row = await one((q) => q.eq('id', clean));
   } else {
-    // Intenta coincidencia directa por `extras->>slug`, luego por los 8 hex finales del UUID.
-    const { data: bySlug } = await supabase.from('dossiers').select('*').eq('extras->>slug', clean).limit(1).maybeSingle();
-    row = (bySlug as DossierRow | null) ?? null;
-    if (!row) {
-      const hex = clean.split('-').at(-1) ?? '';
-      if (/^[0-9a-f]{8}$/i.test(hex)) {
-        const { data: recent } = await supabase
-          .from('dossiers')
-          .select('*')
-          .order('edition_date', { ascending: false })
-          .limit(600);
-        row = ((recent ?? []) as DossierRow[]).find((r) => r.id.toLowerCase().startsWith(hex.toLowerCase())) ?? null;
-      }
+    // El titular puede cambiar durante el día y con él el slug; los 8 hex finales del UUID no cambian.
+    const hex = clean.split('-').at(-1)?.toLowerCase() ?? '';
+    row = await one((q) => q.eq('extras->>slug', clean));
+    if (!row && /^[0-9a-f]{8}$/.test(hex)) {
+      row = await one((q) => q.gte('id', `${hex}-0000-0000-0000-000000000000`).lte('id', `${hex}-ffff-ffff-ffff-ffffffffffff`));
     }
   }
   if (!row) return null;
   const dossier = withSlug(rowToDossier(row));
-
-  const { data: relRows } = await supabase
-    .from('dossiers')
-    .select('*')
-    .eq('category', dossier.category)
-    .neq('id', dossier.id)
-    .order('edition_date', { ascending: false })
-    .order('objective_magnitude_score', { ascending: false })
-    .limit(6);
-
-  const related = ((relRows ?? []) as DossierRow[]).map(rowToDossier).map(withSlug);
-  return { dossier, related };
+  return { dossier, related: await loadRelated(supabase, dossier) };
 }

@@ -18,13 +18,13 @@ export async function generateMetadata({ params }: { params: Promise<{ tag: stri
 export default async function TopicTimelinePage({ params }: { params: Promise<{ tag: string }> }) {
   const { tag } = await params;
   const label = decodeURIComponent(tag);
-  const { items, hasMore } = await loadDossiersFeed({ tag: label, limit: 30, daysBack: 90 });
+  const { items, hasMore } = await loadDossiersFeed({ tag: label, limit: 30 });
 
   return (
     <>
       <PortalHeader
         title={`Tema: ${label}`}
-        subtitle={`Cobertura acumulada en El Meridiano sobre ${label} (últimos 90 días).`}
+        subtitle={`Cobertura acumulada en El Meridiano sobre ${label}.`}
         color="POLITICA"
         action={<FollowButton kind="tag" slug={label} label={label} />}
       />
@@ -32,7 +32,7 @@ export default async function TopicTimelinePage({ params }: { params: Promise<{ 
         initialItems={items}
         initialHasMore={hasMore}
         apiParams={{ tag: label, mode: 'recent' }}
-        emptyMessage={`Aún no hay dossiers registrados para «${label}» en los últimos 90 días.`}
+        emptyMessage={`Aún no hay dossiers registrados para «${label}».`}
       />
     </>
   );

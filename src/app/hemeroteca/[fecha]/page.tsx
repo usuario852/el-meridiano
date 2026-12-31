@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { FrontPage } from '@/components/FrontPage';
+import { buildFrontPayload } from '@/lib/front-payload';
 import { loadFrontPageByDate } from '@/lib/edition-loader';
 
 export const revalidate = 3600;
@@ -9,7 +10,8 @@ export default async function HemerotecaEditionPage({ params }: { params: Promis
   const { fecha } = await params;
   const result = await loadFrontPageByDate(fecha);
   if (result.kind === 'READY') {
-    return <FrontPage edition={result.data.edition} dossiers={result.data.dossiers} editionNumber={result.data.editionNumber} notice={`Hemeroteca · edición del ${fecha}`} />;
+    const payload = buildFrontPayload(result.data.dossiers, result.data.edition.markets_snapshot);
+    return <FrontPage edition={{ ...result.data.edition, markets_snapshot: payload.markets }} dossiers={payload.dossiers} editionNumber={result.data.editionNumber} notice={`Hemeroteca · edición del ${fecha}`} />;
   }
   return (
     <main className="meridiano-shell py-10">
