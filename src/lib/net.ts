@@ -30,9 +30,13 @@ export async function fetchText(url: string, init: RequestInit = {}, timeoutMs =
   return res.text();
 }
 
-/** Lector `r.jina.ai` (MD #5 §2.3): devuelve la página en Markdown limpio. Más lento: 30 s. */
+/**
+ * Lector `r.jina.ai` (MD #5 §2.3): devuelve la página en Markdown limpio. Más lento: 30 s.
+ * Desde mediados de diciembre de 2026 responde 401 sin clave: `JINA_API_KEY` (gratuita) lo reactiva.
+ */
 export function fetchViaJina(url: string): Promise<string> {
-  return fetchText(`https://r.jina.ai/${url}`, { headers: { Accept: 'text/plain' } }, 30_000);
+  const key = process.env.JINA_API_KEY;
+  return fetchText(`https://r.jina.ai/${url}`, { headers: { Accept: 'text/plain', ...(key ? { Authorization: `Bearer ${key}` } : {}) } }, 30_000);
 }
 
 /** Quita claves de API de una URL antes de registrarla en logs o errores. */

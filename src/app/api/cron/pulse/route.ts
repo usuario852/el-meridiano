@@ -6,6 +6,7 @@ import { collectLimaWeather } from '@/lib/collectors/weather';
 import { clusterRawArticles, distinctMediaGroups, distinctOutlets } from '@/lib/news-clusterer';
 import { findDuplicateDossier, matchClustersAgainstPublished, mergeClustersSemantically } from '@/lib/semantic-merge';
 import { authorityScore } from '@/lib/importance';
+import { applyDeltaUpdate } from '@/lib/delta-update';
 import { getLlmUsageStats, setPaidCallBudget } from '@/lib/llm-router';
 import {
   isLlmConfigured,
@@ -163,35 +164,7 @@ async function runFastPulse(req: Request) {
     try {
       const delta = await synthesizeDeltaUpdate(item.dossier, item.cluster, pulseHour);
       if (!delta.hasRealChange) continue;
-      const known = new Set(item.dossier.sourceMatrix.map((s) => s.url));
-      const extra = item.cluster.articles
-        .filter((a) => !known.has(a.url))
-        .slice(0, 2)
-        .map((a) => ({
-          outletName: a.outletName,
-          logoSlug: a.logoSlug,
-          originalHeadline: a.title,
-          originalLeadParagraph: a.leadParagraphs.slice(0, 280),
-          url: a.url,
-          publishedAtLima: pulseHour,
-          angleSummaryEs: `Actualización de ${a.outletName} a las ${pulseHour}.`,
-          emotionalLoadScore: 'CLÍNICO_TÉCNICO' as const,
-          detectedLoadedWords: [],
-          isPaywall: a.isPaywall,
-          originalLanguage: a.lang,
-        }));
-      updated.push({
-        ...item.dossier,
-        headlineEs: delta.updatedHeadlineEs ?? item.dossier.headlineEs,
-        whatChangedTodayBanner: delta.whatChangedTodayBanner ?? undefined,
-        verifiedFactsParagraphsEs: delta.appendedVerifiedParagraphEs
-          ? [...item.dossier.verifiedFactsParagraphsEs, delta.appendedVerifiedParagraphEs]
-          : item.dossier.verifiedFactsParagraphsEs,
-        sourceMatrix: [...item.dossier.sourceMatrix, ...extra],
-        lastSourceAt: new Date().toISOString(),
-        isIntradayUpdate: true,
-        pulseHour,
-      });
+      updated.push(applyDeltaUpdate(item.dossier, delta, item.cluster.articles, { pulseHour, maxSources: 2 }));
     } catch (err) {
       log.warn('Pulso delta update', err);
     }

@@ -66,6 +66,7 @@ export interface PeruvianBankCard {
     termDepositUsd360d: number; // Tasa depósito a plazo en Dólares (%)
     mortgageAvgPen: number;     // Tasa hipotecaria promedio (%)
   };
+  sbsAsOf?: string;              // 'DD/MM/YYYY' del corte SBS al que corresponden sbsRates
   latestSmvFiling?: {
     date: string;
     summary: string;            // Último Hecho de Importancia reportado a la SMV
@@ -107,6 +108,7 @@ export interface MarketsSnapshot {
     bcrpReferenceRatePercent: number;
     fedFundsRatePercent: number;
     peruEmbiSpreadBps: number;  // Riesgo país en puntos básicos
+    peruEmbiAsOf?: string;      // 'YYYY-MM-DD' de la última observación BCRP (la serie puede congelarse)
     us10YBondYieldPercent: number;
   };
   peruvianBigFourBanks: PeruvianBankCard[]; // Siempre los 4 bancos obligatorios

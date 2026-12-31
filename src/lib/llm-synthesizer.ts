@@ -1,5 +1,7 @@
 // src/lib/llm-synthesizer.ts — Síntesis Map-Reduce v2.0 con lotes compactos, cero pérdida silenciosa y Quality Gates.
 import crypto from 'crypto';
+import { reconcileClassification } from '@/lib/classify';
+import type { DeltaUpdateResult } from '@/lib/delta-update';
 import type { DossierSemaform, MarketsSnapshot, SourceDivergenceItem, SteelmanThesis } from '@/types/meridiano';
 import type { ArticleCluster } from '@/lib/news-clusterer';
 import { buildInlineTickers, dossierSlug } from '@/lib/edition-rules';
@@ -186,6 +188,7 @@ function postProcess(raw: LlmDossier, cluster: SynthesisCluster, ctx: SynthesisC
 
   const id = crypto.randomUUID();
   const headlineEs = raw.headlineEs.replace(/\s+/g, ' ').trim();
+  const { category, topic } = reconcileClassification(raw, headlineEs, raw.deckSummaryEs);
 
   return {
     id,
@@ -195,7 +198,7 @@ function postProcess(raw: LlmDossier, cluster: SynthesisCluster, ctx: SynthesisC
     semanticHash: cluster.clusterHash,
     isIntradayUpdate: false,
     informationDensityScore: Math.round(clamp(raw.informationDensityScore, 1, 10)),
-    category: raw.category,
+    category,
     geography: raw.geography,
     objectiveMagnitudeScore: calibratedMagnitude,
     editorialScore: cluster.editorialScore ?? calibratedMagnitude,
@@ -207,7 +210,7 @@ function postProcess(raw: LlmDossier, cluster: SynthesisCluster, ctx: SynthesisC
     deckSummaryEs: raw.deckSummaryEs.replace(/\s+/g, ' ').trim(),
     verifiedFactsParagraphsEs: paragraphsEs,
     verifiedFactsParagraphsEn: paragraphsEn.length ? paragraphsEn : undefined,
-    inlineTickers: buildInlineTickers(bodyText, ctx.markets),
+    inlineTickers: buildInlineTickers(bodyText, ctx.markets, { category, geography: raw.geography }),
     keyFiguresGrid,
     quotes,
     sourceMatrix,
@@ -237,7 +240,7 @@ function postProcess(raw: LlmDossier, cluster: SynthesisCluster, ctx: SynthesisC
         },
     tags: [...new Set((raw.tags ?? []).map((t) => t.trim()).filter(Boolean))].slice(0, 8),
     temporalHorizon: clamp(raw.temporalHorizon, -1, 1),
-    topic: raw.topic,
+    topic,
     keyFactsEs: (raw.keyFactsEs ?? []).map((f) => f.trim()).filter(Boolean).slice(0, 5),
     team: raw.team || null,
     firstReportedAt: times.length ? new Date(Math.min(...times)).toISOString() : undefined,
@@ -368,6 +371,8 @@ function cableToDossier(raw: LlmCable, cluster: SynthesisCluster, ctx: Synthesis
     : Math.round(rawMag);
   const bodyText = `${headlineEs} ${deckSummaryEs} ${paragraphsEs.join(' ')}`;
 
+  const { category, topic } = reconcileClassification(raw, headlineEs, deckSummaryEs);
+
   const isNorma = cluster.articles.some((a) => /normas legales/i.test(a.outletName));
   const tags = [...new Set([...(raw.tags ?? []).map((t) => t.trim()).filter(Boolean), ...(isNorma ? ['Normas Legales'] : [])])].slice(0, 8);
 
@@ -379,7 +384,7 @@ function cableToDossier(raw: LlmCable, cluster: SynthesisCluster, ctx: Synthesis
     semanticHash: cluster.clusterHash,
     isIntradayUpdate: false,
     informationDensityScore: Math.round(clamp(raw.informationDensityScore, 1, 10)),
-    category: raw.category,
+    category,
     geography: raw.geography,
     objectiveMagnitudeScore: calibratedMagnitude,
     editorialScore: cluster.editorialScore ?? calibratedMagnitude,
@@ -390,7 +395,7 @@ function cableToDossier(raw: LlmCable, cluster: SynthesisCluster, ctx: Synthesis
     headlineFormat: /\d/.test(headlineEs) ? 'DATA_DRIVEN' : 'STRATEGIC_ACTOR',
     deckSummaryEs,
     verifiedFactsParagraphsEs: paragraphsEs,
-    inlineTickers: buildInlineTickers(bodyText, ctx.markets),
+    inlineTickers: buildInlineTickers(bodyText, ctx.markets, { category, geography: raw.geography }),
     keyFiguresGrid: [],
     quotes: [],
     sourceMatrix,
@@ -409,7 +414,7 @@ function cableToDossier(raw: LlmCable, cluster: SynthesisCluster, ctx: Synthesis
         },
     tags,
     temporalHorizon: 0,
-    topic: raw.topic,
+    topic,
     keyFactsEs: [],
     team: raw.team || null,
     firstReportedAt: times.length ? new Date(Math.min(...times)).toISOString() : undefined,
@@ -506,12 +511,7 @@ export async function synthesizeAllClustersInBatches(
 // Pulso Continuo (MD #6 §4)
 // ---------------------------------------------------------------------------
 
-export interface DeltaUpdateResult {
-  hasRealChange: boolean;
-  whatChangedTodayBanner: string | null;
-  updatedHeadlineEs: string | null;
-  appendedVerifiedParagraphEs: string | null;
-}
+export type { DeltaUpdateResult } from '@/lib/delta-update';
 
 const DELTA_JSON_SCHEMA = {
   name: 'meridiano_delta_update',
@@ -519,11 +519,12 @@ const DELTA_JSON_SCHEMA = {
   schema: {
     type: 'object',
     additionalProperties: false,
-    required: ['hasRealChange', 'whatChangedTodayBanner', 'updatedHeadlineEs', 'appendedVerifiedParagraphEs'],
+    required: ['hasRealChange', 'whatChangedTodayBanner', 'updatedHeadlineEs', 'updatedDeckEs', 'appendedVerifiedParagraphEs'],
     properties: {
       hasRealChange: { type: 'boolean' },
       whatChangedTodayBanner: { type: ['string', 'null'] },
       updatedHeadlineEs: { type: ['string', 'null'] },
+      updatedDeckEs: { type: ['string', 'null'] },
       appendedVerifiedParagraphEs: { type: ['string', 'null'] },
     },
   },

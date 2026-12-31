@@ -37,11 +37,12 @@ function dayChange(bank: PeruvianBankCard): number {
  * Los cuatro grandes bancos (MD #3 §4.2, prototipo v1.2): tres pestañas de 0 ms, filas de 38px.
  * ERRATA v1.1: BBVA Perú y Scotiabank Perú no cotizan en NYSE → «— matriz»; múltiplos sobre la BVL.
  */
-export function PeruvianBigFourBanksTable({ banks, sbsAsOf }: { banks: PeruvianBankCard[]; sbsAsOf?: string | null }) {
+export function PeruvianBigFourBanksTable({ banks }: { banks: PeruvianBankCard[] }) {
   const [tab, setTab] = useState<Tab>('BOLSA');
   const { selection, select } = useTerminal();
   const filing = banks.find((b) => b.latestSmvFiling && isRecentFiling(b.latestSmvFiling.date));
   const anyStale = banks.some((b) => b.isStaleFallback);
+  const sbsAsOf = banks.find((b) => b.sbsAsOf)?.sbsAsOf;
 
   return (
     <section data-testid="peruvian-banks-table" aria-label="Los cuatro grandes bancos" className="sect sec-ECONOMIA">
@@ -145,7 +146,7 @@ export function PeruvianBigFourBanksTable({ banks, sbsAsOf }: { banks: PeruvianB
 
       <p className="note">
         {tab === 'SBS'
-          ? `Depósitos a plazo de 181 a 360 días e hipotecarios, promedio de 30 días útiles. Fuente: SBS${sbsAsOf ? `, al ${sbsAsOf}` : ''}.`
+          ? `Depósitos a plazo de 181 a 360 días e hipotecarios, promedio de 30 días útiles. Fuente: SBS${sbsAsOf ? `, corte al ${sbsAsOf}` : ', último corte disponible'}.`
           : tab === 'MULTIPLOS'
             ? 'Múltiplos calculados sobre la Bolsa de Lima. Interbank cotiza en dólares (IFS) y se convierte a soles con el tipo BCRP.'
             : 'BBVA Perú y Scotiabank Perú no cotizan en Nueva York; su variación y múltiplos salen de la Bolsa de Lima.'}

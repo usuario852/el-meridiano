@@ -89,7 +89,7 @@ Para cada hecho devuelve:
 - "enPortadaImpresa": true si el hecho coincide con alguno de los TITULARES DE PORTADA IMPRESA de hoy.
 Copia exactamente el número "i" de cada hecho. Califica todos los hechos del listado.`;
 
-const INVESTIGATIVE_GROUPS = new Set(['ojopublico', 'idl-reporteros', 'convoca', 'economist', 'ft', 'nature', 'salud-con-lupa', 'mongabay']);
+const INVESTIGATIVE_GROUPS = new Set(['ojopublico', 'idl-reporteros', 'convoca', 'economist', 'financial-times', 'nature', 'salud-con-lupa', 'mongabay']);
 
 /** Puntaje de corroboración independiente (grupos editoriales + medios distintos). */
 export function corroborationScore(c: ArticleCluster): number {

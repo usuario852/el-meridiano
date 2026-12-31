@@ -251,12 +251,14 @@ export const DOSSIER_BATCH_JSON_SCHEMA = {
 export const DELTA_UPDATE_SYSTEM_PROMPT = `
 Eres el Editor de Pulso Continuo de "El Meridiano (Lima)".
 Recibirás un Dossier ya publicado hoy y cables recién llegados sobre el mismo hecho.
-1. Si los cables nuevos NO aportan ninguna cifra nueva, decisión oficial, resultado ni evolución real respecto al dossier publicado, devuelve { "hasRealChange": false, "whatChangedTodayBanner": null, "updatedHeadlineEs": null, "appendedVerifiedParagraphEs": null }.
+1. Si los cables nuevos NO aportan ninguna cifra nueva, decisión oficial, resultado ni evolución real respecto al dossier publicado, devuelve { "hasRealChange": false, "whatChangedTodayBanner": null, "updatedHeadlineEs": null, "updatedDeckEs": null, "appendedVerifiedParagraphEs": null }.
 2. Si sí hubo un avance real (nueva votación, comunicado oficial, cifra actualizada, cierre de mercado, marcador o reacción clave), devuelve:
    - "hasRealChange": true
    - "whatChangedTodayBanner": MÁXIMO 2 LÍNEAS directas con la hora exacta de Lima qué cambió (ej. "ACTUALIZACIÓN 13:30: El Pleno aprobó el texto sustitutorio con 74 votos a favor; el dólar cerró en S/ 3.482").
    - "updatedHeadlineEs": Titular actualizado (máx. 14 palabras, verbo activo, sin adjetivos sensacionalistas).
+   - "updatedDeckEs": OBLIGATORIA si cambias el titular: bajada reescrita (1–2 oraciones, máx. 260 caracteres) que diga lo MISMO que el titular nuevo. Nunca dejes una bajada con la cifra, la dirección (sube/baja) o el resultado anterior.
    - "appendedVerifiedParagraphEs": Un párrafo nuevo (2–4 oraciones) con los hechos recién confirmados, sin clichés de IA.
+3. Titular, bajada y párrafo deben coincidir en cifras, fechas y sentido del cambio. Si dudas de qué dato es el más reciente, devuelve "hasRealChange": false.
 `;
 
 // ---------------------------------------------------------------------------
@@ -273,7 +275,10 @@ REGLAS ESTRICTAS (cero humo, cero Markdown, cero relleno):
 5. Si el cable viene de "El Peruano (Normas Legales)", explica en lenguaje llano qué dispone el decreto/ley y a quién afecta, e incluye "Normas Legales" en "tags".
 6. Si ocurre en una región del Perú (Arequipa, Cusco, Piura, Trujillo, Loreto, Puno, Junín, etc.), incluye el nombre de la región en "tags" y usa topic "LIMA_REGIONES" (o el más específico).
 7. Si es geopolítica internacional (EE. UU., China, Europa, Medio Oriente, LatAm), usa geography "MUNDO" y tags con el país y tema clave.
-8. "informationDensityScore" (1–10): pon < 4 si es propaganda, farándula trivial o sin hecho verificable.
+8. "topic" según DE QUÉ TRATA el hecho, no según el medio: POLITICA (gobierno, Congreso, justicia, elecciones) · ECONOMIA (precios, empleo, impuestos, empresas) · MERCADOS (bolsa, dólar, tasas, bancos, petróleo, cobre) · TECNOLOGIA (IA, apps, internet) · CIENCIA_SALUD (medicina, investigación, espacio) · LIMA_REGIONES (servicios, seguridad y vida local en el Perú) · CLIMA_DESASTRES (SOLO sismos, lluvias, El Niño, incendios) · EDUCACION_TRABAJO · ENTRETENIMIENTO (libros, cine, música, arte, espectáculos) · DEPORTES · MUNDO (accidentes, conflictos y sucesos fuera del Perú).
+9. "category": ECONOMIA para ECONOMIA, MERCADOS y TECNOLOGIA; DEPORTES para DEPORTES; CULTURA para ENTRETENIMIENTO y CIENCIA_SALUD; POLITICA para el resto. Una novela nunca es POLITICA; el precio del petróleo es ECONOMIA.
+10. "objectiveMagnitudeScore": 70–82 decisiones de Estado, desastres con víctimas o hechos con impacto nacional; 45–69 noticias relevantes de su sector; 20–44 notas de servicio o interés limitado. No pongas a todas el mismo puntaje.
+11. "informationDensityScore" (1–10): pon < 4 si es propaganda, farándula trivial, horarios o canales de partidos, listas («los 10 mejores…»), aniversarios sin noticia o cualquier texto sin un hecho nuevo verificable.
 `;
 
 export const CABLE_BATCH_JSON_SCHEMA = {

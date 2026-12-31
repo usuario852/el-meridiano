@@ -7,6 +7,9 @@ on:
     - cron: '15 14,18,22,2 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: delta-pulse
   cancel-in-progress: false
@@ -28,6 +31,7 @@ jobs:
       OPENAI_NANO_MODEL: 'gpt-5.4-nano'
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
       GUARDIAN_API_KEY: ${{ secrets.GUARDIAN_API_KEY }}
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
       PANDASCORE_API_KEY: ${{ secrets.PANDASCORE_API_KEY }}
@@ -46,6 +50,6 @@ jobs:
       - name: Revalidar Caché Edge en Vercel
         if: success() && env.VERCEL_PRODUCTION_URL != ''
         run: |
-          curl -X POST "${VERCEL_PRODUCTION_URL}/api/revalidate" \
+          curl --fail-with-body --retry 3 --retry-all-errors --max-time 30 -X POST "${VERCEL_PRODUCTION_URL}/api/revalidate" \
             -H "Content-Type: application/json" \
             -d "{\"secret\": \"${REVALIDATION_SECRET}\"}"

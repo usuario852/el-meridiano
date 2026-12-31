@@ -20,95 +20,12 @@ import type {
 import { clockLima, daysAgoIsoLima, todayIsoLima } from '@/lib/lima-time';
 import { logoForSlug } from '@/lib/logos';
 import { fetchJson, fetchText, fetchViaJina, round, type RunLog } from '@/lib/net';
+import { fetchBcrpDaily, fetchBcrpReferenceRate, repairFx, type BcrpDaily } from '@/lib/collectors/bcrp';
 import { fetchSmvFilings } from '@/lib/collectors/smv-filings';
 
 type History = MarketAssetQuote['history'];
 
 const yahoo = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
-
-// ---------------------------------------------------------------------------
-// BCRP
-// ---------------------------------------------------------------------------
-
-interface BcrpResponse {
-  config: { series: Array<{ name: string }> };
-  periods: Array<{ name: string; values: string[] }>;
-}
-
-const BCRP_MONTHS: Record<string, string> = {
-  Ene: '01', Feb: '02', Mar: '03', Abr: '04', May: '05', Jun: '06',
-  Jul: '07', Ago: '08', Set: '09', Sep: '09', Oct: '10', Nov: '11', Dic: '12',
-};
-
-/** '13.Nov.26' → '2026-11-13' */
-function bcrpDayToIso(name: string): string | null {
-  const m = /^(\d{2})\.(\w{3})\.(\d{2})$/.exec(name);
-  if (!m) return null;
-  const month = BCRP_MONTHS[m[2]!];
-  return month ? `20${m[3]}-${month}-${m[1]}` : null;
-}
-
-function parseBcrpValue(raw: string | undefined): number | null {
-  if (!raw || raw === 'n.d.') return null;
-  const n = Number.parseFloat(raw);
-  return Number.isFinite(n) ? n : null;
-}
-
-interface BcrpDaily {
-  buyPen: number;
-  sellPen: number;
-  euroPen: number;
-  embiPeruBps: number;
-  usdPenHistory: HistoricalDataPoint[];
-  eurPenHistory: HistoricalDataPoint[];
-  usdLastDate: string;
-  eurLastDate: string;
-}
-
-const BCRP_DAILY_SERIES = ['PD04637PD', 'PD04638PD', 'PD04648PD', 'PD04709XD'] as const;
-
-async function fetchBcrpDaily(): Promise<BcrpDaily> {
-  const url = `https://estadisticas.bcrp.gob.pe/estadisticas/series/api/${BCRP_DAILY_SERIES.join('-')}/json/${daysAgoIsoLima(370)}/${todayIsoLima()}`;
-  const data = await fetchJson<BcrpResponse>(url, {}, 20_000);
-  const rows = data.periods
-    .map((p) => ({ date: bcrpDayToIso(p.name), values: p.values.map(parseBcrpValue) }))
-    .filter((r): r is { date: string; values: (number | null)[] } => r.date !== null);
-
-  const lastValid = (index: number) => [...rows].reverse().find((r) => r.values[index] !== null);
-  const buy = lastValid(0);
-  const sell = lastValid(1);
-  const euro = lastValid(2);
-  const embi = lastValid(3);
-  if (!buy || !sell || !euro || !embi) throw new Error('BCRP sin valores válidos para TC, euro o EMBIG');
-
-  const series = (index: number): HistoricalDataPoint[] =>
-    rows.filter((r) => r.values[index] !== null).map((r) => ({ time: r.date, value: round(r.values[index]!, 4) }));
-
-  return {
-    buyPen: round(buy.values[0]!, 3),
-    sellPen: round(sell.values[1]!, 3),
-    euroPen: round(euro.values[2]!, 3),
-    embiPeruBps: Math.round(embi.values[3]!),
-    usdPenHistory: series(1),
-    eurPenHistory: series(2),
-    usdLastDate: sell.date,
-    eurLastDate: euro.date,
-  };
-}
-
-async function fetchBcrpReferenceRate(): Promise<number> {
-  const now = new Date();
-  const from = `${now.getUTCFullYear() - 1}-${now.getUTCMonth() + 1}`;
-  const to = `${now.getUTCFullYear()}-${now.getUTCMonth() + 1}`;
-  const data = await fetchJson<BcrpResponse>(
-    `https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PD04722MM/json/${from}/${to}`,
-    {},
-    20_000,
-  );
-  const last = [...data.periods].reverse().map((p) => parseBcrpValue(p.values[0])).find((v) => v !== null);
-  if (last == null) throw new Error('BCRP sin tasa de referencia (PD04722MM)');
-  return last;
-}
 
 // ---------------------------------------------------------------------------
 // FRED
@@ -406,6 +323,7 @@ async function buildBankCard(
   spec: BankSpec,
   market: BvlMarketRow[],
   sbs: SbsRates['byBank'][string],
+  sbsAsOf: string | undefined,
   usdPenSell: number,
   previous: PeruvianBankCard | undefined,
   markers: PriceCauseEventMarker[],
@@ -485,6 +403,7 @@ async function buildBankCard(
     dividendYieldPercent: !spec.nyseIsParentCompany && yieldRaw != null ? round(yieldRaw, 2) : null,
     roePercent: roeResult.status === 'fulfilled' ? roeResult.value : null,
     sbsRates: sbs,
+    sbsAsOf,
     latestSmvFiling: previous?.latestSmvFiling,
     history: {
       '1D': daily.slice(-2),
@@ -527,7 +446,10 @@ export async function collectMarkets({ previous, eventMarkers = [], log, refresh
     yahooChart('EURPEN=X', new Date(Date.now() - 4 * 86_400_000), '15m'),
   ]);
 
-  const prevFx = previous?.bcrpOfficialFx;
+  // Las ediciones del 30 y 31/12/2026 guardaron euro y dólar compra cruzados: el respaldo se repara o se descarta.
+  const storedFx = previous?.bcrpOfficialFx;
+  const prevFx = storedFx ? (repairFx(storedFx) ?? undefined) : undefined;
+  if (storedFx && !prevFx) log.warn('Mercados', new Error('el tipo de cambio de la edición previa es incoherente y no se usa como respaldo'));
   const pick = <T>(r: PromiseSettledResult<T>, scope: string, fallback: T | undefined): T => {
     if (r.status === 'fulfilled') return r.value;
     log.warn(scope, r.reason);
@@ -543,6 +465,7 @@ export async function collectMarkets({ previous, eventMarkers = [], log, refresh
         sellPen: prevFx.sellPen,
         euroPen: prevFx.euroPen,
         embiPeruBps: prevFx.peruEmbiSpreadBps,
+        embiLastDate: prevFx.peruEmbiAsOf ?? '',
         usdPenHistory: prevUsd?.history['1Y'] ?? [],
         eurPenHistory: prevEur?.history['1Y'] ?? [],
         usdLastDate: prevUsd?.history['1Y'].at(-1)?.time ?? todayIsoLima(),
@@ -555,10 +478,11 @@ export async function collectMarkets({ previous, eventMarkers = [], log, refresh
     buyPen: bcrp.buyPen,
     sellPen: bcrp.sellPen,
     euroPen: bcrp.euroPen,
-    bcrpReferenceRatePercent: pick(refRateR, 'BCRP tasa de referencia', prevFx?.bcrpReferenceRatePercent),
-    fedFundsRatePercent: pick(fedR, 'FRED FEDFUNDS', prevFx?.fedFundsRatePercent),
+    bcrpReferenceRatePercent: pick(refRateR, 'BCRP tasa de referencia', storedFx?.bcrpReferenceRatePercent),
+    fedFundsRatePercent: pick(fedR, 'FRED FEDFUNDS', storedFx?.fedFundsRatePercent),
     peruEmbiSpreadBps: bcrp.embiPeruBps,
-    us10YBondYieldPercent: pick(us10yR, 'FRED DGS10', prevFx?.us10YBondYieldPercent),
+    peruEmbiAsOf: bcrp.embiLastDate || undefined,
+    us10YBondYieldPercent: pick(us10yR, 'FRED DGS10', storedFx?.us10YBondYieldPercent),
   };
 
   const bvlMarket = bvlMarketR.status === 'fulfilled' ? bvlMarketR.value : [];
@@ -584,7 +508,8 @@ export async function collectMarkets({ previous, eventMarkers = [], log, refresh
       const prevCard = previous?.peruvianBigFourBanks.find((b) => b.bankCode === spec.bankCode);
       const sbs = sbsByBank[spec.bankCode] ?? prevCard?.sbsRates;
       if (!sbs) throw new Error(`SBS sin tasas para ${spec.bankCode} ni edición previa`);
-      return buildBankCard(spec, bvlMarket, sbs, bcrpOfficialFx.sellPen, prevCard, eventMarkers, log);
+      const asOf = sbsByBank[spec.bankCode] ? (sbsAsOf ?? undefined) : prevCard?.sbsAsOf;
+      return buildBankCard(spec, bvlMarket, sbs, asOf, bcrpOfficialFx.sellPen, prevCard, eventMarkers, log);
     }),
   );
   const smv = await smvPromise;

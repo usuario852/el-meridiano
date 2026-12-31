@@ -79,7 +79,7 @@ describe('v2.0 Higiene de fuentes, URL y fechas', () => {
       logoSlug: '/logos/andina.png',
       rssUrl: 'https://andina.pe/agencia/news-sitemap.xml',
       kind: 'news-sitemap',
-      mediaGroup: 'andina-editora-peru',
+      mediaGroup: 'editora-peru',
       authority: 90,
       defaultGeo: 'PERU',
       defaultCategory: 'POLITICA',

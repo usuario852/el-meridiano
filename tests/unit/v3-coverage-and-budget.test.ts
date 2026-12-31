@@ -35,12 +35,25 @@ const baseDossier = (patch: Partial<DossierSemaform>): DossierSemaform => ({
 });
 
 describe('v3.0 Catálogo de fuentes y presupuesto estricto', () => {
-  it('mantiene >= 115 fuentes activas sin ningún dominio en la lista negra editorial', () => {
-    assert.ok(OFFICIAL_NEWS_FEEDS.length >= 115, `Esperaba >= 115 fuentes, encontró ${OFFICIAL_NEWS_FEEDS.length}`);
+  // Eran 121 entradas, pero diez repetían la dirección de otra: se descargaban dos veces y, con otro grupo
+  // editorial, el mismo medio contaba como dos confirmaciones independientes.
+  it('mantiene >= 110 fuentes distintas sin ningún dominio en la lista negra editorial', () => {
+    const keys = OFFICIAL_NEWS_FEEDS.map((f) => `${f.rssUrl.replace(/^https?:\/\/(www\.)?/, '')}|${f.urlMustInclude ?? ''}`);
+    assert.equal(new Set(keys).size, keys.length, 'Hay direcciones repetidas en el catálogo');
+    assert.ok(keys.length >= 110, `Esperaba >= 110 fuentes, encontró ${keys.length}`);
     for (const src of OFFICIAL_NEWS_FEEDS) {
       assert.equal(isBlacklistedUrl(src.rssUrl), false, `Fuente prohibida detectada: ${src.outletName} (${src.rssUrl})`);
       assert.match(src.rssUrl, /^https:\/\//, `URL no HTTPS: ${src.rssUrl}`);
     }
+  });
+
+  it('un mismo medio pertenece a un solo grupo editorial', () => {
+    const groups = new Map<string, Set<string>>();
+    for (const f of OFFICIAL_NEWS_FEEDS) {
+      const name = f.outletName.replace(/\s*\(.*\)$/, '').toLowerCase();
+      groups.set(name, (groups.get(name) ?? new Set()).add(f.mediaGroup));
+    }
+    assert.deepEqual([...groups].filter(([, g]) => g.size > 1).map(([n, g]) => `${n}: ${[...g].join(', ')}`), []);
   });
 
   it('setPaidCallBudget reinicia contadores y respeta el límite configurado', () => {

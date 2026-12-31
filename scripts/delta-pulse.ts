@@ -36,6 +36,7 @@ import {
   synthesizeOneMinuteBrief,
   type SynthesisCluster,
 } from '@/lib/llm-synthesizer';
+import { applyDeltaUpdate } from '@/lib/delta-update';
 import { getLlmUsageStats, setPaidCallBudget } from '@/lib/llm-router';
 import {
   insertDossier,
@@ -235,35 +236,7 @@ async function main() {
       const base = at >= 0 ? updates[at]! : plan.dossier;
       const delta = await synthesizeDeltaUpdate(base, prepared, pulseHour);
       if (!delta.hasRealChange) continue;
-      const knownUrls = new Set(base.sourceMatrix.map((s) => s.url));
-      const extraSources = prepared.articles
-        .filter((a) => !knownUrls.has(a.url))
-        .slice(0, 3)
-        .map((a) => ({
-          outletName: a.outletName,
-          logoSlug: a.logoSlug,
-          originalHeadline: a.title,
-          originalLeadParagraph: a.leadParagraphs.slice(0, 320),
-          url: a.url,
-          publishedAtLima: pulseHour,
-          angleSummaryEs: `Actualización de ${a.outletName} a las ${pulseHour}.`,
-          emotionalLoadScore: 'CLÍNICO_TÉCNICO' as const,
-          detectedLoadedWords: [],
-          isPaywall: a.isPaywall,
-          originalLanguage: a.lang,
-        }));
-      const next: DossierSemaform = {
-        ...base,
-        headlineEs: delta.updatedHeadlineEs ?? base.headlineEs,
-        whatChangedTodayBanner: delta.whatChangedTodayBanner ?? undefined,
-        verifiedFactsParagraphsEs: delta.appendedVerifiedParagraphEs
-          ? [...base.verifiedFactsParagraphsEs, delta.appendedVerifiedParagraphEs]
-          : base.verifiedFactsParagraphsEs,
-        sourceMatrix: [...base.sourceMatrix, ...extraSources],
-        lastSourceAt: new Date().toISOString(),
-        isIntradayUpdate: true,
-        pulseHour,
-      };
+      const next = applyDeltaUpdate(base, delta, prepared.articles, { pulseHour });
       if (at >= 0) updates[at] = next;
       else updates.push(next);
     } catch (err) {

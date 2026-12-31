@@ -198,7 +198,7 @@ function parseTolerantRss(xml: string, feed: NewsFeedConfig): RawArticle[] {
 }
 
 async function fetchFeed(feed: NewsFeedConfig): Promise<RawArticle[]> {
-  const rawXml = await fetchText(feed.rssUrl, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' } }, 15_000);
+  const rawXml = await fetchText(feed.rssUrl, { headers: { Accept: 'application/rss+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5' } }, 15_000);
   if (feed.kind === 'news-sitemap') return parseNewsSitemap(rawXml, feed);
   const xml = rawXml.replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/gi, '&amp;');
   try {

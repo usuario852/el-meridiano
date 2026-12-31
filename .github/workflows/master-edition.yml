@@ -11,7 +11,16 @@ on:
     # en Supabase (pg_cron, doc 08 §6.2) cubre el caso en que GitHub no dispare ninguno.
     - cron: '20 11 * * *'
     - cron: '35 11 * * *'
+  # El vigilante de Supabase dispara sin parámetros: si la edición ya salió, termina sin gastar IA.
   workflow_dispatch:
+    inputs:
+      forzar:
+        description: 'Rehacer la edición de hoy aunque ya esté publicada'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 concurrency:
   group: master-edition
@@ -23,7 +32,7 @@ jobs:
     timeout-minutes: 35
     env:
       TZ: 'America/Lima'
-      SKIP_IF_TODAY_EXISTS: ${{ github.event_name == 'schedule' && '1' || '' }}
+      SKIP_IF_TODAY_EXISTS: ${{ inputs.forzar && '' || '1' }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -36,6 +45,7 @@ jobs:
       OPENAI_NANO_MODEL: 'gpt-5.4-nano'
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
       GUARDIAN_API_KEY: ${{ secrets.GUARDIAN_API_KEY }}
       TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
@@ -56,24 +66,26 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: 3. Instalar dependencias y Chromium para Playwright
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+      - name: 3. Instalar dependencias
+        run: npm ci
 
       - name: 4. Ejecutar Ingesta Profunda 06:15 AM (Prensa, BCRP, 4 Bancos, Deportes, Cultura y Síntesis IA)
+        id: ingesta
         run: npx tsx scripts/ingest-master.ts
 
-      - name: 5. Compilar y Auditar Calidad Visual con Playwright
+      # La edición ya está en Supabase: se muestra de inmediato, sin esperar a la auditoría visual.
+      - name: 5. Disparar Revalidación Instantánea en Vercel (Edición 06:45 AM Lista)
+        if: steps.ingesta.outputs.skipped != '1' && env.VERCEL_PRODUCTION_URL != ''
         run: |
+          curl --fail-with-body --retry 3 --retry-all-errors --max-time 30 -X POST "${VERCEL_PRODUCTION_URL}/api/revalidate" \
+            -H "Content-Type: application/json" \
+            -d "{\"secret\": \"${REVALIDATION_SECRET}\"}"
+
+      - name: 6. Compilar y Auditar Calidad Visual con Playwright
+        if: steps.ingesta.outputs.skipped != '1'
+        run: |
+          npx playwright install --with-deps chromium
           npm run build
           npm run start &
           npx wait-on http://localhost:3000 -t 35000
-          npx playwright test tests/meridiano.spec.ts
-
-      - name: 6. Disparar Revalidación Instantánea en Vercel (Edición 06:45 AM Lista)
-        if: success() && env.VERCEL_PRODUCTION_URL != ''
-        run: |
-          curl -X POST "${VERCEL_PRODUCTION_URL}/api/revalidate" \
-            -H "Content-Type: application/json" \
-            -d "{\"secret\": \"${REVALIDATION_SECRET}\"}"
+          npx playwright test

@@ -1,0 +1,42 @@
+name: "El Meridiano — Calidad (cada cambio)"
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calidad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      TZ: 'America/Lima'
+      # Solo lectura (clave anon + RLS): las pruebas nunca escriben en producción.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build
+      - name: Pruebas E2E (escritorio y móvil)
+        if: env.NEXT_PUBLIC_SUPABASE_URL != ''
+        run: |
+          npx playwright install --with-deps chromium
+          npm run start &
+          npx wait-on http://localhost:3000 -t 35000
+          npx playwright test

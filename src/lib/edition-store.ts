@@ -50,6 +50,9 @@ export async function loadRecentHashes(store: EditionStore, sinceDate: string, b
   return (data ?? []).map((r: { semantic_hash: string }) => r.semantic_hash);
 }
 
+const STUB_PAGE = 500;
+const STUB_MAX_ROWS = 2500;
+
 /** v2.0: carga titulares y bajadas recientes (últimas 48–72 h) para deduplicación semántica previa a la síntesis. */
 export async function loadRecentDossierStubs(
   store: EditionStore,
@@ -57,20 +60,49 @@ export async function loadRecentDossierStubs(
   beforeDate: string,
 ): Promise<Array<{ id: string; headlineEs: string; deckSummaryEs: string; editionDate: string }>> {
   if (!store.client) return [];
-  const { data, error } = await store.client
-    .from('dossiers')
-    .select('id, headline_es, deck_summary_es, edition_date')
-    .gte('edition_date', sinceDate)
-    .lt('edition_date', beforeDate)
-    .order('edition_date', { ascending: false })
-    .limit(260);
-  if (error) throw new Error(`Supabase recent dossiers: ${error.message}`);
-  return (data ?? []).map((r: { id: string; headline_es: string; deck_summary_es: string; edition_date: string }) => ({
+  type Stub = { id: string; headline_es: string; deck_summary_es: string; edition_date: string };
+  const rows: Stub[] = [];
+  // Con ~280 notas al día, 48 h son ~560 filas: se pagina para no comparar solo contra la mitad.
+  for (let from = 0; from < STUB_MAX_ROWS; from += STUB_PAGE) {
+    const { data, error } = await store.client
+      .from('dossiers')
+      .select('id, headline_es, deck_summary_es, edition_date')
+      .gte('edition_date', sinceDate)
+      .lt('edition_date', beforeDate)
+      .order('edition_date', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + STUB_PAGE - 1);
+    if (error) throw new Error(`Supabase recent dossiers: ${error.message}`);
+    const page = (data ?? []) as Stub[];
+    rows.push(...page);
+    if (page.length < STUB_PAGE) break;
+  }
+  return rows.map((r) => ({
     id: r.id,
     headlineEs: r.headline_es,
     deckSummaryEs: r.deck_summary_es,
     editionDate: r.edition_date,
   }));
+}
+
+/** Hora con la que la Edición Maestra firma sus notas; los pulsos firman con su hora real. */
+export const MASTER_PULSE_HOUR = '06:45';
+/** Un pulso escribe como máximo 12 notas: 15 con la firma de la Maestra solo pueden ser suyas. */
+export const MASTER_MIN_DOSSIERS = 15;
+
+/**
+ * ¿Ya salió la Edición Maestra de esa fecha? Se cuentan solo sus notas: contar cualquiera hacía que los
+ * pulsos de madrugada (que también crean notas de hoy) dieran por publicada una edición inexistente.
+ */
+export async function countMasterDossiers(store: EditionStore, editionDate: string): Promise<number> {
+  if (!store.client) return 0;
+  const { count, error } = await store.client
+    .from('dossiers')
+    .select('id', { count: 'exact', head: true })
+    .eq('edition_date', editionDate)
+    .eq('pulse_hour', MASTER_PULSE_HOUR);
+  if (error) throw new Error(`Supabase dossiers: ${error.message}`);
+  return count ?? 0;
 }
 
 export async function loadEventMarkers(store: EditionStore, sinceDate: string): Promise<PriceCauseEventMarker[]> {

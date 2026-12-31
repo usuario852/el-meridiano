@@ -9,7 +9,7 @@
  *   y cuotas balanceadas por sección y país (evita sequía en Deportes/Cultura y monopolio en LatAm).
  * - Síntesis en lotes compactos sin regurgitar `sourceMatrix` + Quality Gates estrictos.
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { loadEnvConfig } from '@next/env';
 import type { EditionMasterPayload, MarketsSnapshot } from '@/types/meridiano';
@@ -35,11 +35,14 @@ import {
   type SynthesisCluster,
 } from '@/lib/llm-synthesizer';
 import {
+  countMasterDossiers,
   loadEventMarkers,
   loadHemeroteca,
   loadLatestEdition,
   loadRecentDossierStubs,
   loadRecentHashes,
+  MASTER_MIN_DOSSIERS,
+  MASTER_PULSE_HOUR,
   openEditionStore,
   replaceEditionDossiers,
   replaceHemerotecaQuotes,
@@ -51,7 +54,7 @@ import { RunLog, errorMessage, settleWithConcurrency } from '@/lib/net';
 
 loadEnvConfig(process.cwd());
 
-const PULSE_HOUR = '06:45';
+const PULSE_HOUR = MASTER_PULSE_HOUR;
 const FULL_TEXT_CHARS = 6500;
 const MAX_CLUSTERS_TO_SYNTHESIS = 250;
 const DEEP_EXTRACT_LIMIT = 60;
@@ -64,7 +67,8 @@ function summarizeMarkets(m: MarketsSnapshot): string {
     `EUR/PEN ${fx.euroPen}`,
     `Tasa BCRP ${fx.bcrpReferenceRatePercent}%`,
     `Fed Funds ${fx.fedFundsRatePercent}%`,
-    `EMBIG Perú ${fx.peruEmbiSpreadBps} pbs`,
+    // La serie EMBIG del BCRP puede quedarse congelada: con más de 10 días no se cita como dato del día.
+    ...(fx.peruEmbiAsOf && fx.peruEmbiAsOf >= daysAgoIsoLima(10) ? [`EMBIG Perú ${fx.peruEmbiSpreadBps} pbs`] : []),
     `UST 10A ${fx.us10YBondYieldPercent}%`,
     ...m.peruvianBigFourBanks.map((b) => `${b.displayName}: BVL ${b.bvlTicker.replace('.LM', '')} S/ ${b.bvlPricePen} (${b.bvlChangePercent}%)`),
     ...['HG=F', 'GC=F', 'CL=F', '^GSPC', 'BTC-USD'].flatMap((s) => {
@@ -161,9 +165,11 @@ async function main() {
   setPaidCallBudget(Number(process.env.MAX_PAID_LLM_CALLS_MASTER || 35));
 
   if (process.env.SKIP_IF_TODAY_EXISTS === '1' && store.canWrite) {
-    const { count } = await store.client!.from('dossiers').select('id', { count: 'exact', head: true }).eq('edition_date', editionDate);
-    if ((count ?? 0) >= 20) {
-      console.log(`La edición ${editionDate} ya está publicada (${count} notas): nada que hacer.`);
+    const published = await countMasterDossiers(store, editionDate);
+    if (published >= MASTER_MIN_DOSSIERS) {
+      console.log(`La Edición Maestra del ${editionDate} ya está publicada (${published} notas): nada que hacer.`);
+      // El workflow lee `skipped` y se ahorra instalar Chromium, compilar y auditar.
+      if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'skipped=1\n');
       return;
     }
   }

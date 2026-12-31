@@ -4,21 +4,10 @@
  */
 import type { DossierSemaform, ElasticityMode, InlineTickerPill, MarketsSnapshot } from '@/types/meridiano';
 import { distinctMediaGroups, distinctOutlets, type ArticleCluster } from '@/lib/news-clusterer';
+import { dossierSlug, leadCandidates } from '@/lib/dossier-basics';
 import { isWeekendLima } from '@/lib/lima-time';
 
-/** Slug estable y legible para la URL canónica `/noticia/[slug]` (termina con 8 hex del UUID). */
-export function dossierSlug(headlineEs: string, id: string): string {
-  const base = headlineEs
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 72)
-    .replace(/-+$/, '');
-  const shortId = id.replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase();
-  return `${base || 'nota'}-${shortId}`;
-}
+export { dossierSlug, leadCandidates };
 
 /**
  * MD #5 §4 busca dossiers de 2 a 6 fuentes reales. Ordena por grupos editoriales independientes,
@@ -29,20 +18,6 @@ export function rankClustersForSynthesis(clusters: ArticleCluster[], max = 30): 
   return [...clusters]
     .sort((a, b) => (b.editorialScore ?? 0) - (a.editorialScore ?? 0) || distinctMediaGroups(b) - distinctMediaGroups(a) || distinctOutlets(b) - distinctOutlets(a) || weight(b) - weight(a))
     .slice(0, max);
-}
-
-/**
- * v2.0: la gran portada sale de hechos confirmados por 2+ medios Y recientes (≤ 26 h) si los hay,
- * para que una nota vieja de ayer nunca desplace las noticias principales de hoy.
- */
-export function leadCandidates<T extends Pick<DossierSemaform, 'sourceMatrix' | 'firstReportedAt'>>(dossiers: T[], nowMs = Date.now()): T[] {
-  const confirmed = dossiers.filter((d) => new Set((d.sourceMatrix ?? []).map((s) => s.outletName.replace(/\s*\(.*\)$/, ''))).size >= 2);
-  const pool = confirmed.length ? confirmed : dossiers;
-  const fresh = pool.filter((d) => {
-    const t = d.firstReportedAt ? Date.parse(d.firstReportedAt) : NaN;
-    return !Number.isFinite(t) || nowMs - t <= 26 * 3_600_000;
-  });
-  return fresh.length ? fresh : pool;
 }
 
 export function assignLeadStory(dossiers: DossierSemaform[]): DossierSemaform[] {
@@ -104,13 +79,13 @@ export function buildPriceEventDrafts(markets: MarketsSnapshot, dossiers: Dossie
   const drafts: PriceEventDraft[] = [];
   const causeFor = (tickers: string[]) =>
     dossiers
-      .filter((d) => d.inlineTickers.some((t) => tickers.includes(t.tickerSymbol)))
+      .filter((d) => d.inlineTickers.some((t) => tickers.includes(t.tickerSymbol)) && explainsMove(d, tickers))
       .sort((a, b) => b.objectiveMagnitudeScore - a.objectiveMagnitudeScore)[0];
   // ERRATA v1.2: vale también para los 4 bancos (sobre la serie BVL que grafica la terminal).
   for (const bank of markets.peruvianBigFourBanks) {
     if (Math.abs(bank.bvlChangePercent) < BANK_PEAK_MOVE_THRESHOLD) continue;
     const last = bank.history['1Y'].at(-1);
-    const nemonico = bank.bvlTicker.replace(/.LM$/, '');
+    const nemonico = bank.bvlTicker.replace(/\.LM$/, '');
     const cause = causeFor([nemonico, ...(bank.nyseTicker && !bank.nyseIsParentCompany ? [bank.nyseTicker] : [])]);
     if (!last || !cause) continue;
     drafts.push({
@@ -126,9 +101,7 @@ export function buildPriceEventDrafts(markets: MarketsSnapshot, dossiers: Dossie
     if (Math.abs(asset.changePercent) < PEAK_MOVE_THRESHOLD[asset.category]) continue;
     const last = asset.history['1Y'].at(-1);
     if (!last) continue;
-    const cause = dossiers
-      .filter((d) => d.inlineTickers.some((t) => t.tickerSymbol === asset.symbol))
-      .sort((a, b) => b.objectiveMagnitudeScore - a.objectiveMagnitudeScore)[0];
+    const cause = causeFor([asset.symbol]);
     if (!cause) continue;
     drafts.push({
       ticker: asset.symbol,
@@ -145,6 +118,18 @@ export function buildPriceEventDrafts(markets: MarketsSnapshot, dossiers: Dossie
 // ---------------------------------------------------------------------------
 // Píldoras Financieras Vivas: se calculan en código con datos del snapshot, nunca con el LLM.
 // ---------------------------------------------------------------------------
+
+type PillStory = Pick<DossierSemaform, 'category' | 'geography'>;
+
+/** El dólar de la píldora es el de Lima: no se cuelga del «dólar blue» argentino ni del dólar canadiense. */
+const FOREIGN_DOLLAR_RE = /d[oó]lar(es)?\s+(blue|mep|ccl|cripto|tarjeta|canadienses?|australianos?)\b/i;
+
+/** ¿La píldora corresponde de verdad a esta nota? («medalla de oro», dólar de otro país). */
+export function isRelevantTicker(symbol: string, story: PillStory, text: string): boolean {
+  if (story.category === 'DEPORTES' || story.category === 'CULTURA') return false;
+  if (symbol === 'USD/PEN') return story.geography !== 'MUNDO' && !FOREIGN_DOLLAR_RE.test(text);
+  return true;
+}
 
 const TICKER_MENTIONS: Array<{ symbol: string; patterns: RegExp }> = [
   { symbol: 'BAP', patterns: /\b(Credicorp|BCP|Banco de Cr[eé]dito)\b/i },
@@ -168,11 +153,47 @@ function formatPrice(value: number, unit: string): string {
   return `$${n}`;
 }
 
-export function buildInlineTickers(text: string, markets: MarketsSnapshot): InlineTickerPill[] {
+/**
+ * Un marcador dice «esta noticia movió el precio»: solo vale si el titular o la bajada hablan de ese activo.
+ * Una mención al paso en el quinto párrafo no explica nada.
+ */
+export function explainsMove(
+  d: Pick<DossierSemaform, 'headlineEs' | 'deckSummaryEs' | 'category' | 'geography'>,
+  tickers: string[],
+): boolean {
+  const text = `${d.headlineEs} ${d.deckSummaryEs}`;
+  return TICKER_MENTIONS.some(({ symbol, patterns }) => {
+    const aliases = [symbol, symbol.replace(/\.LM$/, ''), ...(symbol === 'BAP' ? ['CREDITC1'] : [])];
+    return aliases.some((a) => tickers.includes(a)) && patterns.test(text) && isRelevantTicker(symbol, d, text);
+  });
+}
+
+/** Precio y variación vigentes de cada píldora según el snapshot: la nota pudo escribirse horas antes. */
+export function refreshPills(
+  pills: InlineTickerPill[],
+  story: PillStory & { text: string },
+  markets?: MarketsSnapshot | null,
+): InlineTickerPill[] {
+  return pills
+    .filter((p) => isRelevantTicker(p.tickerSymbol, story, story.text))
+    .map((p) => {
+      const asset = markets?.assets.find((a) => a.symbol === p.tickerSymbol);
+      if (asset) return { ...p, priceFormatted: formatPrice(asset.price, asset.unit), changePercent: asset.changePercent };
+      const bank = markets?.peruvianBigFourBanks.find(
+        (b) => b.nyseTicker === p.tickerSymbol || b.bvlTicker.replace(/\.LM$/, '') === p.tickerSymbol,
+      );
+      if (!bank) return p;
+      return p.tickerSymbol === bank.nyseTicker && !bank.nyseIsParentCompany && bank.nysePriceUsd != null
+        ? { ...p, priceFormatted: `$${bank.nysePriceUsd.toFixed(2)}`, changePercent: bank.nyseChangePercent ?? 0 }
+        : { ...p, priceFormatted: `S/ ${bank.bvlPricePen.toFixed(2)}`, changePercent: bank.bvlChangePercent };
+    });
+}
+
+export function buildInlineTickers(text: string, markets: MarketsSnapshot, story?: PillStory): InlineTickerPill[] {
   const pills: InlineTickerPill[] = [];
   for (const { symbol, patterns } of TICKER_MENTIONS) {
     const match = patterns.exec(text);
-    if (!match) continue;
+    if (!match || (story && !isRelevantTicker(symbol, story, text))) continue;
     const bank = markets.peruvianBigFourBanks.find((b) => b.nyseTicker === symbol || b.bvlTicker === symbol);
     if (bank) {
       const useNyse = symbol === bank.nyseTicker && bank.nysePriceUsd != null && !bank.nyseIsParentCompany;
