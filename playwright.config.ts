@@ -15,8 +15,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
     timezoneId: 'America/Lima',
     locale: 'es-PE',
+    // Para usar un Chromium ya instalado en vez del que descarga `npx playwright install`.
+    launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
-  projects: [{ name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
+  projects: [
+    { name: 'desktop-chromium', testIgnore: ['unit/**', '**/movil.spec.ts'], use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    { name: 'movil-chromium', testMatch: '**/movil.spec.ts', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
+  ],
   webServer: {
     command: 'npm run start',
     url: 'http://localhost:3000',

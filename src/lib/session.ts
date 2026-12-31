@@ -1,5 +1,6 @@
 import 'server-only';
 import crypto from 'crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
 /**
@@ -10,7 +11,7 @@ import { cookies } from 'next/headers';
  * - `pin_hash` = HMAC(usuario + ":" + PIN). El PIN nunca se guarda.
  * - El editor es el usuario `ADMIN_USERNAME` (por defecto «editor») con `ADMIN_PERSONAL_PIN`; solo él
  *   consulta al analista. La cookie de sesión va firmada e incluye si es editor.
- * - Crear o entrar admite 5 intentos por IP cada 15 minutos.
+ * - Crear o entrar admite 5 intentos por IP y por usuario cada 15 minutos, y 30 al día.
  */
 
 export const SESSION_COOKIE = 'meridiano_session';
@@ -116,8 +117,9 @@ export const sessionCookieOptions = {
   maxAge: SESSION_DAYS * 86_400,
 };
 
-// Límite de intentos: memoria del proceso. En Vercel cada instancia lleva su cuenta, lo que basta
-// para frenar la fuerza bruta de un solo lector; no es un límite global distribuido.
+// Límite de intentos. La cuenta compartida vive en Postgres (`consume_login_attempt`, migración v3.1): un PIN de
+// 4 dígitos tiene 10.000 combinaciones y en Vercel cada instancia tiene su propia memoria. La memoria queda como
+// primera barrera y como respaldo si la base no responde.
 const attempts = new Map<string, number[]>();
 const WINDOW_MS = 15 * 60_000;
 const MAX_ATTEMPTS = 5;
@@ -135,6 +137,20 @@ export function consumeLoginAttempt(key: string, now = Date.now()): { allowed: b
 
 export function clearLoginAttempts(key: string): void {
   attempts.delete(key);
+}
+
+/** Cuenta un intento en la base, común a todas las instancias. Devuelve los segundos de espera (0 = permitido). */
+export async function consumeSharedLoginAttempt(supabase: SupabaseClient, key: string): Promise<number> {
+  const { data, error } = await supabase.rpc('consume_login_attempt', { p_key: hmac(`attempt:${key}`) });
+  if (error) {
+    console.error('[session] límite compartido no disponible, queda el de memoria:', error.message);
+    return 0;
+  }
+  return typeof data === 'number' ? data : 0;
+}
+
+export async function clearSharedLoginAttempts(supabase: SupabaseClient, key: string): Promise<void> {
+  await supabase.from('login_attempts').delete().eq('key_hash', hmac(`attempt:${key}`));
 }
 
 export function clientIp(req: Request): string {

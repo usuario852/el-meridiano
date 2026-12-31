@@ -7,8 +7,10 @@ import {
   USERNAME_PATTERN,
   adminUsername,
   clearLoginAttempts,
+  clearSharedLoginAttempts,
   clientIp,
   consumeLoginAttempt,
+  consumeSharedLoginAttempt,
   createSessionValue,
   currentSession,
   identityFor,
@@ -52,7 +54,7 @@ export async function GET() {
 
 /**
  * `mode: 'create'` registra un usuario nuevo con PIN de 4 dígitos; `mode: 'login'` entra.
- * 5 intentos por IP y por usuario cada 15 minutos.
+ * 5 intentos por IP y por usuario cada 15 minutos, y 30 al día.
  */
 export async function POST(req: Request) {
   if (!isPinConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -66,18 +68,20 @@ export async function POST(req: Request) {
   if (!USERNAME_PATTERN.test(username)) return NextResponse.json({ error: 'El usuario debe tener de 3 a 24 letras o números, sin espacios.' }, { status: 400 });
   if (!PIN_PATTERN.test(pin)) return NextResponse.json({ error: 'El PIN debe tener 4 números.' }, { status: 400 });
 
-  const ip = clientIp(req);
-  for (const key of [`ip:${ip}`, `user:${username}`]) {
-    const limit = consumeLoginAttempt(key);
-    if (!limit.allowed) {
+  const supabase = createSupabaseServiceClient();
+  const limitKeys = [`ip:${clientIp(req)}`, `user:${username}`];
+  for (const key of limitKeys) {
+    const local = consumeLoginAttempt(key);
+    const wait = local.allowed ? await consumeSharedLoginAttempt(supabase, key) : local.retryAfterSeconds;
+    if (wait > 0) {
+      const minutes = Math.ceil(wait / 60);
       return NextResponse.json(
-        { error: `Demasiados intentos. Vuelve a intentar en ${Math.ceil(limit.retryAfterSeconds / 60)} min.` },
-        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } },
+        { error: `Demasiados intentos. Vuelve a intentar en ${minutes > 90 ? `${Math.ceil(minutes / 60)} horas` : `${minutes} min`}.` },
+        { status: 429, headers: { 'Retry-After': String(wait) } },
       );
     }
   }
 
-  const supabase = createSupabaseServiceClient();
   const { data: user, error: readError } = await supabase.from('reader_users').select('username, identity_hash, pin_hash, is_admin').eq('username', username).maybeSingle();
   if (readError) return NextResponse.json({ error: 'No se pudo consultar las cuentas. Inténtalo de nuevo.' }, { status: 500 });
 
@@ -106,8 +110,8 @@ export async function POST(req: Request) {
     if (error) return NextResponse.json({ error: 'No se pudo registrar el inicio de sesión.' }, { status: 500 });
   }
 
-  clearLoginAttempts(`ip:${ip}`);
-  clearLoginAttempts(`user:${username}`);
+  limitKeys.forEach(clearLoginAttempts);
+  await Promise.all(limitKeys.map((key) => clearSharedLoginAttempts(supabase, key)));
   const res = NextResponse.json({
     authenticated: true,
     username,

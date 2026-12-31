@@ -74,4 +74,40 @@ test.describe('Auditoría E2E de Producción — El Meridiano (6:45 AM)', () => 
     });
     expect(hasHorizontalOverflow).toBe(false);
   });
+
+  test('5. Frescura: después de las 07:00 en Lima, la edición es la de hoy', async ({ request }) => {
+    const res = await request.get('/api/health');
+    const health = await res.json();
+    expect(health.lastEditionDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const lima = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', dateStyle: 'short' }).format(new Date());
+    const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', timeStyle: 'short' }).format(new Date());
+    test.skip(clock < '07:00', 'Antes de las 07:00 vale la edición de ayer');
+    expect(health.lastEditionDate).toBe(lima);
+  });
+
+  test('7. Volumen: 60 notas o más, 10 de Negocios Perú y 8 de América Latina', async ({ request }) => {
+    const health = await (await request.get('/api/health')).json();
+    expect(health.noteCount).toBeGreaterThanOrEqual(60);
+    expect(health.negociosPeru).toBeGreaterThanOrEqual(10);
+    expect(health.americaLatina).toBeGreaterThanOrEqual(8);
+  });
+
+  test('10. El archivo responde: buscar encuentra notas y una dirección inexistente da 404', async ({ page, request }) => {
+    const found = await (await request.get('/api/dossiers?q=inflaci%C3%B3n&limit=5')).json();
+    expect(found.items.length).toBeGreaterThan(0);
+    // Un filtro mal escrito se ignora: no puede llegar a la base ni tumbar la página.
+    expect((await request.get('/api/dossiers?excludeDate=ayer&limit=1')).status()).toBe(200);
+    const res = await page.goto('/noticia/no-existe-esta-nota-00000000');
+    expect(res!.status()).toBe(404);
+  });
+
+  test('11. Cabeceras de seguridad y sin errores de consola propios', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const res = await page.goto('/');
+    expect(res!.headers()['x-content-type-options']).toBe('nosniff');
+    expect(res!.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+    await page.waitForLoadState('load');
+    expect(errors).toEqual([]);
+  });
 });

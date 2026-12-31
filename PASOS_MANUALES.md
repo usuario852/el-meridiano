@@ -60,3 +60,21 @@ lanza si falta, pero necesita un token de GitHub que solo tú puedes crear:
 4. supabase.com → proyecto **el-meridiano** → SQL Editor → pegar y ejecutar (con tu token):
    `select vault.create_secret('github_pat_…', 'github_dispatch_token');`
 5. Listo. Para comprobar: `select * from edition_watchdog_log order by ran_at desc limit 5;`
+
+## 7. Pendientes de la v3.1 (31/12/2026)
+
+1. **Cambia el PIN del editor.** Estuvo escrito en un archivo de este repositorio, que es público, y sigue en
+   el historial de git. Pon uno nuevo en `ADMIN_PERSONAL_PIN`, en Vercel y en los secretos de GitHub, y vuelve a
+   publicar en Vercel para que lo tome.
+2. **Aplica la migración** `supabase/migrations/20261231_v31_seguridad_y_vigilante.sql` en el SQL Editor de Supabase.
+3. **Enciende el pulso de cada 30 minutos.** Falta un secreto en Supabase, con el mismo valor que
+   `REVALIDATION_SECRET` tiene en Vercel. En el SQL Editor:
+
+   ```sql
+   select vault.create_secret('<REVALIDATION_SECRET>', 'revalidation_secret');
+   ```
+
+   En Vercel faltan `GEMINI_API_KEY` y `GROQ_API_KEY`: sin ellas el pulso usa solo OpenAI, que es de pago.
+   También falta `VAPID_PRIVATE_KEY`, para los avisos.
+4. **`JINA_API_KEY`** (gratuita, jina.ai/reader) en los secretos de GitHub: reactiva las tasas de la SBS,
+   Teleticket y MALI.

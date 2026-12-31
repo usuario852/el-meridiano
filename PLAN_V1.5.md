@@ -6,7 +6,7 @@ Base: la v1.4 ya publicada (nota completa primero, 85 hechos, vigilante). Esto e
 - Público: **peruanos en general**. Portada neutral por defecto; nada de Alianza Lima ni bancos
   destacados para quien no los elija.
 - Cuentas: **usuario + PIN de 4 dígitos** (reemplaza el PIN de 6 dígitos de la v1.3.1).
-  Editor: usuario `editor`, PIN `1346`; conserva su historial.
+  Editor: credenciales solo en los secretos del servidor (`ADMIN_USERNAME`, `ADMIN_PERSONAL_PIN`); conserva su historial.
 - Al crear la cuenta, cada lector elige temas (todos disponibles):
   Política y Congreso · Economía y bolsillo · Mercados y bancos · Deportes con **su equipo**
   (Alianza, Universitario, Cristal, otro, ninguno) · Tecnología, ciencia y salud ·
